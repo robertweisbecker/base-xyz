@@ -143,16 +143,22 @@ export function Input({ onChange, ref, ...props }: PasswordFieldInputProps) {
 		usePasswordFieldContext("Input");
 	const isUncontrolled = defaultValue !== undefined;
 	const inputRef = useRef<HTMLInputElement>(null);
+	/** True while the text is a default that `syncValue` assigned, which the browser counts as edited. */
+	const isDefaultTextRef = useRef(false);
 	const mergedRef = useMergedRefs(ref, inputRef);
 
 	const syncValue = useEffectEvent(() => {
 		const input = inputRef.current;
-		if (!input || input.value === value) return;
+		if (!input) return;
+		// The browser applies a changed default only to inputs it considers unedited.
+		if (isDefaultTextRef.current && input.value === value) input.value = input.defaultValue;
+		if (input.value === value) return;
 
 		const nextValue = input.value;
 		// Native resets bypass React's value tracking; without reassigning, React would drop the
 		// change event when the next edit produces the same text as before the reset.
 		input.value = nextValue;
+		isDefaultTextRef.current = nextValue === input.defaultValue;
 		syncUncontrolledValue(nextValue);
 	});
 
@@ -179,12 +185,11 @@ export function Input({ onChange, ref, ...props }: PasswordFieldInputProps) {
 			autoCapitalize="none"
 			onChange={(event) => {
 				onChange?.(event);
-				if (!event.defaultPrevented) {
-					setValue(event.currentTarget.value);
-				} else if (isUncontrolled) {
-					// React reverts a rejected edit only for controlled inputs.
-					event.currentTarget.value = value;
-				}
+				isDefaultTextRef.current = false;
+				const nextValue = event.currentTarget.value;
+				// preventDefault skips onValueChange; uncontrolled text stays, so the Meter follows it.
+				if (!event.defaultPrevented) setValue(nextValue);
+				else if (isUncontrolled) syncUncontrolledValue(nextValue);
 			}}
 			spellCheck={false}
 			type={visible ? "text" : "password"}
