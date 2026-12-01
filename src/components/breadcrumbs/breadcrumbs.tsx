@@ -1,3 +1,4 @@
+import { IconSlash } from "fyicons";
 import * as stylex from "@stylexjs/stylex";
 import { type ComponentProps, type ReactNode } from "react";
 import { CopyButton } from "@/components/copy-button/copy-button";
@@ -170,18 +171,7 @@ export function Separator({
 			style={mergeStyle(sx.style, style)}
 			{...props}
 		>
-			{children ?? (
-				<svg
-					fill="none"
-					viewBox="0 0 24 24"
-					strokeWidth={2}
-					stroke="currentColor"
-					width="1.25em"
-					height="1.25em"
-				>
-					<path strokeLinecap="round" strokeLinejoin="round" d="m9 20.247 6-16.5" />
-				</svg>
-			)}
+			{children ?? <IconSlash size="1.25em" />}
 		</li>
 	);
 }
