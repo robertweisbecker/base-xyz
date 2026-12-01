@@ -36,19 +36,11 @@ clear evidence from an earlier suite.
 
 ## Dependency audit limitation
 
-As of 2026-10-14, `npm audit` reports three high-severity nodes for one unresolved
-advisory: `@stylexjs/eslint-plugin@0.19.1` → `micromatch@4.0.8` → `braces@3.0.3`
-([GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm)).
-Upstream lists no patched braces release; these are the latest published versions.
-The plugin is required by `.oxlintrc.json` for blocking StyleX rules. Its glob
-matching runs during development linting, including configured style-property
-patterns; the affected packages are absent from production dependencies.
-Malicious deeply nested brace patterns can exhaust the lint process stack.
-
-Keep the blocking StyleX rules and revisit a supported upstream patch when
-available. The audit suggestion to downgrade the plugin to `0.3.0` is not a
-compatible remediation. Compatible lockfile patches already resolve the separate
-`brace-expansion`, `fast-uri`, and `source-map-js` advisories; no overrides or audit exclusions are used.
+As of 2026-12-01, `npm audit` reports two moderate-severity development-only nodes:
+`@storybook/react-vite@10.6.10` → `@joshwooding/vite-plugin-react-docgen-typescript@0.7.0`
+→ `glob@13.0.7` → `minimatch@10.2.6`. The plugin's compatible ranges have no patched
+release, so `npm audit fix` cannot resolve them. Production dependencies report none.
+Recheck when Storybook accepts a newer docgen plugin; add no overrides or audit exclusions.
 
 ## Test contracts
 

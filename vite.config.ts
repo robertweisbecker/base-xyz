@@ -45,6 +45,8 @@ export default defineConfig({
 			useCSSLayers: {
 				before: ["reset"],
 			},
+			// Adds to the built-in sources so modules importing only atoms are compiled.
+			importSources: ["@stylexjs/atoms"],
 		}),
 		react(),
 	],

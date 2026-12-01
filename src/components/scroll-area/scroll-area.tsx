@@ -61,6 +61,7 @@ export function ScrollArea({
 			<BaseScrollArea.Viewport
 				ref={viewportRef}
 				aria-label={label}
+				role={label ? "group" : undefined}
 				style={(state) => ({
 					...viewportSx.style,
 					overflowX: orientation !== "vertical" && state.hasOverflowX ? "scroll" : "hidden",
