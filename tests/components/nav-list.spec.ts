@@ -95,6 +95,17 @@ test("icon popover history resets on reopen without changing outer controlled na
 	await expect(page.getByLabel("Requested navigation")).toHaveText("account forward 0");
 });
 
+test("icon popover Back goes to its named destination", async ({ page }) => {
+	await page.goto(story("drilldown"));
+	await page.getByLabel("Icon presentation").check();
+	const opener = page.getByRole("button", { name: "Project settings", exact: true });
+	await opener.click();
+	await page.getByRole("button", { name: "Security settings", exact: true }).click();
+	await page.getByRole("button", { name: "Back to Account navigation", exact: true }).click();
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+	await expect(opener).toBeFocused();
+});
+
 test("expanded Drawer remains open on disclosure and cancellation, then closes on navigation", async ({
 	page,
 }) => {

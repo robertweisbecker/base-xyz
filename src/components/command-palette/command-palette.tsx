@@ -184,12 +184,15 @@ export function Root<ItemValue = unknown>({
 
 	const setOpen = useCallback(
 		(nextOpen: boolean) => {
+			if (inline) {
+				return;
+			}
 			if (!controlled) {
 				setUncontrolledOpen(nextOpen);
 			}
 			onOpenChange?.(nextOpen);
 		},
-		[controlled, onOpenChange],
+		[controlled, inline, onOpenChange],
 	);
 
 	useCommandPaletteShortcut(shortcut, inline, () => setOpen(!actualOpen));
@@ -272,7 +275,6 @@ export function Input({
 	className,
 	endSlot,
 	label = "Search commands",
-	onKeyDown,
 	placeholder = "Search commands…",
 	startSlot = <IconSearch size="1em" aria-hidden />,
 	style,
@@ -281,16 +283,6 @@ export function Input({
 }: CommandPaletteInputProps) {
 	const context = useCommandPaletteContext();
 	const inputGroupSx = stylex.props(commandPaletteParts.inputGroup, xstyle);
-
-	function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-		onKeyDown?.(event);
-		if (event.defaultPrevented) {
-			return;
-		}
-		if (event.key === "Escape") {
-			context.setOpen(false);
-		}
-	}
 
 	return (
 		<Autocomplete.InputGroup
@@ -307,7 +299,6 @@ export function Input({
 				aria-label={label}
 				autoFocus={!context.inline}
 				placeholder={placeholder}
-				onKeyDown={handleKeyDown}
 				{...stylex.props(fieldStyles.inputUnstyled, fieldTextStyles.md, commandPaletteParts.input)}
 				{...props}
 			/>

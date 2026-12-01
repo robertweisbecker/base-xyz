@@ -106,7 +106,9 @@ function HeaderContent<TData extends RowData>({
 				ms={numeric ? undefined : -2}
 				me={numeric ? -2 : undefined}
 				size="xs"
-				onClick={() => column.toggleSorting(sorted === "asc")}
+				onClick={() =>
+					sorted === "desc" ? column.clearSorting() : column.toggleSorting(sorted === "asc")
+				}
 			>
 				<span {...stylex.props(dataTableParts.headerLabel)}>{content}</span>
 			</Button>

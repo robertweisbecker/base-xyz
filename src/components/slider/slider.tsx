@@ -262,7 +262,7 @@ function getMarkerValues(min: number, max: number, step: number, every: number) 
 	const rawStepCount = (max - min) / step;
 	if (!Number.isFinite(rawStepCount)) return [];
 
-	const stepCount = Math.floor(rawStepCount + Number.EPSILON);
+	const stepCount = Math.floor(Number(rawStepCount.toPrecision(12)));
 	const requestedInterval = Math.max(1, Math.round(every));
 	const minimumSafeInterval = Math.max(1, Math.ceil(stepCount / (MAX_SLIDER_MARKERS - 1)));
 	const markerInterval =

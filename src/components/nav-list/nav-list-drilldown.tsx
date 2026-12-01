@@ -1,5 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import {
+	Children,
+	Fragment,
 	createContext,
 	isValidElement,
 	useCallback,
@@ -227,24 +229,26 @@ export function DrilldownBack({ to, label, className, style, xstyle }: NavListDr
 	);
 }
 
-function collectPanels(children: ReactNode) {
-	const panels = new Map<string, DrilldownPanelRecord>();
-
-	for (const child of Array.isArray(children) ? children : [children]) {
+function collectPanels(children: ReactNode, panels = new Map<string, DrilldownPanelRecord>()) {
+	Children.forEach(children, (child) => {
 		if (!isValidElement<NavListDrilldownPanelProps>(child)) {
-			continue;
+			return;
 		}
 
 		const { value, label, children: panelChildren } = child.props;
+		if (child.type === Fragment) {
+			collectPanels(panelChildren, panels);
+			return;
+		}
 		if (value == null) {
-			continue;
+			return;
 		}
 
 		if (import.meta.env.DEV && panels.has(value)) {
 			console.error(`NavList.Drilldown received duplicate panel value "${value}".`);
 		}
 		panels.set(value, { label, node: panelChildren });
-	}
+	});
 
 	return panels;
 }
@@ -260,8 +264,7 @@ function CollapsedDrilldownPopover({
 }) {
 	const drilldown = useContext(DrilldownContext);
 	const [open, setOpen] = useState(false);
-	const [stack, setStack] = useState([targetValue]);
-	const localValue = stack[stack.length - 1] ?? targetValue;
+	const [localValue, setLocalValue] = useState(targetValue);
 	const panel = drilldown?.panels.get(localValue);
 	const localContext = useMemo<DrilldownContextValue | null>(() => {
 		if (!drilldown) {
@@ -270,7 +273,7 @@ function CollapsedDrilldownPopover({
 
 		return {
 			...drilldown,
-			hideBack: stack.length <= 1,
+			hideBack: localValue === targetValue,
 			value: localValue,
 			setValue(nextValue, nextDirection) {
 				if (!drilldown.panels.has(nextValue)) {
@@ -280,20 +283,16 @@ function CollapsedDrilldownPopover({
 					return;
 				}
 
-				if (nextDirection === "back") {
-					if (stack.length <= 1) {
-						setOpen(false);
-						setStack([targetValue]);
-					} else {
-						setStack((currentStack) => currentStack.slice(0, -1));
-					}
+				// The rail already shows this panel, so returning to it closes the popover.
+				if (nextDirection === "back" && nextValue === drilldown.value) {
+					setOpen(false);
 					return;
 				}
 
-				setStack((currentStack) => [...currentStack, nextValue]);
+				setLocalValue(nextValue);
 			},
 		};
-	}, [drilldown, localValue, stack.length, targetValue]);
+	}, [drilldown, localValue, targetValue]);
 
 	return (
 		<Popover.Root
@@ -301,7 +300,7 @@ function CollapsedDrilldownPopover({
 			onOpenChange={(nextOpen) => {
 				setOpen(nextOpen);
 				if (nextOpen) {
-					setStack([targetValue]);
+					setLocalValue(targetValue);
 				}
 			}}
 		>

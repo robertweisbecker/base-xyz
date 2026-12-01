@@ -106,9 +106,17 @@ export function useTextareaAutoResize({
 						resize();
 					});
 
+		const handleReset = (event: Event) => {
+			// Form controls receive their default values after the reset event.
+			if (event.target === textarea.form) requestAnimationFrame(resize);
+		};
+		const { ownerDocument } = textarea;
+
 		observer?.observe(textarea);
+		ownerDocument.addEventListener("reset", handleReset, true);
 		return () => {
 			observer?.disconnect();
+			ownerDocument.removeEventListener("reset", handleReset, true);
 			textarea.style.height = "";
 			textarea.style.overflowY = "";
 		};

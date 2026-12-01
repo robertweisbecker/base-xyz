@@ -16,6 +16,7 @@ test("two-root ownership, callback stability, and cleanup handoff", async ({ pag
 
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("dialog")).toHaveCount(0);
+	await expect(page.getByTestId("second-close-count")).toHaveAttribute("data-value", "1");
 	await page.getByTestId("command-unmount-second").click();
 
 	await page.keyboard.press("Control+K");

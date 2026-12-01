@@ -1,5 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
-import { createContext, type ComponentProps, useContext, useId, useMemo } from "react";
+import {
+	createContext,
+	type ComponentProps,
+	useContext,
+	useId,
+	useLayoutEffect,
+	useMemo,
+	useState,
+} from "react";
 import { Card } from "@/components";
 import { DescriptionList } from "@/components/description-list/description-list";
 import { tokens } from "@/theme/tokens.stylex";
@@ -12,6 +20,7 @@ type DivProps = StyledProps<ComponentProps<"div">>;
 
 type AgentActionApprovalContextValue = {
 	titleId: string;
+	setTitleId: (id: string | undefined) => void;
 };
 
 const AgentActionApprovalContext = createContext<AgentActionApprovalContextValue | null>(null);
@@ -40,8 +49,9 @@ export function Root({
 	variant = "outline",
 	...props
 }: AgentActionApprovalRootProps) {
-	const titleId = useId();
-	const contextValue = useMemo(() => ({ titleId }), [titleId]);
+	const generatedTitleId = useId();
+	const [titleId = generatedTitleId, setTitleId] = useState<string>();
+	const contextValue = useMemo(() => ({ titleId, setTitleId }), [titleId]);
 
 	return (
 		<AgentActionApprovalContext.Provider value={contextValue}>
@@ -62,6 +72,12 @@ export function Header({ xstyle, ...props }: AgentActionApprovalHeaderProps) {
 
 export function Title({ id, xstyle, ...props }: AgentActionApprovalTitleProps) {
 	const context = useContext(AgentActionApprovalContext);
+	const setTitleId = context?.setTitleId;
+
+	useLayoutEffect(() => {
+		setTitleId?.(id);
+		return () => setTitleId?.(undefined);
+	}, [id, setTitleId]);
 
 	return <Card.Title id={id ?? context?.titleId} xstyle={[parts.title, xstyle]} {...props} />;
 }
