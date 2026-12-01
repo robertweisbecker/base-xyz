@@ -438,7 +438,6 @@ const selectParts = stylex.create({
 	list: {
 		padding: tokens["--space-1"],
 		overscrollBehavior: "contain",
-		// eslint-disable-next-line @stylexjs/valid-styles -- scroll-padding-block is valid CSS the lint rule does not know yet; the compiler emits it correctly.
 		scrollPaddingBlock: tokens["--space-6"],
 		maxHeight: "var(--available-height)",
 		overflowY: "auto",
