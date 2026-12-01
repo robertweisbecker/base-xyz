@@ -12,7 +12,7 @@ import {
 	useMemo,
 	useState,
 } from "react";
-import { Box, Button, Dialog, ScrollArea, Toast } from "@/components";
+import { AlertDialog, Box, Button, Dialog, ScrollArea, Toast } from "@/components";
 import type { BoxProps, ButtonProps } from "@/components";
 import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
@@ -38,8 +38,11 @@ export type ConfirmationDialogProps = DialogRootProps & {
 	trigger?: ReactElement;
 	children: ReactNode;
 	size?: ConfirmationDialogSize;
-	/** The operation to settle before the dialog closes and success is announced. */
-	onConfirm?: () => void | Promise<void>;
+	/**
+	 * The operation to settle before the dialog closes and success is announced.
+	 * `signal` aborts when the user chooses to stop it; pass it on so the work actually stops.
+	 */
+	onConfirm?: (signal: AbortSignal) => void | Promise<void>;
 	/** Observes a rejected confirmation operation after failure feedback is shown. */
 	onConfirmError?: (error: unknown) => void;
 	/**
@@ -75,7 +78,7 @@ type ConfirmationDialogRootProps = DialogRootProps & {
 	trigger?: ReactElement;
 	children: ReactNode;
 	size: ConfirmationDialogSize;
-	onConfirm?: () => void | Promise<void>;
+	onConfirm?: ConfirmationDialogProps["onConfirm"];
 	onConfirmError?: (error: unknown) => void;
 	successToast: ConfirmationDialogSuccessToast | false;
 	failureToast: ConfirmationDialogSuccessToast | false;
@@ -146,14 +149,17 @@ function ConfirmationDialogRoot({
 	onConfirmError,
 	successToast,
 	failureToast,
+	onOpenChange,
+	onOpenChangeComplete,
 	...rootProps
 }: ConfirmationDialogRootProps) {
 	const { add: addToast } = Toast.useToastManager();
 	const internalActionsRef = useRef<ConfirmationDialogActions | null>(null);
 	const resolvedActionsRef = actionsRef ?? internalActionsRef;
-	const pendingRef = useRef(false);
+	const operationRef = useRef<AbortController | null>(null);
 	const mountedRef = useRef(true);
 	const [pending, setPending] = useState(false);
+	const [stopWarningOpen, setStopWarningOpen] = useState(false);
 
 	useEffect(() => {
 		mountedRef.current = true;
@@ -163,32 +169,67 @@ function ConfirmationDialogRoot({
 	}, []);
 
 	const confirm = useCallback(async () => {
-		if (pendingRef.current) return;
+		if (operationRef.current) return;
 
-		pendingRef.current = true;
+		const operation = new AbortController();
+		const isStale = () => !mountedRef.current || operation.signal.aborted;
+		operationRef.current = operation;
 		setPending(true);
 
 		try {
-			await onConfirm?.();
-			if (!mountedRef.current) return;
+			await onConfirm?.(operation.signal);
+			if (isStale()) return;
 			if (successToast) addToast(successToast);
 			resolvedActionsRef.current?.close();
 		} catch (error) {
-			if (!mountedRef.current) return;
+			if (isStale()) return;
 			if (failureToast) addToast(failureToast);
 			onConfirmError?.(error);
 		} finally {
-			pendingRef.current = false;
-			if (mountedRef.current) {
+			if (operationRef.current === operation) operationRef.current = null;
+			if (!isStale()) {
 				setPending(false);
+				setStopWarningOpen(false);
 			}
 		}
 	}, [addToast, failureToast, onConfirm, onConfirmError, resolvedActionsRef, successToast]);
+
+	function stop() {
+		// The operation may settle while the warning is animating out.
+		if (!operationRef.current) return;
+		operationRef.current.abort();
+		operationRef.current = null;
+		setPending(false);
+		setStopWarningOpen(false);
+		resolvedActionsRef.current?.close();
+	}
+
+	const handleOpenChange: DialogRootProps["onOpenChange"] = (open, eventDetails) => {
+		// Imperative closes include Root's own close on success, which runs while still pending.
+		if (!open && operationRef.current && eventDetails.reason !== "imperative-action") {
+			eventDetails.cancel();
+			setStopWarningOpen(true);
+			return;
+		}
+		onOpenChange?.(open, eventDetails);
+	};
+
 	const contextValue = useMemo(() => ({ confirm, pending }), [confirm, pending]);
 
 	return (
 		<ConfirmationDialogContext.Provider value={contextValue}>
-			<Dialog.Root {...rootProps} actionsRef={resolvedActionsRef} modal disablePointerDismissal>
+			<Dialog.Root
+				{...rootProps}
+				onOpenChange={handleOpenChange}
+				onOpenChangeComplete={(open) => {
+					// An owner can close the dialog while the warning is showing.
+					if (!open) setStopWarningOpen(false);
+					onOpenChangeComplete?.(open);
+				}}
+				actionsRef={resolvedActionsRef}
+				modal
+				disablePointerDismissal
+			>
 				{trigger ? <Dialog.Trigger render={trigger} /> : null}
 				<Dialog.Popup
 					scrollBehavior="inside"
@@ -197,6 +238,24 @@ function ConfirmationDialogRoot({
 				>
 					{children}
 				</Dialog.Popup>
+				<AlertDialog.Root open={stopWarningOpen} onOpenChange={setStopWarningOpen}>
+					<AlertDialog.Popup>
+						<AlertDialog.Header>
+							<AlertDialog.Title>Stop this operation?</AlertDialog.Title>
+							<AlertDialog.Description>
+								It’s still in progress. Any changes it already made may not be undone.
+							</AlertDialog.Description>
+						</AlertDialog.Header>
+						<AlertDialog.Footer>
+							<AlertDialog.Close render={<Button variant="neutral" />}>
+								Keep waiting
+							</AlertDialog.Close>
+							<Button variant="error" onClick={stop}>
+								Stop operation
+							</Button>
+						</AlertDialog.Footer>
+					</AlertDialog.Popup>
+				</AlertDialog.Root>
 			</Dialog.Root>
 		</ConfirmationDialogContext.Provider>
 	);
