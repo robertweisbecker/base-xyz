@@ -46,7 +46,7 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {
 	render: ({ disableFade, label, orientation, showScrollbar, size }) => (
 		<Box
-			style={
+			xstyle={
 				orientation === "horizontal"
 					? styles.playgroundFrameHorizontal
 					: orientation === "both"

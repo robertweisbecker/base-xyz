@@ -43,6 +43,7 @@
 		"anti-slop/no-unsafe-dictionary-type": "off",
 		"anti-slop/no-widen-then-assert": "error",
 		"anti-slop/require-safety-comment-for-type-assertion": "error",
+		"@stylexjs/no-conflicting-props": "error",
 		"@stylexjs/no-unused": "error",
 		"@stylexjs/valid-styles": "error",
 		"@stylexjs/valid-shorthands": "error",

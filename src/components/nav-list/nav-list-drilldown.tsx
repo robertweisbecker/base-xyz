@@ -122,10 +122,10 @@ export function Drilldown({ value, defaultValue, onValueChange, children }: NavL
 		}
 
 		pendingNavigation.current = null;
-		const scroller = scroll?.scrollRef.current;
-		if (scroller) {
-			scroller.scrollTop = scrollPositions.current.get(currentValue) ?? 0;
-		}
+		scroll?.scrollRef.current?.scrollTo({
+			top: scrollPositions.current.get(currentValue) ?? 0,
+			behavior: "instant",
+		});
 
 		requestAnimationFrame(() => {
 			if (pending.direction === "forward") {
