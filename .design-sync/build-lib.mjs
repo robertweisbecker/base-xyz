@@ -61,17 +61,45 @@ writeFileSync(
 		.replace(/^@import "\.\/fonts\.css";$/m, "")
 		.replaceAll('@import "./', '@import "../../../src/styles/'),
 );
-writeFileSync(join(GEN, "index.ts"), 'import "./index.css";\n' + publicIndex("@/"));
+// Each component goes through `exported`, which is what makes `ref` work on React 18.
+const components = exportsOf.flatMap((e) => e.keep.filter((n) => !n.startsWith("type ")));
+writeFileSync(
+	join(GEN, "index.ts"),
+	[
+		'import "./index.css";',
+		'import { exported } from "../../react18/jsx-runtime.js";',
+		...exportsOf.map((e) => {
+			const names = e.keep.filter((n) => !n.startsWith("type "));
+			return `import { ${names.map((n) => `${n} as ${n}_`).join(", ")} } from "@/components/${e.from}";`;
+		}),
+		'import { ThemeProvider as ThemeProvider_ } from "@/theme/index";',
+		'export { useTheme } from "@/theme/index";',
+		...[...components, "ThemeProvider"].map((n) => `export const ${n} = exported(${n}_);`),
+	].join("\n"),
+);
 
 await build({
 	root: ROOT,
 	configFile: false,
 	publicDir: false,
 	logLevel: "warn",
-	resolve: { alias: { "@": SRC } },
+	resolve: {
+		alias: { "@": SRC, "design-sync-react18": join(ROOT, ".design-sync/react18") },
+	},
 	plugins: [
 		stylex.vite({ aliases: { "@/*": "/ROOT/src/*" }, useCSSLayers: { before: ["reset"] } }),
-		react(),
+		{
+			// React 18 has no `<Context value>`; `<Context.Provider value>` is the same on both.
+			name: "context-provider",
+			enforce: "pre",
+			transform: (code, id) =>
+				id.startsWith(SRC) && /<\w+Context value=/.test(code)
+					? code
+							.replace(/<(\w+Context) value=/g, "<$1.Provider value=")
+							.replace(/<\/(\w+Context)>/g, "</$1.Provider>")
+					: undefined,
+		},
+		react({ jsxImportSource: "design-sync-react18" }),
 	],
 	define: { "process.env.NODE_ENV": '"production"' },
 	build: {
