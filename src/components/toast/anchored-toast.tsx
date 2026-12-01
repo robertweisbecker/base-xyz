@@ -365,7 +365,7 @@ function statusIcon(status: AnchoredToastStatus, size: number | string = 18) {
 				: size === "1em"
 					? anchoredParts.generatedTooltipLoader
 					: anchoredParts.generatedLoader;
-		return <Loader aria-hidden style={loaderStyle} />;
+		return <Loader aria-hidden xstyle={loaderStyle} />;
 	}
 	return <IconInfoFill size={size} />;
 }

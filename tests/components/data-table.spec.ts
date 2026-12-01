@@ -96,6 +96,9 @@ test("filtering, sorting, visibility, selection, and empty results remain observ
 	);
 	await expect(table.locator("tbody tr").first()).toContainText("staging.example.com");
 	await expect(table.locator("tbody tr").last()).toContainText("app.example.com");
+	await page.getByRole("button", { name: "Clear URL sorting" }).click();
+	await expect(sortButton).toBeVisible();
+	await expect(table.getByRole("columnheader", { name: /URL/ })).not.toHaveAttribute("aria-sort");
 
 	await page.getByRole("button", { name: "Column settings" }).click();
 	const updatedColumn = page.getByRole("menuitemcheckbox", { name: "Updated" });

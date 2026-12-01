@@ -14,7 +14,9 @@ import {
 	createElement,
 	useContext,
 	useId,
+	useLayoutEffect,
 	useMemo,
+	useState,
 } from "react";
 import { Badge, type BadgeHue, Button, Loader, Progress as ProgressComponent } from "@/components";
 import { tokens } from "@/theme/tokens.stylex";
@@ -28,6 +30,7 @@ export type AsyncJobHeadingLevel = 2 | 3 | 4 | 5 | 6;
 type AsyncJobProgressContextValue = {
 	status: AsyncJobStatus;
 	titleId: string;
+	setTitleId: (id: string | undefined) => void;
 	value: number | null;
 	valueText?: string;
 };
@@ -103,10 +106,11 @@ export function Root({
 	xstyle,
 	...props
 }: AsyncJobProgressRootProps) {
-	const titleId = useId();
+	const generatedTitleId = useId();
+	const [titleId = generatedTitleId, setTitleId] = useState<string>();
 	const progressValue = getProgressValue(status, value);
 	const contextValue = useMemo(
-		() => ({ status, titleId, value: progressValue, valueText }),
+		() => ({ status, titleId, setTitleId, value: progressValue, valueText }),
 		[progressValue, status, titleId, valueText],
 	);
 	const sx = stylex.props(parts.root, xstyle);
@@ -152,12 +156,17 @@ export function Title({
 	xstyle,
 	...props
 }: AsyncJobProgressTitleProps) {
-	const context = useAsyncJobProgressContext("Title");
+	const { titleId, setTitleId } = useAsyncJobProgressContext("Title");
 	const sx = stylex.props(parts.title, xstyle);
+
+	useLayoutEffect(() => {
+		setTitleId(id);
+		return () => setTitleId(undefined);
+	}, [id, setTitleId]);
 
 	return createElement(`h${level}`, {
 		...props,
-		id: id ?? context.titleId,
+		id: id ?? titleId,
 		className: attrJoin(sx.className, className),
 		style: mergeStyle(sx.style, style),
 	});
@@ -242,6 +251,7 @@ export function Actions({ className, style, xstyle, ...props }: AsyncJobProgress
 }
 
 export function ActionButton({
+	children,
 	variant = "ghost",
 	size = "xs",
 	...props
@@ -255,7 +265,7 @@ export function ActionButton({
 			endSlot={statusPresentation[status].buttonIcon}
 			{...props}
 		>
-			{statusPresentation[status].buttonLabel}
+			{children ?? statusPresentation[status].buttonLabel}
 		</Button>
 	);
 }

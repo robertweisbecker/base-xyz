@@ -123,6 +123,7 @@ function ShortcutArbitrationFixture() {
 	const [secondOpen, setSecondOpen] = useState(false);
 	const [firstOpens, setFirstOpens] = useState(0);
 	const [secondOpens, setSecondOpens] = useState(0);
+	const [secondCloses, setSecondCloses] = useState(0);
 	const [rerenderCount, setRerenderCount] = useState(0);
 	const [secondMounted, setSecondMounted] = useState(true);
 
@@ -137,6 +138,8 @@ function ShortcutArbitrationFixture() {
 		setSecondOpen(open);
 		if (open) {
 			setSecondOpens((count) => count + 1);
+		} else {
+			setSecondCloses((count) => count + 1);
 		}
 	}
 
@@ -179,6 +182,9 @@ function ShortcutArbitrationFixture() {
 				</Text>
 				<Text data-testid="second-open-count" data-value={secondOpens} size="2">
 					Second opens: {secondOpens}
+				</Text>
+				<Text data-testid="second-close-count" data-value={secondCloses} size="2">
+					Second closes: {secondCloses}
 				</Text>
 			</Stack>
 			<CommandPalette.Root
