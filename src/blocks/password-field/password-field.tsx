@@ -1,4 +1,3 @@
-import { Field } from "@base-ui/react/field";
 import { IconEye, IconEyeClosed } from "fyicons";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -6,32 +5,44 @@ import {
 	type ComponentProps,
 	useCallback,
 	useContext,
+	useEffect,
+	useEffectEvent,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
-import { fieldStyles } from "@/components/field/field.stylex";
-import { InputGroup, Meter as MeterPrimitive, Toggle } from "@/components";
-import type { ToggleIconButtonProps } from "@/components";
+import {
+	Field,
+	InputGroup,
+	Label as FieldLabel,
+	Meter as MeterPrimitive,
+	Toggle,
+} from "@/components";
+import type {
+	FieldDescriptionProps,
+	FieldErrorProps,
+	FieldRootProps,
+	LabelProps,
+	ToggleIconButtonProps,
+} from "@/components";
+import { useMergedRefs } from "@/hooks/use-merged-refs";
 import { iconSwapTransition } from "@/styles/recipes/transitions";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
-
-type StyledProps<T> = Omit<T, "className" | "style" | "xstyle"> &
-	BaseStyleProps & {
-		className?: string;
-	};
 
 type PasswordFieldContextValue = {
+	/** Current value. Mirrors the DOM when uncontrolled. */
 	value: string;
+	/** Undefined when controlled. */
+	defaultValue: string | undefined;
 	visible: boolean;
+	syncUncontrolledValue: (value: string) => void;
 	setValue: (value: string) => void;
 	setVisible: (visible: boolean) => void;
 };
 
 const PasswordFieldContext = createContext<PasswordFieldContextValue | null>(null);
 
-export type PasswordFieldRootProps = StyledProps<Field.Root.Props> & {
+export type PasswordFieldRootProps = FieldRootProps & {
 	value?: string;
 	defaultValue?: string;
 	onValueChange?: (value: string) => void;
@@ -39,7 +50,7 @@ export type PasswordFieldRootProps = StyledProps<Field.Root.Props> & {
 	defaultVisible?: boolean;
 	onVisibleChange?: (visible: boolean) => void;
 };
-export type PasswordFieldLabelProps = StyledProps<Field.Label.Props>;
+export type PasswordFieldLabelProps = Omit<LabelProps, "variant">;
 export type PasswordFieldControlProps = ComponentProps<typeof InputGroup.Root>;
 export type PasswordFieldInputProps = Omit<
 	ComponentProps<typeof InputGroup.Input>,
@@ -53,8 +64,8 @@ export type PasswordFieldVisibilityToggleProps = Omit<
 	icon?: ToggleIconButtonProps["icon"];
 	label?: string;
 };
-export type PasswordFieldDescriptionProps = StyledProps<Field.Description.Props>;
-export type PasswordFieldErrorProps = StyledProps<Field.Error.Props>;
+export type PasswordFieldDescriptionProps = FieldDescriptionProps;
+export type PasswordFieldErrorProps = FieldErrorProps;
 export type PasswordFieldMeterProps = Omit<
 	ComponentProps<typeof MeterPrimitive.Root>,
 	"children" | "color" | "max" | "min" | "value"
@@ -71,9 +82,6 @@ export function Root({
 	visible,
 	defaultVisible = false,
 	onVisibleChange,
-	className,
-	style,
-	xstyle,
 	...props
 }: PasswordFieldRootProps) {
 	const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
@@ -104,53 +112,83 @@ export function Root({
 	);
 
 	const contextValue = useMemo(
-		() => ({ value: currentValue, visible: currentVisible, setValue, setVisible }),
-		[currentValue, currentVisible, setValue, setVisible],
+		() => ({
+			value: currentValue,
+			defaultValue: isValueControlled ? undefined : defaultValue,
+			visible: currentVisible,
+			syncUncontrolledValue: setUncontrolledValue,
+			setValue,
+			setVisible,
+		}),
+		[currentValue, currentVisible, defaultValue, isValueControlled, setValue, setVisible],
 	);
-
-	const rootSx = stylex.props(fieldStyles.root, xstyle);
 
 	return (
 		<PasswordFieldContext.Provider value={contextValue}>
-			<Field.Root
-				className={attrJoin(rootSx.className, className)}
-				style={mergeStyle(rootSx.style, style)}
-				{...props}
-			/>
+			<Field.Root {...props} />
 		</PasswordFieldContext.Provider>
 	);
 }
 
-export function Label({ className, style, xstyle, ...props }: PasswordFieldLabelProps) {
-	const sx = stylex.props(fieldStyles.label, xstyle);
-	return (
-		<Field.Label
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+export function Label(props: PasswordFieldLabelProps) {
+	return <FieldLabel {...props} />;
 }
 
 export function Control({ className, ...props }: PasswordFieldControlProps) {
 	return <InputGroup.Root className={className} {...props} />;
 }
 
-export function Input({ onChange, ...props }: PasswordFieldInputProps) {
-	const { value, visible, setValue } = usePasswordFieldContext("Input");
+export function Input({ onChange, ref, ...props }: PasswordFieldInputProps) {
+	const { value, defaultValue, visible, syncUncontrolledValue, setValue } =
+		usePasswordFieldContext("Input");
+	const isUncontrolled = defaultValue !== undefined;
+	const inputRef = useRef<HTMLInputElement>(null);
+	const mergedRef = useMergedRefs(ref, inputRef);
+
+	const syncValue = useEffectEvent(() => {
+		const input = inputRef.current;
+		if (!input || input.value === value) return;
+
+		const nextValue = input.value;
+		// Native resets bypass React's value tracking; without reassigning, React would drop the
+		// change event when the next edit produces the same text as before the reset.
+		input.value = nextValue;
+		syncUncontrolledValue(nextValue);
+	});
+
+	useEffect(() => {
+		const input = inputRef.current;
+		if (defaultValue === undefined || !input) return;
+
+		// A changed default also updates an unedited input.
+		syncValue();
+
+		// Reset is cancelable and fires before values change, so read the outcome in the next task.
+		const handleReset = (event: Event) => {
+			if (event.target === input.form) setTimeout(syncValue);
+		};
+		// Capture at the root: the form may mount later, be external, or stop propagation.
+		const root = input.getRootNode();
+		root.addEventListener("reset", handleReset, true);
+		return () => root.removeEventListener("reset", handleReset, true);
+	}, [defaultValue]);
 
 	return (
 		<InputGroup.Input
+			ref={mergedRef}
 			autoCapitalize="none"
 			onChange={(event) => {
 				onChange?.(event);
 				if (!event.defaultPrevented) {
 					setValue(event.currentTarget.value);
+				} else if (isUncontrolled) {
+					// React reverts a rejected edit only for controlled inputs.
+					event.currentTarget.value = value;
 				}
 			}}
 			spellCheck={false}
 			type={visible ? "text" : "password"}
-			value={value}
+			{...(isUncontrolled ? { defaultValue } : { value })}
 			{...props}
 		/>
 	);
@@ -205,33 +243,10 @@ export function VisibilityToggle({
 	);
 }
 
-export function Description({ className, style, xstyle, ...props }: PasswordFieldDescriptionProps) {
-	const sx = stylex.props(fieldStyles.description, xstyle);
-	return (
-		<Field.Description
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
+export const Description = Field.Description;
 
-export function Error({
-	className,
-	match = true,
-	style,
-	xstyle,
-	...props
-}: PasswordFieldErrorProps) {
-	const sx = stylex.props(fieldStyles.error, xstyle);
-	return (
-		<Field.Error
-			className={attrJoin(sx.className, className)}
-			match={match}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+export function Error({ match = true, ...props }: PasswordFieldErrorProps) {
+	return <Field.Error match={match} {...props} />;
 }
 
 export function Meter({
