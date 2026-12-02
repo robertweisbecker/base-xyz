@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "../playwright";
+import { expect, openTooltip, test, type Page } from "../playwright";
 
 const storyPath =
 	"/iframe.html?id=design-system-style-props-verification--consumer-contract&viewMode=story";
@@ -155,7 +155,7 @@ test("Combobox chip overflow delegates trigger props, styles, and tooltip behavi
 	await expect(trigger).toHaveAttribute("data-forwarded", "true");
 	await expect(trigger).toHaveCSS("margin-left", "8px");
 	await trigger.hover();
-	await expect(page.locator('[data-slot="tooltip-popup"]')).toContainText("Ada, Grace, Linus");
+	await expect(page.getByTestId("chip-overflow-tooltip")).toHaveText("Ada, Grace, Linus");
 });
 
 test("created styles and static Atoms compose in one stateful xstyle array", async ({ page }) => {
@@ -196,5 +196,5 @@ test("a truncated Badge exposes its full label through a keyboard-accessible too
 	await expect(badge).toBeFocused();
 	const badgeText = (await badge.textContent())?.trim() ?? "";
 	expect(badgeText).not.toBe("");
-	await expect(page.locator('[data-slot="tooltip-popup"]')).toHaveText(badgeText);
+	await expect(openTooltip(page, badgeText)).toHaveText(badgeText);
 });
