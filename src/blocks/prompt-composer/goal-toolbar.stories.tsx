@@ -1,15 +1,8 @@
 import { IconLink, IconPaperclip } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as stylex from "@stylexjs/stylex";
-import {
-	useEffect,
-	useRef,
-	useState,
-	type ComponentProps,
-	type ReactNode,
-	type RefObject,
-} from "react";
-import { Menu, MeterGauge, Toast, Toolbar } from "@/components";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Menu, MeterGauge, Toast, Toolbar, VisuallyHidden } from "@/components";
 import { Box, Stack } from "@/components/layout/layout";
 import { Text } from "@/components/text/text";
 import { tokens } from "@/theme/tokens.stylex";
@@ -67,7 +60,10 @@ export const Composition: Story = {
 		<Stack gap={12} maxWidth="42rem" pt={10}>
 			<Example title="Anchored progress">
 				<Box pt={8}>
-					<GoalProgressDemo id="goal-toolbar-progress" />
+					<GoalProgressToolbar
+						defaultDescription="Refactor the command palette and data table stories."
+						id="goal-toolbar-progress"
+					/>
 				</Box>
 			</Example>
 			<Example title="Stacked prompt input">
@@ -90,67 +86,44 @@ function Example({ children, title }: { children: ReactNode; title: string }) {
 	);
 }
 
-function GoalProgressDemo({ id }: { id: string }) {
-	return (
-		<GoalProgressProvider id={id}>
-			{({ anchorRef, setGoalActive }) => (
-				<Box ref={anchorRef} mx={6}>
-					<GoalToolbar
-						defaultActive
-						defaultDescription="Refactor the command palette and data table stories."
-						onActiveChange={setGoalActive}
-					/>
-				</Box>
-			)}
-		</GoalProgressProvider>
-	);
-}
-
 function GoalPromptStackDemo({ id }: { id: string }) {
 	return (
-		<GoalProgressProvider id={id}>
-			{({ anchorRef, setGoalActive }) => (
-				<Stack gap={0} width="full">
-					<Box ref={anchorRef} mx={6}>
-						<GoalToolbar
-							defaultActive
-							defaultDescription="Wire the goal state into the next prompt before continuing."
-							onActiveChange={setGoalActive}
-						/>
-					</Box>
-					<PromptComposer.Root
-						clearOnSubmit={false}
-						defaultValue="Continue with the current goal and summarize the next change."
-						onSubmit={() => undefined}
-					>
-						<PromptComposer.Surface>
-							<PromptComposer.Input placeholder="Ask about the current goal…" />
-							<PromptComposer.Footer>
-								<PromptComposer.Options>
-									<GoalComposerAddMenu />
-								</PromptComposer.Options>
-								<PromptComposer.Actions>
-									<Toolbar.Root aria-label="Prompt options" variant="unstyled">
-										<ModelSelector.Root
-											groups={exampleModelGroups}
-											effortOptions={exampleEffortOptions}
-											speedOptions={exampleSpeedOptions}
-											defaultValue={exampleDefaultValue}
-										>
-											<ModelSelector.Trigger
-												render={<Toolbar.Button xstyle={storyParts.modelTrigger} />}
-											/>
-											<ModelSelector.Popup />
-										</ModelSelector.Root>
-									</Toolbar.Root>
-									<PromptComposer.Submit />
-								</PromptComposer.Actions>
-							</PromptComposer.Footer>
-						</PromptComposer.Surface>
-					</PromptComposer.Root>
-				</Stack>
-			)}
-		</GoalProgressProvider>
+		<Stack gap={0} width="full">
+			<GoalProgressToolbar
+				defaultDescription="Wire the goal state into the next prompt before continuing."
+				id={id}
+			/>
+			<PromptComposer.Root
+				clearOnSubmit={false}
+				defaultValue="Continue with the current goal and summarize the next change."
+				onSubmit={() => undefined}
+			>
+				<PromptComposer.Surface>
+					<PromptComposer.Input placeholder="Ask about the current goal…" />
+					<PromptComposer.Footer>
+						<PromptComposer.Options>
+							<GoalComposerAddMenu />
+						</PromptComposer.Options>
+						<PromptComposer.Actions>
+							<Toolbar.Root aria-label="Prompt options" variant="unstyled">
+								<ModelSelector.Root
+									groups={exampleModelGroups}
+									effortOptions={exampleEffortOptions}
+									speedOptions={exampleSpeedOptions}
+									defaultValue={exampleDefaultValue}
+								>
+									<ModelSelector.Trigger
+										render={<Toolbar.Button xstyle={storyParts.modelTrigger} />}
+									/>
+									<ModelSelector.Popup />
+								</ModelSelector.Root>
+							</Toolbar.Root>
+							<PromptComposer.Submit />
+						</PromptComposer.Actions>
+					</PromptComposer.Footer>
+				</PromptComposer.Surface>
+			</PromptComposer.Root>
+		</Stack>
 	);
 }
 
@@ -185,35 +158,19 @@ function GoalComposerAddMenu() {
 const goalProgressStep = 1;
 const goalProgressSteps = 5;
 
-function GoalProgressProvider({
-	children,
-	id,
-}: {
-	children: (props: {
-		anchorRef: RefObject<HTMLDivElement | null>;
-		setGoalActive: (active: boolean) => void;
-	}) => ReactNode;
-	id: string;
-}) {
+type GoalProgressProps = { defaultDescription: string; id: string };
+
+function GoalProgressToolbar(props: GoalProgressProps) {
 	const [toastManager] = useState(() => Toast.createAnchoredToastManager());
 
 	return (
 		<Toast.AnchoredProvider toastManager={toastManager} timeout={0} limit={1}>
-			<GoalProgressContent id={id}>{children}</GoalProgressContent>
+			<GoalProgressContent {...props} />
 		</Toast.AnchoredProvider>
 	);
 }
 
-function GoalProgressContent({
-	children,
-	id,
-}: {
-	children: (props: {
-		anchorRef: RefObject<HTMLDivElement | null>;
-		setGoalActive: (active: boolean) => void;
-	}) => ReactNode;
-	id: string;
-}) {
+function GoalProgressContent({ defaultDescription, id }: GoalProgressProps) {
 	const { add, close } = Toast.useAnchoredToastManager();
 	const anchorRef = useRef<HTMLDivElement | null>(null);
 	const [goalActive, setGoalActive] = useState(true);
@@ -255,16 +212,21 @@ function GoalProgressContent({
 		});
 	}, [add, close, goalActive, id]);
 
-	return children({ anchorRef, setGoalActive });
+	return (
+		<Box ref={anchorRef} mx={6}>
+			<GoalToolbar
+				defaultActive
+				defaultDescription={defaultDescription}
+				onActiveChange={setGoalActive}
+			/>
+		</Box>
+	);
 }
 
 function ChangeCount({ additions, deletions }: { additions: number; deletions: number }) {
 	return (
-		<Text
-			aria-label={`${additions} additions and ${deletions} deletions`}
-			render={<span />}
-			xstyle={storyParts.changeCount}
-		>
+		<Text render={<span />} xstyle={storyParts.changeCount}>
+			<VisuallyHidden>{`${additions} additions and ${deletions} deletions`}</VisuallyHidden>
 			<Text aria-hidden render={<span />} xstyle={storyParts.additions}>
 				+{additions}
 			</Text>

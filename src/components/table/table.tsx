@@ -8,6 +8,7 @@ import {
 	textTabularStyles,
 	typescaleStyles,
 } from "@/components/text/text.stylex";
+import { media } from "@/styles/constants.stylex";
 import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
 import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
 import { tokens } from "@/theme/tokens.stylex";
@@ -623,14 +624,18 @@ const tableParts = stylex.create({
 	},
 	bodyRow: {
 		backgroundColor: {
-			"[data-interactive]:hover": tokens["--bg-highlight"],
 			default: "transparent",
+			":hover": {
+				[media.canHover]: tokens["--bg-highlight"],
+			},
 		},
 	},
 	checkedRow: {
 		backgroundColor: {
-			"[data-interactive]:hover": tokens["--bg-highlight"],
 			default: tokens["--bg-accent"],
+			":hover": {
+				[media.canHover]: tokens["--bg-accent-hover"],
+			},
 		},
 	},
 	cell: {

@@ -96,7 +96,7 @@ export const Rendering: Story = {
 				icon={<IconWarning size="1em" aria-hidden />}
 				description={
 					<>
-						<Text>
+						<Text render={<span />}>
 							Button's <Code>render</Code> prop preserves button semantics.
 							<br />
 							For navigation to a URL, use{" "}
