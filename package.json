@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
   "scripts": {
     "dev": "vite",
@@ -47,9 +47,9 @@
   "devDependencies": {
     "@oxlint/plugins": "^1.96.0",
     "@playwright/test": "^1.65.1",
-    "@storybook/addon-a11y": "^10.6.10",
-    "@storybook/addon-docs": "^10.6.10",
-    "@storybook/react-vite": "^10.6.10",
+    "@storybook/addon-a11y": "^11.0.0",
+    "@storybook/addon-docs": "^11.0.0",
+    "@storybook/react-vite": "^11.0.0",
     "@stylexjs/eslint-plugin": "^0.19.2",
     "@stylexjs/unplugin": "^0.19.2",
     "@tanstack/router-plugin": "^1.170.0",
@@ -59,8 +59,9 @@
     "@vitejs/plugin-react": "^6.3.0",
     "oxlint": "^1.96.0",
     "prettier": "^3.10.1",
+    "react-docgen": "^8.0.4",
     "react-doctor": "^0.9.23",
-    "storybook": "^10.6.10",
+    "storybook": "^11.0.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
   }

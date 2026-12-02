@@ -34,14 +34,6 @@ Failed browser checks upload traces and screenshots from `test-results/` for sev
 days. App and Storybook output directories are separate so a later suite does not
 clear evidence from an earlier suite.
 
-## Dependency audit limitation
-
-As of 2026-12-01, `npm audit` reports two moderate-severity development-only nodes:
-`@storybook/react-vite@10.6.10` → `@joshwooding/vite-plugin-react-docgen-typescript@0.7.0`
-→ `glob@13.0.7` → `minimatch@10.2.6`. The plugin's compatible ranges have no patched
-release, so `npm audit fix` cannot resolve them. Production dependencies report none.
-Recheck when Storybook accepts a newer docgen plugin; add no overrides or audit exclusions.
-
 ## Test contracts
 
 Follow [ADR 0012](../adr/0012-test-durable-behavior-not-incidental-fixes.md): protect native semantics, accessible names/relationships, keyboard/focus, state, callbacks, forms, routing, and documented mechanics. A bug fix or tool finding alone does not justify a new test.
