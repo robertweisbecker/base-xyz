@@ -2,8 +2,8 @@ import * as stylex from "@stylexjs/stylex";
 import { tokens } from "@/theme/tokens.stylex";
 
 /**
- * Inherited values shared by a popup, its arrow, transition styles, and Base UI's
- * generated viewport payload wrappers.
+ * Inherited values shared by a popup, its transition styles, and Base UI's generated
+ * viewport payload wrappers.
  */
 export const popupVars = stylex.defineVars({
 	background: tokens["--elevated"],

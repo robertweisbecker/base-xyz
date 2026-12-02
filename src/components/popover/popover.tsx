@@ -3,7 +3,6 @@ import * as stylex from "@stylexjs/stylex";
 import { type ComponentProps } from "react";
 import { textStyles, fontWeightStyles } from "@/components/text/text.stylex";
 import {
-	popupArrowStyles,
 	popupMotionStyles,
 	popupPositionerStyles,
 	popupViewportStyles,
@@ -20,9 +19,7 @@ type StyledProps<T> = Omit<T, "className" | "style" | "xstyle"> &
 export type PopoverBackdropProps = StyledProps<BasePopover.Backdrop.Props>;
 export type PopoverPositionerProps = StyledProps<BasePopover.Positioner.Props>;
 export type PopoverViewportProps = StyledProps<BasePopover.Viewport.Props>;
-export type PopoverArrowProps = StyledProps<BasePopover.Arrow.Props>;
 export type PopoverPopupProps = StyledProps<BasePopover.Popup.Props> & {
-	arrowProps?: PopoverArrowProps;
 	backdropProps?: PopoverBackdropProps;
 	portalProps?: Omit<BasePopover.Portal.Props, "children">;
 	positionerProps?: PopoverPositionerProps;
@@ -52,7 +49,6 @@ function Positioner({
 
 export function Popup({
 	ref,
-	arrowProps,
 	backdropProps,
 	children,
 	className,
@@ -80,7 +76,6 @@ export function Popup({
 					style={mergeStyle(sxStyle, style)}
 					{...props}
 				>
-					{arrowProps ? <Arrow {...arrowProps} /> : null}
 					{children}
 					{showClose && <CloseButton />}
 				</BasePopover.Popup>
@@ -113,19 +108,6 @@ function Backdrop({ ref, className, style, xstyle, ...props }: PopoverBackdropPr
 		<BasePopover.Backdrop
 			ref={ref}
 			className={attrJoin(sxClassName, className) || undefined}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
-}
-
-function Arrow({ ref, className, style, xstyle, ...props }: PopoverArrowProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(popupArrowStyles, xstyle);
-
-	return (
-		<BasePopover.Arrow
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
 			style={mergeStyle(sxStyle, style)}
 			{...props}
 		/>
