@@ -1,11 +1,15 @@
 import { IconSendTilt } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { StrictMode, useState, type ComponentProps, type ReactElement } from "react";
+import { StrictMode, useRef, useState, type ComponentProps, type ReactElement } from "react";
 import { Button, Checkbox, Field, Label, Separator } from "@/components";
 import { Stack } from "@/components/layout/layout";
 import { Text } from "@/components/text/text";
 
-import { ConfirmationDialog, type ConfirmationDialogSuccessToast } from "./confirmation-dialog";
+import {
+	ConfirmationDialog,
+	type ConfirmationDialogProps,
+	type ConfirmationDialogSuccessToast,
+} from "./confirmation-dialog";
 
 const meta = {
 	title: "Blocks/Confirmation dialog",
@@ -184,15 +188,29 @@ export const AsyncSettlement: Story = {
 function AsyncSettlementFixture() {
 	const [operationCount, setOperationCount] = useState(0);
 	const [errorCount, setErrorCount] = useState(0);
+	const [retryOpen, setRetryOpen] = useState(false);
+	const [closeCount, setCloseCount] = useState(0);
+	const [abortCount, setAbortCount] = useState(0);
+	const retryActionsRef = useRef<{ close: () => void; unmount: () => void } | null>(null);
+	const retryAttemptedRef = useRef(false);
 
-	async function resolveAsyncAction() {
+	async function resolveAsyncAction(signal: AbortSignal) {
 		setOperationCount((count) => count + 1);
+		// Records the request but still resolves, like an operation that can't be interrupted.
+		signal.addEventListener("abort", () => setAbortCount((count) => count + 1));
 		await settleAfterDelay();
 	}
 
 	async function rejectAsyncAction() {
 		await settleAfterDelay();
 		throw new Error("Async action failed");
+	}
+
+	async function rejectThenResolveAsyncAction() {
+		const retrying = retryAttemptedRef.current;
+		retryAttemptedRef.current = true;
+		await settleAfterDelay();
+		if (!retrying) throw new Error("Async action failed");
 	}
 
 	return (
@@ -202,6 +220,12 @@ function AsyncSettlementFixture() {
 			</Text>
 			<Text data-testid="confirmation-error-count" data-value={errorCount}>
 				{errorCount}
+			</Text>
+			<Text data-testid="confirmation-close-count" data-value={closeCount}>
+				{closeCount}
+			</Text>
+			<Text data-testid="confirmation-abort-count" data-value={abortCount}>
+				{abortCount}
 			</Text>
 			<AsyncSettlementDialog
 				testId="resolve"
@@ -226,6 +250,24 @@ function AsyncSettlementFixture() {
 							Unexpected success
 						</span>
 					),
+				}}
+				failureToast={{
+					title: <span data-testid="confirmation-failure-announcement">Async action failed</span>,
+				}}
+			/>
+			<AsyncSettlementDialog
+				testId="retry"
+				trigger={<Button data-testid="retry-trigger">Reject then resolve async action</Button>}
+				confirmLabel="Confirm retryable async action"
+				open={retryOpen}
+				onOpenChange={(open) => {
+					setRetryOpen(open);
+					if (!open) setCloseCount((count) => count + 1);
+				}}
+				actionsRef={retryActionsRef}
+				onConfirm={rejectThenResolveAsyncAction}
+				successToast={{
+					title: <span data-testid="confirmation-retry-announcement">Async action completed</span>,
 				}}
 				failureToast={{
 					title: <span data-testid="confirmation-failure-announcement">Async action failed</span>,
@@ -257,10 +299,11 @@ function AsyncSettlementDialog({
 	successToast,
 	testId,
 	trigger,
-}: {
+	...rootProps
+}: Pick<ComponentProps<typeof ConfirmationDialog.Root>, "actionsRef" | "onOpenChange" | "open"> & {
 	confirmLabel: string;
 	failureToast?: ConfirmationDialogSuccessToast | false;
-	onConfirm?: () => void | Promise<void>;
+	onConfirm?: ConfirmationDialogProps["onConfirm"];
 	onConfirmClick?: ComponentProps<typeof ConfirmationDialog.Confirm>["onClick"];
 	onConfirmError?: (error: unknown) => void;
 	successToast?: ConfirmationDialogSuccessToast | false;
@@ -269,6 +312,7 @@ function AsyncSettlementDialog({
 }) {
 	return (
 		<ConfirmationDialog.Root
+			{...rootProps}
 			trigger={trigger}
 			onConfirm={onConfirm}
 			onConfirmError={onConfirmError}
@@ -286,7 +330,9 @@ function AsyncSettlementDialog({
 			<ConfirmationDialog.Body>Review the operation before confirming it.</ConfirmationDialog.Body>
 			<ConfirmationDialog.Footer>
 				<ConfirmationDialog.Actions>
-					<ConfirmationDialog.Cancel>Cancel</ConfirmationDialog.Cancel>
+					<ConfirmationDialog.Cancel data-testid={`${testId}-cancel`}>
+						Cancel
+					</ConfirmationDialog.Cancel>
 					<ConfirmationDialog.Confirm data-testid={`${testId}-confirm`} onClick={onConfirmClick}>
 						{confirmLabel}
 					</ConfirmationDialog.Confirm>
