@@ -98,6 +98,7 @@ export const Playground: Story = {
 };
 
 export const AlwaysOpen: Story = {
+	name: "Always open",
 	argTypes: {
 		_closeDelay: { table: { disable: true } },
 		_delay: { table: { disable: true } },
