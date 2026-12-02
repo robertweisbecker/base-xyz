@@ -88,23 +88,28 @@ test("Enter, Space and click select and announce without selecting on focus", as
 	await page.keyboard.press("Enter");
 	await expect(rocket).toHaveAttribute("aria-selected", "true");
 	await expect(page.getByRole("status")).toHaveText("Rocket selected");
-	const repeatedAnnouncement = page.getByRole("status").evaluate(
-		(region) =>
-			new Promise<boolean>((resolve) => {
-				const observer = new MutationObserver(() => {
-					observer.disconnect();
-					clearTimeout(timeout);
-					resolve(true);
-				});
-				const timeout = setTimeout(() => {
-					observer.disconnect();
-					resolve(false);
-				}, 2000);
-				observer.observe(region, { childList: true, subtree: true, characterData: true });
-			}),
-	);
+	// Await installation before Enter: the region clears at once and refills 100ms later.
+	// Wrapping the promise keeps the handle from waiting for it to settle.
+	const announcement = await page.getByRole("status").evaluateHandle((region) => ({
+		repeated: new Promise<boolean>((resolve) => {
+			const observer = new MutationObserver(() => {
+				if (region.textContent !== "Rocket selected") return;
+				observer.disconnect();
+				clearTimeout(timeout);
+				resolve(true);
+			});
+			const timeout = setTimeout(() => {
+				observer.disconnect();
+				resolve(false);
+			}, 2000);
+			observer.observe(region, { childList: true, subtree: true, characterData: true });
+		}),
+	}));
 	await page.keyboard.press("Enter");
-	expect(await repeatedAnnouncement, "repeated selection is announced again").toBe(true);
+	expect(
+		await announcement.evaluate(({ repeated }) => repeated),
+		"repeated selection is announced again",
+	).toBe(true);
 
 	await page.keyboard.press("Escape");
 	await search.fill("coffee");
