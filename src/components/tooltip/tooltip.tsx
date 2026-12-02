@@ -96,6 +96,7 @@ export function Popup({
 				<BaseTooltip.Popup
 					{...props}
 					ref={ref}
+					data-slot="tooltip-popup"
 					className={attrJoin(sxClassName, className)}
 					style={mergeStyle(sxStyle, style)}
 				>
