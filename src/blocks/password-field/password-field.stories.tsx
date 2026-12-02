@@ -48,7 +48,7 @@ export const Examples: Story = {
 
 			<StorySection title="Password strength">
 				<Box maxWidth="32rem">
-					<PasswordField.Root defaultValue="Password">
+					<PasswordField.Root data-testid="uncontrolled-password" defaultValue="Password">
 						<PasswordField.Label>Create a password</PasswordField.Label>
 						<PasswordField.Control>
 							<PasswordField.Input autoComplete="new-password" placeholder="Enter a password" />
@@ -160,6 +160,7 @@ function ControlledExample() {
 	return (
 		<Box maxWidth="32rem">
 			<PasswordField.Root
+				data-testid="controlled-password"
 				value={value}
 				onValueChange={setValue}
 				visible={visible}
