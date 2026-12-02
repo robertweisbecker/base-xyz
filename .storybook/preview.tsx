@@ -96,14 +96,6 @@ const preview: Preview = {
 		a11y: {
 			test: "error",
 		},
-		options: {
-			storySort: {
-				includeNames: false,
-				locales: "en",
-				method: "alphabetical",
-				order: ["Gallery", "Components", "Blocks", "Experimental", "Design system"],
-			},
-		},
 	},
 	tags: ["autodocs"],
 };

@@ -29,6 +29,14 @@ const config: StorybookConfig = {
 			},
 		});
 	},
+	storySorts: [
+		{
+			includeNames: false,
+			locales: "en",
+			method: "alphabetical",
+			order: ["Gallery", "Components", "Blocks", "Experimental", "Design system"],
+		},
+	],
 };
 
 export default config;
