@@ -5,7 +5,6 @@ import { focusRing } from "@/styles/recipes/focus";
 import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
 import type { MarginProps } from "@/styles/props/spacing.stylex";
 import {
-	popupArrowStyles,
 	popupMotionStyles,
 	popupPositionerStyles,
 	popupViewportStyles,
@@ -21,9 +20,7 @@ type StyledProps<T> = Omit<T, "className" | "style" | "xstyle"> &
 export type LinkPreviewBackdropProps = StyledProps<BaseLinkPreview.Backdrop.Props>;
 export type LinkPreviewPositionerProps = StyledProps<BaseLinkPreview.Positioner.Props>;
 export type LinkPreviewViewportProps = StyledProps<BaseLinkPreview.Viewport.Props>;
-export type LinkPreviewArrowProps = StyledProps<BaseLinkPreview.Arrow.Props>;
 export type LinkPreviewPopupProps = StyledProps<BaseLinkPreview.Popup.Props> & {
-	arrowProps?: LinkPreviewArrowProps;
 	backdropProps?: LinkPreviewBackdropProps;
 	portalProps?: Omit<BaseLinkPreview.Portal.Props, "children">;
 	positionerProps?: LinkPreviewPositionerProps;
@@ -77,7 +74,6 @@ function Positioner({
 
 export function Popup({
 	ref,
-	arrowProps,
 	backdropProps,
 	children,
 	className,
@@ -103,7 +99,6 @@ export function Popup({
 					style={mergeStyle(sxStyle, style)}
 					{...props}
 				>
-					{arrowProps ? <Arrow {...arrowProps} /> : null}
 					{children}
 				</BaseLinkPreview.Popup>
 			</Positioner>
@@ -131,19 +126,6 @@ function Backdrop({ ref, className, style, xstyle, ...props }: LinkPreviewBackdr
 		<BaseLinkPreview.Backdrop
 			ref={ref}
 			className={attrJoin(sxClassName, className) || undefined}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
-}
-
-function Arrow({ ref, className, style, xstyle, ...props }: LinkPreviewArrowProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(popupArrowStyles, xstyle);
-
-	return (
-		<BaseLinkPreview.Arrow
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
 			style={mergeStyle(sxStyle, style)}
 			{...props}
 		/>

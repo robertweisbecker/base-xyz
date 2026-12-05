@@ -1,4 +1,4 @@
-import { expect, test as base } from "@playwright/test";
+import { expect, test as base, type Page } from "@playwright/test";
 
 export { expect } from "@playwright/test";
 export type { Locator, Page } from "@playwright/test";
@@ -21,3 +21,14 @@ export const test = base.extend<{ browserDiagnostics: void }>({
 		{ auto: true },
 	],
 });
+
+/**
+ * Base UI's Tooltip exposes no `tooltip` role and no described-by relationship,
+ * so find an open tooltip by its visible text. `data-open` and `data-side` are
+ * Base UI's public popup state; the positioner around the popup is presentational.
+ */
+export function openTooltip(page: Page, text: string) {
+	return page
+		.locator('[data-open][data-side]:not([role="presentation"])')
+		.filter({ hasText: text });
+}

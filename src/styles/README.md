@@ -42,8 +42,10 @@ marker, or `style`/`xstyle` contracts.
   caller's public `xstyle`.
 - Responsive values stay together in a predeclared `stylex.create` style passed
   through `xstyle`; named margin values remain scalar.
-- Do not add universal `data-component` or `data-slot` markers. Preserve only
-  component-specific `data-*` attributes with an owned behavior or selector.
+- There is no repository-wide `data-component` or `data-slot` scheme, so do not
+  mark every part by default. A component-specific `data-*` attribute is fine
+  where a selector or behavior uses it; an unused one can go when its component
+  is already being changed, without a cleanup pass.
 - `constants.stylex.ts` contains fixed global selectors, environmental media
   conditions, and layer order. Component-owned `*.stylex.ts` modules and
   `recipes/*.ts` retain the ownership boundaries described below.

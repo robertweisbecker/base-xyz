@@ -12,7 +12,6 @@ type PopupAlign = "start" | "center" | "end";
 type StoryArgs = {
 	_side: PopupSide;
 	_align: PopupAlign;
-	_showArrow: boolean;
 	_showClose: boolean;
 };
 
@@ -21,7 +20,6 @@ const meta = {
 	args: {
 		_side: "bottom",
 		_align: "center",
-		_showArrow: false,
 		_showClose: true,
 	},
 	argTypes: {
@@ -33,7 +31,6 @@ const meta = {
 			control: "inline-radio",
 			options: ["start", "center", "end"],
 		},
-		_showArrow: { control: "boolean" },
 		_showClose: { control: "boolean" },
 	},
 } satisfies Meta<StoryArgs>;
@@ -53,15 +50,11 @@ function PopoverViewportDemo() {
 }
 
 export const Playground: Story = {
-	render: ({ _side, _align, _showArrow, _showClose }) => (
+	render: ({ _side, _align, _showClose }) => (
 		<Box display="grid" xstyle={storyParts.stage}>
 			<Popover.Root>
 				<Popover.Trigger render={<Button variant="secondary" />}>Open {_side}</Popover.Trigger>
-				<Popover.Popup
-					arrowProps={_showArrow ? {} : undefined}
-					positionerProps={{ side: _side, align: _align }}
-					showClose={_showClose}
-				>
+				<Popover.Popup positionerProps={{ side: _side, align: _align }} showClose={_showClose}>
 					<PopoverViewportDemo />
 				</Popover.Popup>
 			</Popover.Root>
@@ -131,7 +124,7 @@ const sharedPanels: Array<SharedPopoverPayload & { label: string }> = [
 ];
 
 export const SharedTriggers: Story = {
-	render: ({ _side, _align, _showArrow, _showClose }) => (
+	render: ({ _side, _align, _showClose }) => (
 		<Stack align="center" gap={3}>
 			<Text color="muted" size="1">
 				Open one popover, then move between the shared triggers.
@@ -151,7 +144,6 @@ export const SharedTriggers: Story = {
 			<Popover.Root handle={sharedPopover}>
 				{({ payload }) => (
 					<Popover.Popup
-						arrowProps={_showArrow ? {} : undefined}
 						positionerProps={{
 							side: _side,
 							align: _align,

@@ -12,7 +12,6 @@ type StoryArgs = {
 	_side: PopupSide;
 	_align: PopupAlign;
 	_delay: number;
-	_showArrow: boolean;
 };
 
 const meta = {
@@ -21,7 +20,6 @@ const meta = {
 		_side: "top",
 		_align: "center",
 		_delay: 100,
-		_showArrow: false,
 	},
 	argTypes: {
 		_side: {
@@ -35,7 +33,6 @@ const meta = {
 		_delay: {
 			control: { type: "number", min: 0, step: 50 },
 		},
-		_showArrow: { control: "boolean" },
 	},
 } satisfies Meta<StoryArgs>;
 
@@ -52,7 +49,7 @@ function PreviewContent({ title, description }: PreviewPayload) {
 }
 
 export const Playground: Story = {
-	render: ({ _side, _align, _delay, _showArrow }) => (
+	render: ({ _side, _align, _delay }) => (
 		<Box
 			p={10}
 			maxWidth="min(600px, 100vw - 32px)"
@@ -73,7 +70,6 @@ export const Playground: Story = {
 						The Riders
 					</LinkPreview.Trigger>
 					<LinkPreview.Popup
-						arrowProps={_showArrow ? {} : undefined}
 						positionerProps={{ side: _side, align: _align }}
 						style={{ width: "300px" }}
 					>
@@ -125,7 +121,7 @@ const previews: Array<PreviewPayload & { href: string }> = [
 ];
 
 export const SharedPreviews: Story = {
-	render: ({ _side, _align, _delay, _showArrow }) => (
+	render: ({ _side, _align, _delay }) => (
 		<Stack align="center" gap={3}>
 			<Text color="muted" size="1">
 				Hover or focus each component name to reuse one animated card.
@@ -146,7 +142,6 @@ export const SharedPreviews: Story = {
 			<LinkPreview.Root handle={sharedPreview}>
 				{({ payload }) => (
 					<LinkPreview.Popup
-						arrowProps={_showArrow ? {} : undefined}
 						positionerProps={{
 							side: _side,
 							align: _align,

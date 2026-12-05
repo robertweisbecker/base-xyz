@@ -93,19 +93,17 @@ checked source/history and plan consistency; it did not rerun runtime suites.
 
 ## Short backlog issues
 
-These bounded changes have their own scope, acceptance criteria, and verification;
-separate full plans would duplicate the handoff. GitHub owns live queue state.
-
-| Issue                                                         | Scope                                                       | Priority | Effort |
-| ------------------------------------------------------------- | ----------------------------------------------------------- | -------- | ------ |
-| [#42](https://github.com/robertweisbecker/base-xyz/issues/42) | Triage Popover arrow removal and retained Tooltip ownership | P2       | S      |
+Bounded changes with their own scope, acceptance criteria, and verification are
+listed here when separate full plans would duplicate the handoff. GitHub owns live
+queue state. None are open: [#42](https://github.com/robertweisbecker/base-xyz/issues/42)
+was implemented by the pull request that closes it.
 
 ## Findings considered and rejected
 
-- Tooltip retains its own 20×10 SVG. The maintainer subsequently requested
-  removing Popover's arrow in #42; that issue is back in `needs-triage`.
-  Reconcile its public usage and LinkPreview's shared arrow styles before
-  execution. Tooltip's arrow marker remains a real selector dependency.
+- A shared arrow abstraction or shared geometry variants: by maintainer decision
+  in #42, Popover and LinkPreview have no arrow (`arrowProps` and
+  `popupArrowStyles` are removed). Tooltip alone has one and owns its 20×10 SVG
+  and geometry; its `data-slot="arrow"` marker remains a real selector dependency.
 - Private render/effect mechanics, exact visual values, and experimental UI alone
   do not justify permanent tests under ADR 0012. Use durable contracts and
   focused live review; do not turn every historical observation into a code task.

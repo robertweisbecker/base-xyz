@@ -30,28 +30,43 @@ const meta = {
 	},
 	argTypes: {
 		_side: {
+			name: "side",
 			control: "inline-radio",
 			options: ["top", "right", "bottom", "left"],
+			table: { category: "positionerProps" },
 		},
 		_align: {
+			name: "align",
 			control: "inline-radio",
 			options: ["start", "center", "end"],
+			table: { category: "positionerProps" },
 		},
 		_closeDelay: { control: { type: "number", min: 0, step: 50 } },
 		_delay: { control: { type: "number", min: 0, step: 50 } },
 		disabled: { control: "boolean" },
-		_showArrow: { control: "boolean" },
+		_showArrow: { name: "show arrow", control: "boolean", table: { category: "arrowProps" } },
 	},
 } satisfies Meta<StoryArgs>;
 
 export default meta;
 type Story = StoryObj<StoryArgs>;
 
-export const Playground: Story = {
-	render: ({ _side, _align, _closeDelay, _delay, disabled, _showArrow }) => (
+/** Labels the timing controls with the part that receives them in each story. */
+function timingArgTypes(category: string): Story["argTypes"] {
+	return {
+		_closeDelay: { name: "closeDelay", table: { category } },
+		_delay: { name: "delay", table: { category } },
+	};
+}
+
+function renderSingleTooltip(
+	{ _side, _align, _closeDelay, _delay, disabled, _showArrow }: StoryArgs,
+	open?: boolean,
+) {
+	return (
 		<Stack align="center" p={12} justify="center">
 			<Tooltip.Provider>
-				<Tooltip.Root disabled={disabled} open>
+				<Tooltip.Root disabled={disabled} open={open}>
 					<Tooltip.Trigger
 						closeDelay={_closeDelay}
 						delay={_delay}
@@ -74,7 +89,22 @@ export const Playground: Story = {
 				</Tooltip.Root>
 			</Tooltip.Provider>
 		</Stack>
-	),
+	);
+}
+
+export const Playground: Story = {
+	argTypes: timingArgTypes("Tooltip.Trigger"),
+	render: (args) => renderSingleTooltip(args),
+};
+
+export const AlwaysOpen: Story = {
+	name: "Always open",
+	argTypes: {
+		_closeDelay: { table: { disable: true } },
+		_delay: { table: { disable: true } },
+		disabled: { table: { disable: true } },
+	},
+	render: (args) => renderSingleTooltip({ ...args, disabled: false }, true),
 };
 
 const popupSides: PopupSide[] = ["top", "bottom", "left", "right"];
@@ -97,9 +127,9 @@ export const Positioning: Story = {
 					))}
 				</Stack>
 			</Tooltip.Provider>
-			<Text color="muted" size="2">
-				<strong>Note:</strong> <Code>disableHoverablePopup</Code> is enabled to allow moving between
-				tooltips in sequence. The current tooltip will close when moving to the next one.
+			<Text color="muted" size="1">
+				<Code>disableHoverablePopup</Code> is enabled here, so each tooltip closes as the pointer
+				moves to the next trigger.
 			</Text>
 		</Stack>
 	),
@@ -112,6 +142,7 @@ const tooltipActions = [
 ];
 
 export const SharedGroup: Story = {
+	argTypes: timingArgTypes("providerProps"),
 	render: ({ _side, _align, _closeDelay, _delay, disabled, _showArrow }) => (
 		<Tooltip.Group
 			arrowProps={_showArrow ? {} : undefined}

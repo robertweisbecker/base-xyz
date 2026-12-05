@@ -8,9 +8,10 @@ import { popupVars } from "./popover-vars.stylex";
  * link previews, tooltips).
  *
  * This module owns what must stay consistent across every popup: positioner
- * behavior, enter/exit motion, arrow geometry, and tooltip chrome. Panel
- * appearance (background, radius, shadow, padding) is simple chrome and lives
- * in each component's own file.
+ * behavior and enter/exit motion, including the tooltip-style motion variant.
+ * Panel appearance (background, radius, shadow, padding) is simple chrome and
+ * lives in each component's own file. Tooltip alone has an arrow; it owns that
+ * arrow's drawing and geometry in `tooltip.tsx` / `tooltip.stylex.ts`.
  *
  * Apply one export per element role:
  *
@@ -20,7 +21,6 @@ import { popupVars } from "./popover-vars.stylex";
  * | `Popup` element (panel-style) | own chrome + `popupMotionStyles.anchoredPopup` |
  * | Moving detached trigger       | `popupMotionStyles.movingPositioner` + `.movingPopup` |
  * | Optional `Viewport` child     | `popupViewportStyles`                          |
- * | Base UI `Arrow`               | `popupArrowStyles`                             |
  *
  * Compose as `stylex.props(ownParts, <shared motion>, style)` so shared motion
  * wins over local geometry and the caller's `style` always comes last.
@@ -101,59 +101,8 @@ export const popupMotionStyles = stylex.create({
 	},
 });
 
-const arrowStyles = stylex.create({
-	arrow: {
-		overflow: "clip",
-		boxSizing: "border-box",
-		display: "block",
-		flexShrink: 0,
-		position: "relative",
-		rotate: {
-			"[data-side='left']": "90deg",
-			"[data-side='right']": "-90deg",
-			"[data-side='top']": "180deg",
-			default: "0deg",
-		},
-		bottom: {
-			"[data-side='top']": "-6px",
-			default: "auto",
-		},
-		height: "6px",
-		left: {
-			"[data-side='right']": "-9px",
-			default: "auto",
-		},
-		right: {
-			"[data-side='left']": "-9px",
-			default: "auto",
-		},
-		top: {
-			"[data-side='bottom']": "-6px",
-			default: "auto",
-		},
-		width: "12px",
-		"::before": {
-			borderColor: popupVars.border,
-			borderStyle: "solid",
-			borderWidth: "1px",
-			backgroundColor: popupVars.background,
-			boxSizing: "border-box",
-			content: '""',
-			position: "absolute",
-			transform: "translate(-50%, 50%) rotate(45deg)",
-			bottom: 0,
-			height: "calc(6px * 1.4142)",
-			left: "50%",
-			width: "calc(6px * 1.4142)",
-		},
-	},
-});
-
 /** Apply to a normal anchored Base UI `Positioner`. */
 export const popupPositionerStyles = [popupMotionStyles.positioner] as const;
 
 /** Apply to an optional Base UI `Viewport` child. */
 export const popupViewportStyles = [popupMotionStyles.viewport] as const;
-
-/** Apply to a Base UI `Arrow`; paints via `popupVars` so it matches its surface. */
-export const popupArrowStyles = [arrowStyles.arrow] as const;
