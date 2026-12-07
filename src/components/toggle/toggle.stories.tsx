@@ -101,71 +101,45 @@ function TogglePlaygroundPreview({
 	);
 }
 
+const alignments = [
+	{ value: "left", text: "Left", Icon: IconTextAlignStart },
+	{ value: "center", text: "Center", Icon: IconTextAlignCenter },
+	{ value: "right", text: "Right", Icon: IconTextAlignEnd },
+] as const;
+
+const formatting = [
+	{
+		value: "bold",
+		label: "Bold",
+		icon: <IconTextBoldInactive size="1em" aria-hidden />,
+		pressedIcon: <IconTextBold size="1em" aria-hidden />,
+	},
+	{ value: "italic", label: "Italic", icon: <IconItalic size="1em" aria-hidden /> },
+	{ value: "underline", label: "Underline", icon: <IconTextUnderline size="1em" aria-hidden /> },
+];
+
 function AlignmentToggles({ variant }: { variant?: ToggleVariant }) {
-	return (
-		<>
-			<Toggle
-				icon={<IconTextAlignStart size="1em" aria-hidden />}
-				label="Align left"
-				value="left"
-				variant={variant}
-			/>
-			<Toggle
-				icon={<IconTextAlignCenter size="1em" aria-hidden />}
-				label="Align center"
-				value="center"
-				variant={variant}
-			/>
-			<Toggle
-				icon={<IconTextAlignEnd size="1em" aria-hidden />}
-				label="Align right"
-				value="right"
-				variant={variant}
-			/>
-		</>
-	);
+	return alignments.map(({ value, Icon }) => (
+		<Toggle
+			key={value}
+			icon={<Icon size="1em" aria-hidden />}
+			label={`Align ${value}`}
+			value={value}
+			variant={variant}
+		/>
+	));
 }
 
 function FormattingToggles({ variant }: { variant?: ToggleVariant }) {
-	return (
-		<>
-			<Toggle
-				icon={<IconTextBoldInactive size="1em" aria-hidden />}
-				pressedIcon={<IconTextBold size="1em" aria-hidden />}
-				label="Bold"
-				value="bold"
-				variant={variant}
-			/>
-			<Toggle
-				icon={<IconItalic size="1em" aria-hidden />}
-				label="Italic"
-				value="italic"
-				variant={variant}
-			/>
-			<Toggle
-				icon={<IconTextUnderline size="1em" aria-hidden />}
-				label="Underline"
-				value="underline"
-				variant={variant}
-			/>
-		</>
-	);
+	return formatting.map((item) => <Toggle key={item.value} {...item} variant={variant} />);
 }
 
 function SegmentToggles({ variant }: { variant?: ToggleVariant }) {
-	return (
-		<>
-			<Toggle value="left" variant={variant}>
-				Left
-			</Toggle>
-			<Toggle value="center" variant={variant}>
-				Center
-			</Toggle>
-			<Toggle value="right" variant={variant}>
-				Right
-			</Toggle>
-		</>
-	);
+	return alignments.map(({ value, text }) => (
+		<Toggle key={value} value={value} variant={variant}>
+			{text}
+		</Toggle>
+	));
 }
 
 const meta = {

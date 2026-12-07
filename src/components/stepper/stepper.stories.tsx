@@ -242,29 +242,26 @@ const verificationSteps = [
 	},
 ] as const satisfies readonly StepData[];
 
-const guideSteps = [
+const guideSteps: StepData[] = [
 	{
 		value: "overview",
 		title: "Overview",
 		description: "Read the workspace overview.",
-		completeOnVisit: true,
 		panel: "This guide step displays as completed when opened.",
 	},
 	{
 		value: "permissions",
 		title: "Permissions",
 		description: "Review the required permissions.",
-		completeOnVisit: true,
 		panel: "Visiting this step does not confirm that permissions have been granted.",
 	},
 	{
 		value: "done",
 		title: "Done",
 		description: "Finish the setup checklist.",
-		completeOnVisit: true,
 		panel: "The last informational step.",
 	},
-] as const satisfies readonly StepData[];
+].map((step) => ({ ...step, completeOnVisit: true }));
 
 export const States: Story = {
 	parameters: { controls: { disable: true } },
@@ -340,15 +337,10 @@ export const Controlled: Story = {
 	render: () => <ControlledStepper />,
 };
 
-const visitGuardSteps = [
-	{ value: "profile", title: "Profile", description: "The accepted step.", completeOnVisit: true },
-	{
-		value: "security",
-		title: "Security",
-		description: "The rejected step.",
-		completeOnVisit: true,
-	},
-] as const satisfies readonly StepData[];
+const visitGuardSteps: StepData[] = [
+	{ value: "profile", title: "Profile", description: "The accepted step." },
+	{ value: "security", title: "Security", description: "The rejected step." },
+].map((step) => ({ ...step, completeOnVisit: true }));
 
 export const VisitGuards: Story = {
 	parameters: { controls: { disable: true } },

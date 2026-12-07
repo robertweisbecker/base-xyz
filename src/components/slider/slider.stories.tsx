@@ -41,48 +41,14 @@ const meta = {
 		step: 5,
 	},
 	argTypes: {
-		_label: { control: "text", name: "Label" },
-		_markers: { control: "boolean", name: "Show markers" },
 		_markerIncrement: {
 			control: { min: 5, step: 5, type: "number" },
 			description: "Value interval between markers; snaps to a multiple of Step.",
-			name: "Marker increment",
 		},
-		_valuePlacement: {
-			control: "inline-radio",
-			name: "Value placement",
-			options: ["label", "slider", "none"],
-		},
+		_valuePlacement: { control: "inline-radio", options: ["label", "slider", "none"] },
 		defaultValue: { control: { min: 0, max: 100, step: 5, type: "range" } },
-		disabled: { control: "boolean" },
-		max: { control: "number" },
-		min: { control: "number" },
-		orientation: {
-			control: "inline-radio",
-			options: ["horizontal", "vertical"],
-		},
-		size: {
-			control: "inline-radio",
-			options: ["sm", "md", "lg"],
-		},
-		step: { control: "number" },
-	},
-	parameters: {
-		controls: {
-			include: [
-				"Label",
-				"Show markers",
-				"Marker increment",
-				"Value placement",
-				"defaultValue",
-				"disabled",
-				"max",
-				"min",
-				"orientation",
-				"size",
-				"step",
-			],
-		},
+		orientation: { control: "inline-radio", options: ["horizontal", "vertical"] },
+		size: { control: "inline-radio", options: ["sm", "md", "lg"] },
 	},
 	decorators: [
 		(Story) => (
@@ -218,40 +184,23 @@ export const Options: Story = {
 	),
 };
 
+const states = [
+	{ state: "Default", label: "Interactive", defaultValue: 35 },
+	{ state: "Invalid", label: "Outside the recommended range", defaultValue: 50 },
+	{ state: "Disabled", label: "Unavailable", defaultValue: 65, disabled: true },
+];
+
 export const States: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
 		<Specimens>
-			<Specimen fill label="Default">
-				<Example
-					label="Interactive"
-					defaultValue={35}
-					step={5}
-					markers={{ every: 2 }}
-					showValue={renderPercent}
-				/>
-			</Specimen>
-			<Specimen fill label="Invalid">
-				<BaseField.Root invalid>
-					<Example
-						label="Outside the recommended range"
-						defaultValue={50}
-						step={5}
-						markers={{ every: 2 }}
-						showValue={renderPercent}
-					/>
-				</BaseField.Root>
-			</Specimen>
-			<Specimen fill label="Disabled">
-				<Example
-					label="Unavailable"
-					defaultValue={65}
-					disabled
-					step={5}
-					markers={{ every: 2 }}
-					showValue={renderPercent}
-				/>
-			</Specimen>
+			{states.map(({ state, ...props }) => (
+				<Specimen fill key={state} label={state}>
+					<BaseField.Root invalid={state === "Invalid"}>
+						<Example {...props} step={5} markers={{ every: 2 }} showValue={renderPercent} />
+					</BaseField.Root>
+				</Specimen>
+			))}
 		</Specimens>
 	),
 };
@@ -289,9 +238,9 @@ function Example({
 }
 
 function ControlledExamples() {
-	const min = 0;
-	const max = 100;
-	const step = 5;
+	const range = { min: 0, max: 100, step: 5 };
+	const { min, max, step } = range;
+	const zoomButton = { size: "xs", tooltip: false, shape: "circle", variant: "secondary" } as const;
 	const [numberValue, setNumberValue] = useState(45);
 	const [presetValue, setPresetValue] = useState(35);
 	const [incrementValue, setIncrementValue] = useState(50);
@@ -299,13 +248,7 @@ function ControlledExamples() {
 	return (
 		<Specimens>
 			<Specimen fill label="Number input">
-				<Slider.Root
-					max={max}
-					min={min}
-					onValueChange={setNumberValue}
-					step={step}
-					value={numberValue}
-				>
+				<Slider.Root {...range} onValueChange={setNumberValue} value={numberValue}>
 					<Slider.Header>
 						<Slider.Label>Opacity</Slider.Label>
 					</Slider.Header>
@@ -315,11 +258,9 @@ function ControlledExamples() {
 						</Slider.Control>
 						<Field.Root>
 							<NumberField.Root
-								max={max}
-								min={min}
+								{...range}
 								onValueChange={(value) => setNumberValue(value ?? min)}
 								size="sm"
-								step={step}
 								value={numberValue}
 							>
 								<NumberField.ScrubArea>
@@ -332,13 +273,7 @@ function ControlledExamples() {
 				</Slider.Root>
 			</Specimen>
 			<Specimen fill label="Minimum and maximum presets">
-				<Slider.Root
-					max={max}
-					min={min}
-					onValueChange={setPresetValue}
-					step={step}
-					value={presetValue}
-				>
+				<Slider.Root {...range} onValueChange={setPresetValue} value={presetValue}>
 					<Slider.Header>
 						<Slider.Label>Volume</Slider.Label>
 						<Slider.Value>{renderPercent}</Slider.Value>
@@ -352,7 +287,6 @@ function ControlledExamples() {
 							pressed={presetValue === min}
 							variant="ghost"
 						/>
-
 						<Slider.Control markers={{ every: 2 }}>
 							<Slider.Thumb />
 						</Slider.Control>
@@ -368,13 +302,7 @@ function ControlledExamples() {
 				</Slider.Root>
 			</Specimen>
 			<Specimen fill label="Increment buttons">
-				<Slider.Root
-					max={max}
-					min={min}
-					onValueChange={setIncrementValue}
-					step={step}
-					value={incrementValue}
-				>
+				<Slider.Root {...range} onValueChange={setIncrementValue} value={incrementValue}>
 					<Slider.Header>
 						<Slider.Label>Zoom</Slider.Label>
 						<Slider.Value>{renderPercent}</Slider.Value>
@@ -385,10 +313,7 @@ function ControlledExamples() {
 							icon={<IconMinus size="1em" aria-hidden />}
 							label="Decrease zoom"
 							onClick={() => setIncrementValue((value) => Math.max(min, value - step))}
-							size="xs"
-							tooltip={false}
-							shape="circle"
-							variant="secondary"
+							{...zoomButton}
 						/>
 						<Slider.Control markers={{ every: 2 }}>
 							<Slider.Thumb />
@@ -398,10 +323,7 @@ function ControlledExamples() {
 							icon={<IconPlus size="1em" aria-hidden />}
 							label="Increase zoom"
 							onClick={() => setIncrementValue((value) => Math.min(max, value + step))}
-							size="xs"
-							tooltip={false}
-							shape="circle"
-							variant="secondary"
+							{...zoomButton}
 						/>
 					</Slider.Row>
 				</Slider.Root>

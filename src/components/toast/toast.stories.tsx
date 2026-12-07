@@ -55,26 +55,15 @@ export const Playground: Story = {
 	),
 };
 
-export const Stacking: Story = {
-	parameters: { controls: { include: ["_limit", "_swipeDirection"] } },
-	render: ({ _limit, _swipeDirection }) => (
-		<Toast.Provider timeout={0} limit={_limit}>
-			<Specimens>
-				<Specimen label="Create several toasts, then hover or focus the stack to expand it">
-					<StackedExample showStackControls swipeDirection={_swipeDirection} />
-				</Specimen>
-			</Specimens>
-		</Toast.Provider>
-	),
-};
+const anchoredToastManager = Toast.createAnchoredToastManager();
 
 export const AnchoredVariants: Story = {
 	parameters: { controls: { include: ["_side", "_align", "_limit", "_timeout"] } },
 	render: ({ _side, _align, _limit, _timeout }) => (
-		<Toast.AnchoredProvider limit={_limit} timeout={_timeout}>
+		<Toast.AnchoredProvider toastManager={anchoredToastManager} limit={_limit} timeout={_timeout}>
 			<Tooltip.Provider>
 				<Specimens>
-					<Specimen label="Default: a standard toast positioned relative to its trigger">
+					<Specimen label="Default: click repeatedly; the stable ID updates one toast and replays its attention animation">
 						<DefaultAnchoredExample _side={_side} _align={_align} />
 					</Specimen>
 					<Specimen label="Tooltip: the ordinary tooltip is disabled while its feedback is visible">
@@ -92,38 +81,13 @@ export const AnchoredVariants: Story = {
 	),
 };
 
-const deduplicatedToastManager = Toast.createAnchoredToastManager();
-
-export const AnchoredDeduplicated: Story = {
-	parameters: { controls: { include: ["_side", "_align", "_limit", "_timeout"] } },
-	render: ({ _side, _align, _limit, _timeout }) => (
-		<Toast.AnchoredProvider
-			toastManager={deduplicatedToastManager}
-			limit={_limit}
-			timeout={_timeout}
-		>
-			<Specimens>
-				<Specimen label="Click repeatedly: the stable ID updates one toast and replays its attention animation">
-					<DeduplicatedAnchoredExample _side={_side} _align={_align} />
-				</Specimen>
-			</Specimens>
-		</Toast.AnchoredProvider>
-	),
-};
-
 const stackMessages = [
 	"Your project settings are up to date.",
 	"Three collaborators were notified about your changes.",
 	"All checks passed. This longer message demonstrates how differently sized notifications animate in the stack.",
 ];
 
-function StackedExample({
-	showStackControls = false,
-	swipeDirection,
-}: {
-	showStackControls?: boolean;
-	swipeDirection: StoryArgs["_swipeDirection"];
-}) {
+function StackedExample({ swipeDirection }: { swipeDirection: StoryArgs["_swipeDirection"] }) {
 	const manager = Toast.useToastManager();
 	const count = useRef(0);
 
@@ -139,21 +103,17 @@ function StackedExample({
 		<>
 			<Stack {...row}>
 				<Button onClick={() => createToast()}>Create toast</Button>
-				{showStackControls && (
-					<>
-						<Button
-							variant="secondary"
-							onClick={() => {
-								for (const message of stackMessages) createToast(message);
-							}}
-						>
-							Create stack
-						</Button>
-						<Button variant="ghost" onClick={() => manager.close()}>
-							Dismiss all
-						</Button>
-					</>
-				)}
+				<Button
+					variant="secondary"
+					onClick={() => {
+						for (const message of stackMessages) createToast(message);
+					}}
+				>
+					Create stack
+				</Button>
+				<Button variant="ghost" onClick={() => manager.close()}>
+					Dismiss all
+				</Button>
 			</Stack>
 			<Toast.Portal>
 				<Toast.Viewport>
@@ -197,25 +157,29 @@ function useAnchor({ _side, _align }: Placement, sideOffset: number) {
 function DefaultAnchoredExample(placement: Placement) {
 	const manager = Toast.useAnchoredToastManager();
 	const { anchorRef, positionerProps } = useAnchor(placement, 10);
+	const count = useRef(0);
+
+	function savePreferences() {
+		count.current += 1;
+		manager.add({
+			id: "settings-saved",
+			title: "Changes saved",
+			description: `Saved ${count.current} ${count.current === 1 ? "time" : "times"}. The toast remains a single instance.`,
+			positionerProps: positionerProps(),
+			data: {
+				variant: "default",
+				tone: "success",
+				status: "success",
+				icon: <IconCircleCheckFill aria-hidden size={20} />,
+				dismissible: true,
+			},
+		});
+	}
 
 	return (
 		<Button
 			ref={anchorRef}
-			onClick={() =>
-				manager.add({
-					id: "settings-saved",
-					title: "Changes saved",
-					description: "Your notification preferences are up to date.",
-					positionerProps: positionerProps(),
-					data: {
-						variant: "default",
-						tone: "success",
-						status: "success",
-						icon: <IconCircleCheckFill aria-hidden size={20} />,
-						dismissible: true,
-					},
-				})
-			}
+			onClick={savePreferences}
 			startSlot={<IconFloppyDisk size="1em" aria-hidden />}
 		>
 			Save preferences
@@ -429,38 +393,5 @@ function PillAnchoredExample(placement: Placement) {
 				Disconnect
 			</Button>
 		</Stack>
-	);
-}
-
-function DeduplicatedAnchoredExample(placement: Placement) {
-	const manager = Toast.useAnchoredToastManager();
-	const { anchorRef, positionerProps } = useAnchor(placement, 10);
-	const count = useRef(0);
-
-	function saveDraft() {
-		count.current += 1;
-		manager.add({
-			id: "draft-saved",
-			title: "Draft saved",
-			description: `Re-notified ${count.current} ${count.current === 1 ? "time" : "times"}. The toast remains a single instance.`,
-			positionerProps: positionerProps(),
-			data: {
-				variant: "default",
-				tone: "accent",
-				status: "success",
-				icon: <IconCircleCheckFill aria-hidden size={20} />,
-				dismissible: true,
-			},
-		});
-	}
-
-	return (
-		<Button
-			ref={anchorRef}
-			onClick={saveDraft}
-			startSlot={<IconFloppyDisk size="1em" aria-hidden />}
-		>
-			Save draft
-		</Button>
 	);
 }

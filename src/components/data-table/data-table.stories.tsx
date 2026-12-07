@@ -51,6 +51,12 @@ const deployments: Deployment[] = (
 	url,
 }));
 
+const statusBadges = {
+	Failed: { hue: "error", variant: undefined, icon: <IconCircleXFill size="1em" aria-hidden /> },
+	Building: { hue: "accent", variant: "elevated", icon: <Loader /> },
+	Deployed: { hue: "success", variant: undefined, icon: <Icon.Dot aria-hidden /> },
+} as const;
+
 const columns: Array<DataTableColumnDef<Deployment>> = [
 	{
 		accessorKey: "url",
@@ -64,7 +70,14 @@ const columns: Array<DataTableColumnDef<Deployment>> = [
 	{
 		accessorKey: "status",
 		header: "Status",
-		cell: ({ row }) => <StatusBadge status={row.original.status} />,
+		cell: ({ row }) => {
+			const { hue, variant, icon } = statusBadges[row.original.status];
+			return (
+				<Badge hue={hue} variant={variant} startSlot={icon}>
+					{row.original.status}
+				</Badge>
+			);
+		},
 	},
 	{
 		accessorKey: "environment",
@@ -146,6 +159,12 @@ const actionIdentityLabels = {
 	view: "View record",
 } as const;
 type ActionIdentityId = keyof typeof actionIdentityLabels;
+/** Module-level so re-renders keep column definitions (and open row-action menus) stable. */
+const actionIdentityColumns: Array<DataTableColumnDef<ActionIdentityRow>> = [
+	{ accessorKey: "name", header: "Name" },
+];
+const actionIdentityData: ActionIdentityRow[] = [{ id: "row-1", name: "First record" }];
+const getRowId = (row: { id: string }) => row.id;
 type ActionIdentityState = {
 	actionOrder: ActionIdentityId[];
 	disabledAction: ActionIdentityId | null;
@@ -221,10 +240,10 @@ function ActionIdentityFixture() {
 				))}
 			</Stack>
 			<DataTable
-				columns={[{ accessorKey: "name", header: "Name" }]}
-				data={[{ id: "row-1", name: "First record" }]}
+				columns={actionIdentityColumns}
+				data={actionIdentityData}
 				getRowActions={getRowActions}
-				getRowId={(row) => row.id}
+				getRowId={getRowId}
 			/>
 			<Text role="status">{selectedAction ?? "No action selected"}</Text>
 		</Stack>
@@ -294,7 +313,7 @@ function DeploymentTable(args: Partial<DataTableProps<Deployment>>) {
 			columns={columns}
 			data={deployments}
 			filters={filters}
-			getRowId={(deployment) => deployment.id}
+			getRowId={getRowId}
 			initialColumnVisibility={args.initialColumnVisibility ?? { updated: true }}
 			renderExpandedRow={(row) => (
 				<Text size="2" color="muted">
@@ -324,20 +343,5 @@ function DeploymentTable(args: Partial<DataTableProps<Deployment>>) {
 				},
 			]}
 		/>
-	);
-}
-
-const statusBadges = {
-	Failed: { hue: "error", variant: undefined, icon: <IconCircleXFill size="1em" aria-hidden /> },
-	Building: { hue: "accent", variant: "elevated", icon: <Loader /> },
-	Deployed: { hue: "success", variant: undefined, icon: <Icon.Dot aria-hidden /> },
-} as const;
-
-function StatusBadge({ status }: { status: Deployment["status"] }) {
-	const { hue, variant, icon } = statusBadges[status];
-	return (
-		<Badge hue={hue} variant={variant} startSlot={icon}>
-			{status}
-		</Badge>
 	);
 }

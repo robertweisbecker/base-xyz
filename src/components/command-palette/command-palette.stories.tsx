@@ -82,6 +82,8 @@ const commandGroups: CommandGroup[] = [
 	},
 ];
 
+const commandSource = { items: commandGroups, itemToStringValue: commandToStringValue };
+
 const meta = {
 	title: "Components/Command palette",
 	component: CommandPalette.Root,
@@ -99,7 +101,7 @@ export const Inline: Story = {
 	render: () => (
 		<Specimens>
 			<Specimen label="Inline" fill>
-				<CommandPalette.Root inline items={commandGroups} itemToStringValue={commandToStringValue}>
+				<CommandPalette.Root inline {...commandSource}>
 					<CommandPalette.Input placeholder="Search inline commands…" />
 					<CommandResults />
 					<CommandPalette.Empty />
@@ -124,18 +126,13 @@ function ShortcutArbitrationFixture() {
 
 	function handleFirstOpenChange(open: boolean) {
 		setFirstOpen(open);
-		if (open) {
-			setFirstOpens((count) => count + 1);
-		}
+		if (open) setFirstOpens((count) => count + 1);
 	}
 
 	function handleSecondOpenChange(open: boolean) {
 		setSecondOpen(open);
-		if (open) {
-			setSecondOpens((count) => count + 1);
-		} else {
-			setSecondCloses((count) => count + 1);
-		}
+		if (open) setSecondOpens((count) => count + 1);
+		else setSecondCloses((count) => count + 1);
 	}
 
 	function handleReservedShortcut(event: KeyboardEvent<HTMLInputElement>) {
@@ -187,8 +184,7 @@ function ShortcutArbitrationFixture() {
 				open={firstOpen}
 				onOpenChange={handleFirstOpenChange}
 				shortcut
-				items={commandGroups}
-				itemToStringValue={commandToStringValue}
+				{...commandSource}
 			>
 				<CommandPalette.Input />
 				<CommandResults />
@@ -200,8 +196,7 @@ function ShortcutArbitrationFixture() {
 					open={secondOpen}
 					onOpenChange={handleSecondOpenChange}
 					shortcut
-					items={commandGroups}
-					itemToStringValue={commandToStringValue}
+					{...commandSource}
 				>
 					<CommandPalette.Input />
 					<CommandResults />
@@ -220,8 +215,7 @@ function CommandPaletteExample() {
 			<CommandPalette.Root
 				shortcut
 				trigger={<CommandPalette.Trigger startSlot={<IconSearch size="1em" aria-hidden />} />}
-				items={commandGroups}
-				itemToStringValue={commandToStringValue}
+				{...commandSource}
 			>
 				<CommandPalette.Input placeholder="Search actions, settings, and docs…" />
 				<CommandResults onSelect={(command) => setSelectedCommand(command.title)} />

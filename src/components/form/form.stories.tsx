@@ -29,6 +29,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<FormStoryArgs>;
 
+const toJson = (data: FormData) => JSON.stringify(Object.fromEntries(data));
+
 export const Playground: Story = {
 	render: function Render({ validationMode }) {
 		const [submitted, setSubmitted] = useState("");
@@ -133,27 +135,20 @@ export const ExternalErrors: Story = {
 					</Field.Root>
 					<Stack orientation="horizontal" wrap="wrap" gap={2}>
 						<Button type="submit">Save workspace</Button>
-						<Button
-							type="button"
-							variant="secondary"
-							onClick={() => setErrors({ workspace: "This workspace address is already in use." })}
-						>
-							Show external error
-						</Button>
-						<Button
-							type="button"
-							variant="secondary"
-							onClick={() => actionsRef.current?.validate("workspace")}
-						>
-							Validate workspace
-						</Button>
-						<Button
-							type="button"
-							variant="secondary"
-							onClick={() => actionsRef.current?.validate()}
-						>
-							Validate form
-						</Button>
+						{(
+							[
+								[
+									"Show external error",
+									() => setErrors({ workspace: "This workspace address is already in use." }),
+								],
+								["Validate workspace", () => actionsRef.current?.validate("workspace")],
+								["Validate form", () => actionsRef.current?.validate()],
+							] as const
+						).map(([label, onClick]) => (
+							<Button key={label} type="button" variant="secondary" onClick={onClick}>
+								{label}
+							</Button>
+						))}
 					</Stack>
 					<output aria-label="Submitted workspace">{submitted}</output>
 				</Stack>
@@ -187,7 +182,7 @@ export const NativeSubmission: Story = {
 					<form
 						onSubmit={(event) => {
 							event.preventDefault();
-							setStandalone(JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))));
+							setStandalone(toJson(new FormData(event.currentTarget)));
 						}}
 					>
 						<Stack gap={4}>
@@ -224,7 +219,7 @@ export const NativeSubmission: Story = {
 					<Form
 						onSubmit={(event) => {
 							event.preventDefault();
-							setNative(JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))));
+							setNative(toJson(new FormData(event.currentTarget)));
 						}}
 					>
 						<Stack gap={4}>
@@ -257,7 +252,7 @@ export const NativeAction: Story = {
 	render: function Render() {
 		const [submitted, setSubmitted] = useState("");
 		return (
-			<Form action={(data) => setSubmitted(JSON.stringify(Object.fromEntries(data)))}>
+			<Form action={(data) => setSubmitted(toJson(data))}>
 				<Stack gap={4} maxWidth="400px">
 					<Field.Root name="feedback">
 						<Label>Feedback</Label>

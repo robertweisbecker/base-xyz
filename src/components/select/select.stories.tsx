@@ -62,10 +62,8 @@ const meta: Meta<PlaygroundArgs> = {
 export default meta;
 type Story = StoryObj<PlaygroundArgs>;
 
-const frameworkItems = ["React", "Vue", "Angular", "Svelte", "Solid", "Preact"].map((value) => ({
-	label: value,
-	value,
-}));
+const toItems = (labels: string[]) => labels.map((label) => ({ label, value: label }));
+const frameworkItems = toItems(["React", "Vue", "Angular", "Svelte", "Solid", "Preact"]);
 
 /** Hidden selections read `+N more` after the first value. */
 function formatMultiple(value: string[]) {
@@ -73,6 +71,15 @@ function formatMultiple(value: string[]) {
 		? `${value[0]} +${value.length - 1} more`
 		: (value[0] ?? "Select frameworks");
 }
+
+type FrameworkSelectProps = Omit<SelectRootProps<string, boolean>, "items"> & {
+	field?: FieldRootProps;
+	itemVariant?: SelectItemVariant;
+	label: string;
+	placeholder?: string;
+	positioning?: keyof typeof positionings;
+	variant?: SelectTriggerVariant;
+};
 
 function FrameworkSelect({
 	field,
@@ -83,14 +90,7 @@ function FrameworkSelect({
 	positioning = "item-aligned",
 	variant,
 	...props
-}: Omit<SelectRootProps<string, boolean>, "items"> & {
-	field?: FieldRootProps;
-	itemVariant?: SelectItemVariant;
-	label: string;
-	placeholder?: string;
-	positioning?: keyof typeof positionings;
-	variant?: SelectTriggerVariant;
-}) {
+}: FrameworkSelectProps) {
 	return (
 		<Field.Root key={String(multiple)} xstyle={x.width["fit-content"]} {...field}>
 			<Select.Root<string, boolean> items={frameworkItems} multiple={multiple} {...props}>
@@ -157,31 +157,25 @@ export const Sizes: Story = {
 	),
 };
 
+const selectStates: Array<[string, Partial<FrameworkSelectProps>]> = [
+	["Empty", { placeholder: "Choose a framework" }],
+	["Selected", { defaultValue: "React" }],
+	["Multiple", { defaultValue: ["React", "Vue", "Solid"], label: "Frameworks", multiple: true }],
+	["Invalid", { field: { invalid: true } }],
+	["Required", { required: true }],
+	["Read-only", { defaultValue: "React", readOnly: true }],
+	["Disabled", { defaultValue: "React", field: { disabled: true } }],
+];
+
 export const States: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
 		<Specimens>
-			<Specimen label="Empty">
-				<FrameworkSelect label="Framework" placeholder="Choose a framework" />
-			</Specimen>
-			<Specimen label="Selected">
-				<FrameworkSelect defaultValue="React" label="Framework" />
-			</Specimen>
-			<Specimen label="Multiple">
-				<FrameworkSelect defaultValue={["React", "Vue", "Solid"]} label="Frameworks" multiple />
-			</Specimen>
-			<Specimen label="Invalid">
-				<FrameworkSelect field={{ invalid: true }} label="Framework" />
-			</Specimen>
-			<Specimen label="Required">
-				<FrameworkSelect required label="Framework" />
-			</Specimen>
-			<Specimen label="Read-only">
-				<FrameworkSelect defaultValue="React" readOnly label="Framework" />
-			</Specimen>
-			<Specimen label="Disabled">
-				<FrameworkSelect defaultValue="React" field={{ disabled: true }} label="Framework" />
-			</Specimen>
+			{selectStates.map(([label, props]) => (
+				<Specimen key={label} label={label}>
+					<FrameworkSelect label="Framework" {...props} />
+				</Specimen>
+			))}
 		</Specimens>
 	),
 };
@@ -210,14 +204,8 @@ const timeZones = [
 	"Australia/Sydney",
 	"Pacific/Auckland",
 ];
-const campaignItems = ["product launch", "brand campaign", "customer newsletter"].map((label) => ({
-	label,
-	value: label,
-}));
-const audienceItems = ["North America", "Europe", "a global audience"].map((label) => ({
-	label,
-	value: label,
-}));
+const campaignItems = toItems(["product launch", "brand campaign", "customer newsletter"]);
+const audienceItems = toItems(["North America", "Europe", "a global audience"]);
 
 export const Options: Story = {
 	parameters: { controls: { disable: true } },

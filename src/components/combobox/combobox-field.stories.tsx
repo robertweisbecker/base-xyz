@@ -288,15 +288,13 @@ export const States: Story = {
 					["Read only", { readOnly: true }],
 					["Required", { required: true }],
 					["Invalid", { invalid: true }],
+					["Empty", { items: [] }],
 				] as const
 			).map(([label, state]) => (
 				<Specimen key={label} label={label} fill>
-					<SingleCombobox {...state} items={frameworks} label="Framework" />
+					<SingleCombobox<string> items={frameworks} {...state} label="Framework" />
 				</Specimen>
 			))}
-			<Specimen label="Empty" fill>
-				<SingleCombobox items={[]} label="Framework" />
-			</Specimen>
 		</Specimens>
 	),
 };
