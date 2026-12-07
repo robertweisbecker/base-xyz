@@ -1,28 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
-import { type ComponentProps } from "react";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import type { ComponentProps } from "react";
+import { rootProps, type RootStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
-export type CodeProps = Omit<ComponentProps<"code">, "className" | "style" | keyof MarginProps> &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
-	};
+export type CodeProps = Omit<ComponentProps<"code">, keyof RootStyleProps> & RootStyleProps;
 
-export function Code({ ref, className, style, xstyle, ...props }: CodeProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(styles.root, ...marginStyles, xstyle);
-
-	return (
-		<code
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...rest}
-		/>
-	);
+export function Code(props: CodeProps) {
+	return <code {...rootProps(props, styles.root)} />;
 }
 
 const styles = stylex.create({

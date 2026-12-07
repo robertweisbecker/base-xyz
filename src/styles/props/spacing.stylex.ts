@@ -113,22 +113,22 @@ export type MarginProps = {
 /** Restyle-style umbrella for components that take both margin and padding. */
 export type SpacingProps = MarginProps & PaddingProps;
 
+/** Margin styles resolved per edge: side ?? axis ?? all. */
+export function marginStyles({ m, mx, my, mt, mb, ms, me }: MarginProps): StyleXStyles[] {
+	const edges = [
+		[marginEdgeStyles.blockStart, mt ?? my ?? m],
+		[marginEdgeStyles.blockEnd, mb ?? my ?? m],
+		[marginEdgeStyles.inlineStart, ms ?? mx ?? m],
+		[marginEdgeStyles.inlineEnd, me ?? mx ?? m],
+	] as const;
+	return edges.flatMap(([edge, value]) =>
+		value === undefined ? [] : [edge(resolveSpacingValue(value))],
+	);
+}
+
 export function extractMarginProps<T extends MarginProps>(props: T) {
 	const { m, mx, my, mt, mb, ms, me, ...rest } = props;
-	const blockStart = mt ?? my ?? m;
-	const blockEnd = mb ?? my ?? m;
-	const inlineStart = ms ?? mx ?? m;
-	const inlineEnd = me ?? mx ?? m;
-
-	return {
-		marginStyles: [
-			blockStart !== undefined && marginEdgeStyles.blockStart(resolveSpacingValue(blockStart)),
-			blockEnd !== undefined && marginEdgeStyles.blockEnd(resolveSpacingValue(blockEnd)),
-			inlineStart !== undefined && marginEdgeStyles.inlineStart(resolveSpacingValue(inlineStart)),
-			inlineEnd !== undefined && marginEdgeStyles.inlineEnd(resolveSpacingValue(inlineEnd)),
-		],
-		rest,
-	};
+	return { marginStyles: marginStyles({ m, mx, my, mt, mb, ms, me }), rest };
 }
 
 export function resolveEdge<T>(

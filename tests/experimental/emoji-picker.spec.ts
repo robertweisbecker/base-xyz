@@ -141,21 +141,23 @@ test("horizontal navigation follows RTL and cancellation prevents selection", as
 
 type Agent = ReturnType<typeof createAgent>;
 type ToolResult = Awaited<ReturnType<Agent["act"]>> | Awaited<ReturnType<Agent["query"]>>;
-type Tool = { name: string; execute: (input: object) => Promise<ToolResult> };
+type ToolCall =
+	| { name: "snapshot" }
+	| { name: "act"; steps: Array<{ ref: string; action: string; args: string[] }> }
+	| { name: "query"; within: string };
+type Tool = { name: string; execute: (input: Omit<ToolCall, "name">) => Promise<ToolResult> };
 declare global {
+	// oxlint-disable-next-line typescript/consistent-type-definitions -- global augmentation requires interface merging.
 	interface Window {
 		emojiTools: Map<string, Tool>;
 	}
 }
-async function callTool(page: Page, name: string, input: object = {}) {
-	return page.evaluate(
-		async ({ name, input }) => {
-			const tool = window.emojiTools.get(name);
-			if (!tool) throw new Error(`Missing WebMCP tool: ${name}`);
-			return tool.execute(input);
-		},
-		{ name, input },
-	);
+async function callTool(page: Page, call: ToolCall) {
+	return page.evaluate(async ({ name, ...input }) => {
+		const tool = window.emojiTools.get(name);
+		if (!tool) throw new Error(`Missing WebMCP tool: ${name}`);
+		return tool.execute(input);
+	}, call);
 }
 
 test("WebMCP discovers named controls and chooses from discovered results", async ({ page }) => {
@@ -175,7 +177,7 @@ test("WebMCP discovers named controls and chooses from discovered results", asyn
 	});
 	await page.goto(`${story}playground&viewMode=story`);
 	await expect(page.getByRole("gridcell").first()).toBeVisible();
-	const snapshot = await callTool(page, "snapshot");
+	const snapshot = await callTool(page, { name: "snapshot" });
 	if (!Array.isArray(snapshot)) throw new Error("Expected agent components");
 	for (const entry of snapshot) expect(entry.label).toBeTruthy();
 	expect(snapshot).toEqual(
@@ -184,20 +186,22 @@ test("WebMCP discovers named controls and chooses from discovered results", asyn
 			expect.objectContaining({ label: "Search emoji" }),
 		]),
 	);
-	const searchResult = await callTool(page, "act", {
+	const searchResult = await callTool(page, {
+		name: "act",
 		steps: [{ ref: "Search emoji", action: "setValue", args: ["launch"] }],
 	});
 	expect(searchResult).toMatchObject({ ok: true });
 	await expect(page.getByRole("searchbox")).toHaveValue("launch");
 	await expect(page.getByRole("gridcell")).toHaveCount(1);
-	const results = await callTool(page, "query", { within: "Emoji picker" });
+	const results = await callTool(page, { name: "query", within: "Emoji picker" });
 	expect(results).toEqual(
 		expect.arrayContaining([expect.objectContaining({ items: expect.any(Array) })]),
 	);
 	if (!Array.isArray(results)) throw new Error("Expected discovered choices");
 	const choice = results.flatMap((result) => result.items ?? [])[0];
 	expect(choice).toBeTruthy();
-	const chosen = await callTool(page, "act", {
+	const chosen = await callTool(page, {
+		name: "act",
 		steps: [{ ref: "Emoji picker", action: "choose", args: [choice.label ?? choice.value] }],
 	});
 	expect(chosen).toMatchObject({ ok: true });
@@ -208,7 +212,8 @@ test("WebMCP discovers named controls and chooses from discovered results", asyn
 	await expect(page.getByRole("status")).toHaveText("Rocket selected");
 	// An agent filtering away the focused cell must not strand focus on the page.
 	await page.getByRole("searchbox").press("ArrowDown");
-	await callTool(page, "act", {
+	await callTool(page, {
+		name: "act",
 		steps: [{ ref: "Search emoji", action: "setValue", args: ["no match"] }],
 	});
 	await expect(page.getByRole("searchbox")).toBeFocused();
