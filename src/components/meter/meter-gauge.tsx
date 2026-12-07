@@ -1,11 +1,9 @@
 import { Meter as BaseMeter } from "@base-ui/react/meter";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type RootStyleProps } from "@/styles/props/base";
 import { textStyles } from "@/components/text/text.stylex";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
 const gaugeSizes = {
 	16: { fontSize: 6, fontWeight: tokens["--font-weight-regular"], gap: 9, strokeWidth: 14 },
@@ -20,15 +18,13 @@ export type MeterGaugeArc = "primary" | "equal";
 
 export type MeterGaugeProps = Omit<
 	BaseMeter.Root.Props,
-	"children" | "className" | "max" | "min" | "style" | "value" | keyof MarginProps
+	"children" | "max" | "min" | "value" | keyof RootStyleProps
 > &
-	MarginProps &
-	BaseStyleProps & {
+	RootStyleProps & {
 		/** Controls how the gap is distributed between the primary and secondary arcs. */
 		arc?: MeterGaugeArc;
 		/** Replaces the value at the center of the gauge. */
 		children?: ReactNode;
-		className?: string;
 		/** Primary arc color. */
 		fillColor?: string;
 		/** Visible label associated with the meter. */
@@ -41,26 +37,19 @@ export type MeterGaugeProps = Omit<
 		value: number;
 	};
 
-function clamp(value: number) {
-	if (Number.isNaN(value)) return 0;
-	return Math.min(100, Math.max(0, value));
-}
+const clamp = (value: number) => (Number.isNaN(value) ? 0 : Math.min(100, Math.max(0, value)));
 
 export function MeterGauge({
 	arc = "primary",
 	children,
-	className,
 	fillColor = tokens["--fill-accent"],
 	label,
 	trackColor = tokens["--fill-track"],
 	showValue = true,
 	size = 32,
-	style,
-	xstyle,
 	value,
 	...props
 }: MeterGaugeProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
 	const config = gaugeSizes[size];
 	const percentage = clamp(value);
 	const gap = percentage === 0 || percentage === 100 ? 0 : config.gap;
@@ -74,15 +63,16 @@ export function MeterGauge({
 	const secondaryLength = secondaryPercentage * (circumference / 100);
 	const primaryRotation = -90 + gap * equalOffset * 3.6;
 	const secondaryRotation = 270 - gap * (1 - equalOffset) * 3.6;
-	const sx = stylex.props(meterGaugeParts.root, marginStyles, xstyle);
+	const valueStyles = [
+		meterGaugeParts.content,
+		meterGaugeParts.value(config.fontSize, config.fontWeight),
+	] as const;
 
 	return (
 		<BaseMeter.Root
-			{...rest}
-			className={attrJoin(sx.className, className)}
+			{...rootProps(props, meterGaugeParts.root)}
 			max={100}
 			min={0}
-			style={mergeStyle(sx.style, style)}
 			value={percentage}
 		>
 			{label != null ? (
@@ -133,27 +123,18 @@ export function MeterGauge({
 					/>
 				</BaseMeter.Track>
 
-				{children != null ? (
-					<span
-						aria-hidden
-						{...stylex.props(
-							meterGaugeParts.content,
-							meterGaugeParts.value(config.fontSize, config.fontWeight),
-						)}
-					>
+				{children != null && (
+					<span aria-hidden {...stylex.props(...valueStyles)}>
 						{children}
 					</span>
-				) : showValue && size !== 16 ? (
+				)}
+				{children == null && showValue && size !== 16 && (
 					<BaseMeter.Value
-						{...stylex.props(
-							meterGaugeParts.content,
-							meterGaugeParts.value(config.fontSize, config.fontWeight),
-							size === 20 && meterGaugeParts.compactValue,
-						)}
+						{...stylex.props(...valueStyles, size === 20 && meterGaugeParts.compactValue)}
 					>
 						{(_, currentValue) => Math.round(clamp(currentValue))}
 					</BaseMeter.Value>
-				) : null}
+				)}
 			</span>
 		</BaseMeter.Root>
 	);

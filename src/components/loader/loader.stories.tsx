@@ -1,35 +1,21 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Stack } from "@/components/layout/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Text } from "@/components/text/text";
 import { Loader, type LoaderProps } from "./loader";
 
-type LoaderStoryArgs = LoaderProps & {
-	_color: string;
-	_fontSize: number;
-};
+type LoaderStoryArgs = LoaderProps & { _color: string; _fontSize: number };
 
 const meta = {
 	title: "Components/Loader",
 	component: Loader,
-	args: {
-		"aria-label": "Loading",
-		_color: "#1677ff",
-		_fontSize: 24,
-	},
+	args: { "aria-label": "Loading", _color: "#1677ff", _fontSize: 24 },
 	argTypes: {
 		"aria-label": { control: "text" },
-		_color: { control: "color", name: "color" },
-		_fontSize: {
-			control: { type: "range", min: 8, max: 64, step: 1 },
-			name: "fontSize",
-		},
+		_color: { control: "color" },
+		_fontSize: { control: { type: "range", min: 8, max: 64, step: 1 } },
 		size: { control: "text" },
 	},
-	parameters: {
-		controls: {
-			include: ["aria-label", "size", "_fontSize", "_color"],
-		},
-	},
+	parameters: { controls: { include: ["aria-label", "size", "_fontSize", "_color"] } },
 } satisfies Meta<LoaderStoryArgs>;
 
 export default meta;
@@ -46,29 +32,20 @@ export const Playground: Story = {
 export const Examples: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={4}>
-			<Text size="1" color="muted">
-				Loader inherits font-size and color:
-			</Text>
-			<Text size="1" render={<Stack align="center" gap={2} orientation="horizontal" />}>
-				<Loader aria-hidden /> Loading (12px)
-			</Text>
-
-			<Text
-				size="3"
-				render={<Stack align="center" gap={2} orientation="horizontal" />}
-				color="accent"
-			>
-				<Loader aria-hidden /> Loading (16px)
-			</Text>
-
-			<Text
-				size="6"
-				render={<Stack align="center" gap={3} orientation="horizontal" />}
-				color="error"
-			>
-				<Loader aria-hidden /> Loading (24px)
-			</Text>
-		</Stack>
+		<Specimens>
+			{(
+				[
+					["1", "default"],
+					["3", "accent"],
+					["6", "error"],
+				] as const
+			).map(([size, color]) => (
+				<Specimen key={size} label={`Inherits text size ${size} and ${color} color`}>
+					<Text size={size} color={color}>
+						<Loader aria-label="Loading" />
+					</Text>
+				</Specimen>
+			))}
+		</Specimens>
 	),
 };

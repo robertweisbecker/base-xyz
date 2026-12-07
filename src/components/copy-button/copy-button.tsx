@@ -1,9 +1,8 @@
 import { IconCheck, IconCopy } from "fyicons";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Button, IconButton, type ButtonProps } from "@/components/button/button";
 import { Toast } from "@/components/toast";
-import { useMergedRefs } from "@/hooks/use-merged-refs";
 import { iconSwapTransition } from "@/styles/recipes/transitions";
 
 export type CopyButtonProps = Omit<ButtonProps, "children"> & {
@@ -12,18 +11,22 @@ export type CopyButtonProps = Omit<ButtonProps, "children"> & {
 	tooltip?: string;
 };
 
-export function CopyButton({ ref, ...props }: CopyButtonProps) {
+export function CopyButton(props: CopyButtonProps) {
 	const [toastManager] = useState(() => Toast.createAnchoredToastManager());
 
 	return (
 		<Toast.AnchoredProvider toastManager={toastManager} timeout={1600}>
-			<CopyButtonControl ref={ref} {...props} />
+			<CopyButtonControl {...props} />
 		</Toast.AnchoredProvider>
 	);
 }
 
+const feedback = {
+	success: { description: "Copied!", timeout: 1600, tone: "neutral" },
+	error: { description: "Couldn’t copy", timeout: 2400, tone: "error" },
+} as const;
+
 function CopyButtonControl({
-	ref: forwardedRef,
 	value,
 	children,
 	"aria-label": ariaLabel,
@@ -34,57 +37,28 @@ function CopyButtonControl({
 }: CopyButtonProps) {
 	const manager = Toast.useAnchoredToastManager();
 	const toastId = useId();
-	const anchorRef = useRef<HTMLButtonElement | null>(null);
 	const [copied, setCopied] = useState(false);
-	const iconOnly = children == null;
-	const mergedRef = useMergedRefs(forwardedRef, anchorRef);
 
 	async function handleClick(event: Parameters<NonNullable<ButtonProps["onClick"]>>[0]) {
 		onClick?.(event);
-		if (event.defaultPrevented) {
-			return;
-		}
+		if (event.defaultPrevented) return;
 
+		const anchor = event.currentTarget;
 		setCopied(true);
-
-		try {
-			await navigator.clipboard.writeText(value);
-			manager.add({
-				id: toastId,
-				description: "Copied!",
-				timeout: 1600,
-				onClose: () => setCopied(false),
-				positionerProps: {
-					anchor: anchorRef.current,
-					side: "top",
-					align: "center",
-				},
-				data: {
-					variant: "tooltip",
-					tone: "neutral",
-					status: "success",
-					dismissible: false,
-				},
-			});
-		} catch {
-			setCopied(false);
-			manager.add({
-				id: toastId,
-				description: "Couldn’t copy",
-				timeout: 2400,
-				positionerProps: {
-					anchor: anchorRef.current,
-					side: "top",
-					align: "center",
-				},
-				data: {
-					variant: "tooltip",
-					tone: "error",
-					status: "error",
-					dismissible: false,
-				},
-			});
-		}
+		const status = await navigator.clipboard.writeText(value).then(
+			() => "success" as const,
+			() => "error" as const,
+		);
+		if (status === "error") setCopied(false);
+		const { description, timeout, tone } = feedback[status];
+		manager.add({
+			id: toastId,
+			description,
+			timeout,
+			onClose: status === "success" ? () => setCopied(false) : undefined,
+			positionerProps: { anchor, side: "top", align: "center" },
+			data: { variant: "tooltip", tone, status, dismissible: false },
+		});
 	}
 
 	const icon = (
@@ -109,16 +83,9 @@ function CopyButtonControl({
 		</span>
 	);
 
-	if (!iconOnly) {
+	if (children != null) {
 		return (
-			<Button
-				ref={mergedRef}
-				aria-label={ariaLabel}
-				endSlot={icon}
-				shape={shape ?? "default"}
-				onClick={handleClick}
-				{...props}
-			>
+			<Button aria-label={ariaLabel} endSlot={icon} shape={shape} onClick={handleClick} {...props}>
 				{children}
 			</Button>
 		);
@@ -126,7 +93,6 @@ function CopyButtonControl({
 
 	return (
 		<IconButton
-			ref={mergedRef}
 			icon={icon}
 			label={ariaLabel ?? tooltip}
 			onClick={handleClick}

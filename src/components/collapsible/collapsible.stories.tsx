@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CodeBlock } from "@/components/code-block/code-block";
-import { Heading } from "@/components/heading/heading";
-import { Box, Stack } from "@/components/layout/layout";
-import { Separator } from "@/components/separator/separator";
+import { Box } from "@/components/layout/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import {
 	Collapsible,
+	type CollapsibleRootProps,
 	type CollapsibleTriggerSize,
 	type CollapsibleTriggerVariant,
 } from "./collapsible";
@@ -70,26 +70,41 @@ export const Playground: Story = {
 	),
 };
 
+function Example({
+	children,
+	label,
+	variant,
+	...props
+}: CollapsibleRootProps & { label: string; variant?: CollapsibleTriggerVariant }) {
+	return (
+		<Collapsible.Root {...props}>
+			<Collapsible.Trigger variant={variant}>
+				{label}
+				<Collapsible.Icon />
+			</Collapsible.Trigger>
+			<Collapsible.Panel>
+				<Collapsible.Content>{children}</Collapsible.Content>
+			</Collapsible.Panel>
+		</Collapsible.Root>
+	);
+}
+
 export const Examples: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={8}>
-			<ExampleSection title="Basic">
+		<Specimens>
+			<Specimen fill label="Basic">
 				<Example label="Request details">
 					The request reads project metadata and does not modify your workspace.
 				</Example>
-			</ExampleSection>
-			<Separator />
-			<ExampleSection title="Default open">
+			</Specimen>
+			<Specimen fill label="Default open">
 				<Example defaultOpen label="Included files">
 					<span>release-notes.md</span>
 					<span>migration-guide.md</span>
 				</Example>
-			</ExampleSection>
-			<Separator />
-			<ExampleSection title="Leading icon">
+			</Specimen>
+			<Specimen fill label="Leading icon">
 				<Collapsible.Root>
 					<Collapsible.Trigger size="xs">
 						<Collapsible.Icon side="start" />
@@ -101,72 +116,24 @@ export const Examples: Story = {
 						</Collapsible.Content>
 					</Collapsible.Panel>
 				</Collapsible.Root>
-			</ExampleSection>
-			<Separator />
-			<ExampleSection title="Link">
+			</Specimen>
+			<Specimen fill label="Link">
 				<Example label="Show deployment details" variant="link">
 					Production · US West
 				</Example>
-			</ExampleSection>
-			<Separator />
-			<ExampleSection title="Nested">
-				<Collapsible.Root>
-					<Collapsible.Trigger>
-						Advanced options
-						<Collapsible.Icon />
-					</Collapsible.Trigger>
-					<Collapsible.Panel>
-						<Collapsible.Content>
-							<Example label="Environment variables">
-								Two variables will be inherited from the production environment.
-							</Example>
-						</Collapsible.Content>
-					</Collapsible.Panel>
-				</Collapsible.Root>
-			</ExampleSection>
-			<Separator />
-			<ExampleSection title="Disabled">
+			</Specimen>
+			<Specimen fill label="Nested">
+				<Example label="Advanced options">
+					<Example label="Environment variables">
+						Two variables will be inherited from the production environment.
+					</Example>
+				</Example>
+			</Specimen>
+			<Specimen fill label="Disabled">
 				<Example disabled label="Activity summary">
 					Activity is unavailable while the workspace is offline.
 				</Example>
-			</ExampleSection>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-function ExampleSection({ children, title }: { children: React.ReactNode; title: string }) {
-	return (
-		<Stack align="start" gap={4}>
-			<Heading size="1" color="muted" fontWeight="regular">
-				{title}
-			</Heading>
-			{children}
-		</Stack>
-	);
-}
-
-function Example({
-	children,
-	defaultOpen,
-	disabled,
-	label,
-	variant,
-}: {
-	children: React.ReactNode;
-	defaultOpen?: boolean;
-	disabled?: boolean;
-	label: string;
-	variant?: CollapsibleTriggerVariant;
-}) {
-	return (
-		<Collapsible.Root defaultOpen={defaultOpen} disabled={disabled}>
-			<Collapsible.Trigger variant={variant}>
-				{label}
-				<Collapsible.Icon />
-			</Collapsible.Trigger>
-			<Collapsible.Panel>
-				<Collapsible.Content>{children}</Collapsible.Content>
-			</Collapsible.Panel>
-		</Collapsible.Root>
-	);
-}

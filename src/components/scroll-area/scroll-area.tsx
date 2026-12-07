@@ -1,20 +1,13 @@
 import { ScrollArea as BaseScrollArea } from "@base-ui/react/scroll-area";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode, Ref } from "react";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type RootStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
-export type ScrollAreaProps = Omit<
-	BaseScrollArea.Root.Props,
-	"children" | "className" | "style" | "xstyle" | keyof MarginProps
-> &
-	MarginProps &
-	BaseStyleProps & {
+export type ScrollAreaProps = Omit<BaseScrollArea.Root.Props, "children" | keyof RootStyleProps> &
+	RootStyleProps & {
 		children: ReactNode;
 		label?: string;
-		className?: string;
 		viewportRef?: Ref<HTMLDivElement>;
 		/** Removes the viewport edge fade mask. @default false */
 		disableFade?: boolean;
@@ -24,12 +17,15 @@ export type ScrollAreaProps = Omit<
 		size?: "fill" | "content";
 	};
 
+const axes = {
+	vertical: ["vertical"],
+	horizontal: ["horizontal"],
+	both: ["vertical", "horizontal"],
+} as const;
+
 export function ScrollArea({
 	children,
 	label,
-	className,
-	style,
-	xstyle,
 	viewportRef,
 	disableFade = false,
 	orientation = "vertical",
@@ -37,27 +33,10 @@ export function ScrollArea({
 	size = "fill",
 	...props
 }: ScrollAreaProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const rootSx = stylex.props(parts.root, sizeVariants[size], marginStyles, xstyle);
 	const viewportSx = stylex.props(parts.viewport, !disableFade && parts.fade);
-	const contentSx = stylex.props(parts.content);
-	const verticalScrollbarSx = stylex.props(
-		parts.scrollbar,
-		scrollbarVisibilities[showScrollbar],
-		scrollbarOrientations.vertical,
-	);
-	const horizontalScrollbarSx = stylex.props(
-		parts.scrollbar,
-		scrollbarVisibilities[showScrollbar],
-		scrollbarOrientations.horizontal,
-	);
 
 	return (
-		<BaseScrollArea.Root
-			className={attrJoin(rootSx.className, className)}
-			style={mergeStyle(rootSx.style, style)}
-			{...rest}
-		>
+		<BaseScrollArea.Root {...rootProps(props, parts.root, sizeVariants[size])}>
 			<BaseScrollArea.Viewport
 				ref={viewportRef}
 				aria-label={label}
@@ -69,31 +48,22 @@ export function ScrollArea({
 				})}
 				className={viewportSx.className}
 			>
-				<BaseScrollArea.Content className={contentSx.className} style={contentSx.style}>
-					{children}
-				</BaseScrollArea.Content>
+				<BaseScrollArea.Content {...stylex.props(parts.content)}>{children}</BaseScrollArea.Content>
 			</BaseScrollArea.Viewport>
-			{orientation !== "horizontal" ? (
+			{axes[orientation].map((axis) => (
 				<BaseScrollArea.Scrollbar
-					orientation="vertical"
-					className={verticalScrollbarSx.className}
-					style={verticalScrollbarSx.style}
+					key={axis}
+					orientation={axis}
+					{...stylex.props(
+						parts.scrollbar,
+						scrollbarVisibilities[showScrollbar],
+						scrollbarOrientations[axis],
+					)}
 				>
-					<BaseScrollArea.Thumb {...stylex.props(parts.thumb, thumbOrientationVariants.vertical)} />
+					<BaseScrollArea.Thumb {...stylex.props(parts.thumb, thumbOrientationVariants[axis])} />
 				</BaseScrollArea.Scrollbar>
-			) : null}
-			{orientation !== "vertical" ? (
-				<BaseScrollArea.Scrollbar
-					orientation="horizontal"
-					className={horizontalScrollbarSx.className}
-					style={horizontalScrollbarSx.style}
-				>
-					<BaseScrollArea.Thumb
-						{...stylex.props(parts.thumb, thumbOrientationVariants.horizontal)}
-					/>
-				</BaseScrollArea.Scrollbar>
-			) : null}
-			{orientation === "both" ? <BaseScrollArea.Corner {...stylex.props(parts.corner)} /> : null}
+			))}
+			{orientation === "both" && <BaseScrollArea.Corner {...stylex.props(parts.corner)} />}
 		</BaseScrollArea.Root>
 	);
 }

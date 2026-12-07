@@ -1,16 +1,13 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type RootStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-
 import { Loader } from "@/components/loader/loader";
 import { Tooltip, useTooltipGroup } from "@/components/tooltip/tooltip";
-import { attrJoin } from "@/utils/attr-join";
 import { renderButtonSlot } from "./button-slot";
 import {
-	getButtonRootStyleProps,
+	buttonRootStyles,
 	type ButtonShape,
 	type ButtonSize,
 	type ButtonVariant,
@@ -51,16 +48,11 @@ const loadingStyles = stylex.create({
 	},
 });
 
-export type ButtonProps = Omit<
-	BaseButton.Props,
-	"className" | "color" | "style" | keyof MarginProps
-> &
-	MarginProps &
-	BaseStyleProps & {
+export type ButtonProps = Omit<BaseButton.Props, "color" | keyof RootStyleProps> &
+	RootStyleProps & {
 		variant?: ButtonVariant;
 		size?: ButtonSize;
 		shape?: ButtonShape;
-		className?: string;
 		/** Visual content positioned before the label. */
 		startSlot?: ReactNode;
 		/** Visual content positioned after the label. */
@@ -83,10 +75,6 @@ export type IconButtonProps = Omit<
 	tooltip?: ReactNode | false;
 	/** Whether the tooltip should be closed when the button is clicked. */
 	closeTooltipOnClick?: boolean;
-};
-
-type ButtonRootProps = ButtonProps & {
-	iconOnly?: boolean;
 };
 
 export function Button(props: ButtonProps) {
@@ -113,10 +101,7 @@ export function IconButton({
 		/>
 	);
 
-	if (tooltip === false) {
-		return button;
-	}
-
+	if (tooltip === false) return button;
 	if (inTooltipGroup) {
 		return <Tooltip.Trigger payload={tooltip} render={button} closeOnClick={closeTooltipOnClick} />;
 	}
@@ -130,16 +115,10 @@ export function IconButton({
 }
 
 function ButtonRoot({
-	ref,
 	variant = "primary",
 	size = "md",
 	shape = "default",
-	className,
-	style,
-	xstyle,
 	type = "button",
-	render,
-	nativeButton,
 	children,
 	startSlot,
 	endSlot,
@@ -150,17 +129,12 @@ function ButtonRoot({
 	"aria-busy": ariaBusy,
 	iconOnly = false,
 	...props
-}: ButtonRootProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = getButtonRootStyleProps({ variant, size, shape, iconOnly }, [marginStyles, xstyle]);
+}: ButtonProps & { iconOnly?: boolean }) {
 	const resolvedLoadingText = iconOnly ? "" : loadingText;
 
 	return (
 		<BaseButton
-			ref={ref}
 			type={type}
-			render={render}
-			nativeButton={nativeButton}
 			aria-busy={loading ? true : ariaBusy}
 			disabled={loading || disabled}
 			focusableWhenDisabled={loading || focusableWhenDisabled}
@@ -169,9 +143,7 @@ function ButtonRoot({
 			data-shape={shape}
 			data-size={size}
 			data-variant={variant}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...rest}
+			{...rootProps(props, ...buttonRootStyles({ variant, size, shape, iconOnly }))}
 		>
 			<span {...stylex.props(loadingStyles.resting, loading && loadingStyles.hidden)}>
 				{renderButtonSlot(startSlot, "start", size, variant, iconOnly)}

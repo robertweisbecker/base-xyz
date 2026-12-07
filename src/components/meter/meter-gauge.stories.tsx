@@ -1,7 +1,7 @@
 import { IconCheck } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Stack } from "@/components/layout";
-import { Text } from "@/components/text/text";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { tokens } from "@/theme/tokens.stylex";
 import { MeterGauge, type MeterGaugeSize } from "./meter-gauge";
 
@@ -18,25 +18,11 @@ const meta = {
 		value: 64,
 	},
 	argTypes: {
-		arc: {
-			control: "inline-radio",
-			options: ["primary", "equal"],
-		},
-		label: { control: "text" },
-		showValue: { control: "boolean" },
-		size: {
-			control: "select",
-			options: sizes,
-		},
-		value: {
-			control: { max: 100, min: 0, step: 1, type: "range" },
-		},
+		arc: { control: "inline-radio", options: ["primary", "equal"] },
+		size: { control: "select", options: sizes },
+		value: { control: { max: 100, min: 0, step: 1, type: "range" } },
 	},
-	parameters: {
-		controls: {
-			include: ["value", "size", "arc", "showValue", "label"],
-		},
-	},
+	parameters: { controls: { include: ["value", "size", "arc", "showValue", "label"] } },
 } satisfies Meta<typeof MeterGauge>;
 
 export default meta;
@@ -47,41 +33,30 @@ export const Playground: Story = {};
 export const Examples: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={8}>
-			<Stack gap={3}>
-				<Text color="muted" size="1">
-					Sizes
-				</Text>
-				<Stack align="center" gap={6} orientation="horizontal">
+		<Specimens>
+			<Specimen label="Sizes">
+				<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
 					{sizes.map((size) => (
 						<MeterGauge aria-label={`${size} pixel gauge`} key={size} size={size} value={64} />
 					))}
 				</Stack>
-			</Stack>
-
-			<Stack gap={3}>
-				<Text color="muted" size="1">
-					Arc priority
-				</Text>
-				<Stack align="center" gap={6} orientation="horizontal">
+			</Specimen>
+			<Specimen label="Arc priority">
+				<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
 					<MeterGauge aria-label="Primary arc priority" size={64} value={50} />
 					<MeterGauge arc="equal" aria-label="Equal arc priority" size={64} value={50} />
 				</Stack>
-			</Stack>
-
-			<Stack gap={3}>
-				<Text color="muted" size="1">
-					Custom content
-				</Text>
+			</Specimen>
+			<Specimen label="Custom content">
 				<MeterGauge
 					aria-label="Quota available"
 					fillColor={tokens["--fill-success"]}
 					size={64}
 					value={100}
 				>
-					<IconCheck width={"1.5em"} height={"1.5em"} />
+					<IconCheck width="1.5em" height="1.5em" />
 				</MeterGauge>
-			</Stack>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };

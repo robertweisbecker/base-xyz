@@ -1,26 +1,18 @@
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import * as stylex from "@stylexjs/stylex";
-import {
-	createContext,
-	type ComponentPropsWithRef,
-	type ReactNode,
-	useContext,
-	useEffect,
-	useMemo,
-	useRef,
-} from "react";
+import type { StyleXStyles } from "@stylexjs/stylex";
+import { createContext, type ComponentPropsWithRef, type ReactNode, useContext } from "react";
 import type { ButtonSize } from "@/components/button/button";
 import { typescaleStyles, fontWeightStyles } from "@/components/text/text.stylex";
-import { useMergedRefs } from "@/hooks/use-merged-refs";
 import { media } from "@/styles/constants.stylex";
 import { focusRing } from "@/styles/recipes/focus";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type BaseStyleProps, type RootStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
 export type TabsSize = Extract<ButtonSize, "sm" | "md" | "lg">;
 export type TabsVariant = "default" | "underline";
+
+type PartProps<T> = Omit<T, keyof RootStyleProps> & BaseStyleProps & { className?: string };
 
 type TabsContextValue = {
 	orientation: BaseTabs.Root.Orientation;
@@ -28,229 +20,138 @@ type TabsContextValue = {
 	variant: TabsVariant;
 };
 
-const TabsContext = createContext<TabsContextValue | null>(null);
+const TabsContext = createContext<TabsContextValue>({
+	orientation: "horizontal",
+	size: "md",
+	variant: "default",
+});
 
-type TabsPartStyleProps = BaseStyleProps & {
-	className?: string;
-};
+export type TabsRootProps = Omit<BaseTabs.Root.Props, keyof RootStyleProps> &
+	RootStyleProps & { size?: TabsSize; variant?: TabsVariant };
 
-export type TabsRootProps = Omit<BaseTabs.Root.Props, "className" | "style" | keyof MarginProps> &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
-		size?: TabsSize;
-		variant?: TabsVariant;
-	};
-
-export function Root({
-	ref,
-	children,
-	className,
+function Root({
 	orientation = "horizontal",
-	size: tabsSize = "md",
-	style,
+	size = "md",
 	variant = "default",
-	xstyle,
 	...props
 }: TabsRootProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(tabsParts.root, rootOrientationStyles[orientation], marginStyles, xstyle);
-	const contextValue = useMemo(
-		() => ({ orientation, size: tabsSize, variant }),
-		[orientation, tabsSize, variant],
-	);
-
 	return (
-		<TabsContext value={contextValue}>
+		<TabsContext value={{ orientation, size, variant }}>
 			<BaseTabs.Root
-				ref={ref}
 				orientation={orientation}
-				data-size={tabsSize}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...rest}
-			>
-				{children}
-			</BaseTabs.Root>
+				data-size={size}
+				{...rootProps(props, tabsParts.root, rootOrientationStyles[orientation])}
+			/>
 		</TabsContext>
 	);
 }
 
-export type TabsListProps = Omit<BaseTabs.List.Props, "className" | "style"> & TabsPartStyleProps;
+/** Disable the indicator transition while the list or its tabs resize, so it never animates layout shifts. */
+function snapIndicatorOnResize(indicator: HTMLSpanElement | null) {
+	const list = indicator?.parentElement;
+	if (!indicator || !list) return;
 
-export function List({ ref, children, className, style, xstyle, ...props }: TabsListProps) {
-	const { orientation, size: tabsSize, variant } = useTabsContext();
-	const listRef = useRef<HTMLDivElement | null>(null);
-	const indicatorRef = useRef<HTMLSpanElement | null>(null);
-	const mergedRef = useMergedRefs(ref, listRef);
-	const sx = stylex.props(
-		tabsParts.list,
-		listOrientationStyles[orientation],
-		tabsRadiusStyles[tabsSize],
-		variant === "underline" && underlineListStyles.base,
-		variant === "underline" && underlineListOrientationStyles[orientation],
-		xstyle,
-	);
-	const indicatorSx = stylex.props(
-		tabsParts.indicator,
-		variant === "underline" && underlineIndicatorStyles.base,
-		variant === "underline" && underlineIndicatorOrientationStyles[orientation],
-	);
+	let frame = 0;
+	const snap = () => {
+		indicator.dataset.snap = "";
+		cancelAnimationFrame(frame);
+		frame = requestAnimationFrame(() => {
+			void indicator.offsetWidth;
+			delete indicator.dataset.snap;
+		});
+	};
+	const observer = new ResizeObserver(snap);
+	observer.observe(list);
+	for (const tab of list.querySelectorAll<HTMLElement>('[role="tab"]')) observer.observe(tab);
+	snap();
 
-	useEffect(() => {
-		const listElement = listRef.current;
-		const indicatorElement = indicatorRef.current;
+	return () => {
+		cancelAnimationFrame(frame);
+		observer.disconnect();
+	};
+}
 
-		if (
-			listElement === null ||
-			indicatorElement === null ||
-			typeof ResizeObserver === "undefined"
-		) {
-			return;
-		}
+export type TabsListProps = PartProps<BaseTabs.List.Props>;
 
-		let frame = 0;
-		const snapIndicator = () => {
-			indicatorElement.dataset.snap = "";
-			cancelAnimationFrame(frame);
-			frame = requestAnimationFrame(() => {
-				void indicatorElement.offsetWidth;
-				delete indicatorElement.dataset.snap;
-			});
-		};
-		const resizeObserver = new ResizeObserver(snapIndicator);
-		resizeObserver.observe(listElement);
-		listElement
-			.querySelectorAll<HTMLElement>('[role="tab"]')
-			.forEach((tab) => resizeObserver.observe(tab));
-		snapIndicator();
-
-		return () => {
-			cancelAnimationFrame(frame);
-			resizeObserver.disconnect();
-		};
-	}, []);
+function List({ children, ...props }: TabsListProps) {
+	const { orientation, size, variant } = useContext(TabsContext);
+	const underline = variant === "underline";
 
 	return (
 		<BaseTabs.List
-			ref={mergedRef}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
+			{...rootProps(
+				props,
+				tabsParts.list,
+				listOrientationStyles[orientation],
+				tabsRadiusStyles[size],
+				underline && underlineListStyles.base,
+				underline && underlineListOrientationStyles[orientation],
+			)}
 		>
 			{children}
 			<BaseTabs.Indicator
-				ref={indicatorRef}
-				className={indicatorSx.className}
-				style={indicatorSx.style}
+				ref={snapIndicatorOnResize}
+				{...stylex.props(
+					tabsParts.indicator,
+					underline && underlineIndicatorStyles.base,
+					underline && underlineIndicatorOrientationStyles[orientation],
+				)}
 			/>
 		</BaseTabs.List>
 	);
 }
 
-export type TabsTabProps = Omit<BaseTabs.Tab.Props, "children" | "className" | "style"> &
-	TabsPartStyleProps & {
-		children: ReactNode;
-		/** Visual content positioned before the label. */
-		startSlot?: ReactNode;
-		/** Visual content positioned after the label. */
-		endSlot?: ReactNode;
-	};
+export type TabsTabProps = PartProps<Omit<BaseTabs.Tab.Props, "children">> & {
+	children: ReactNode;
+	/** Visual content positioned before the label. */
+	startSlot?: ReactNode;
+	/** Visual content positioned after the label. */
+	endSlot?: ReactNode;
+};
 
-export function Tab({
-	ref,
-	children,
-	className,
-	endSlot,
-	startSlot,
-	style,
-	xstyle,
-	type = "button",
-	...props
-}: TabsTabProps) {
-	const { orientation, size: tabsSize, variant } = useTabsContext();
-	const sx = stylex.props(
-		focusRing.offset,
-		tabsParts.tab,
-		fontWeightStyles.medium,
-		tabTextSizeStyles[tabsSize],
-		tabOrientationStyles[orientation],
-		tabSizeStyles[tabsSize],
-		variant === "underline" && underlineTabStyles.root,
-		xstyle,
-	);
+function Tab({ children, endSlot, startSlot, type = "button", ...props }: TabsTabProps) {
+	const { orientation, size, variant } = useContext(TabsContext);
+	const slot = (content: ReactNode, offset: StyleXStyles) =>
+		content == null || typeof content === "boolean" ? null : (
+			<span aria-hidden {...stylex.props(tabsParts.slot, slotSizeStyles[size], offset)}>
+				{content}
+			</span>
+		);
 
 	return (
 		<BaseTabs.Tab
-			ref={ref}
 			type={type}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
+			{...rootProps(
+				props,
+				focusRing.offset,
+				tabsParts.tab,
+				fontWeightStyles.medium,
+				tabTextSizeStyles[size],
+				tabOrientationStyles[orientation],
+				tabSizeStyles[size],
+				variant === "underline" && underlineTabStyles.root,
+			)}
 		>
-			{renderSlot(startSlot, "start", tabsSize)}
+			{slot(startSlot, startSlotOffsetStyles[size])}
 			{children}
-			{renderSlot(endSlot, "end", tabsSize)}
+			{slot(endSlot, endSlotOffsetStyles[size])}
 		</BaseTabs.Tab>
 	);
 }
 
-type TabsContentElementProps = Omit<ComponentPropsWithRef<"div">, "className" | "style"> &
-	TabsPartStyleProps;
+export type TabsContentProps = PartProps<ComponentPropsWithRef<"div">>;
 
-export type TabsContentProps = TabsContentElementProps;
-
-export function Content({ ref, className, style, xstyle, ...props }: TabsContentProps) {
-	const sx = stylex.props(tabsParts.content, xstyle);
-	return (
-		<div
-			ref={ref}
-			{...props}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		/>
-	);
+function Content(props: TabsContentProps) {
+	return <div {...rootProps(props, tabsParts.content)} />;
 }
 
-export type TabsPanelProps = Omit<BaseTabs.Panel.Props, "className" | "style"> & TabsPartStyleProps;
+export type TabsPanelProps = PartProps<BaseTabs.Panel.Props>;
 
-export function Panel({ ref, className, style, xstyle, ...props }: TabsPanelProps) {
-	const sx = stylex.props(tabsParts.panel, focusRing.inset, xstyle);
-	return (
-		<BaseTabs.Panel
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+function Panel(props: TabsPanelProps) {
+	return <BaseTabs.Panel {...rootProps(props, tabsParts.panel, focusRing.inset)} />;
 }
 
-function useTabsContext() {
-	const context = useContext(TabsContext);
-	if (context === null) {
-		throw new Error("Tabs parts must be rendered inside Tabs.Root.");
-	}
-	return context;
-}
-
-function renderSlot(slot: ReactNode, role: "start" | "end", tabsSize: TabsSize) {
-	if (slot == null || typeof slot === "boolean") {
-		return null;
-	}
-
-	const sx = stylex.props(
-		tabsParts.slot,
-		slotSizeStyles[tabsSize],
-		role === "start" ? startSlotOffsetStyles[tabsSize] : endSlotOffsetStyles[tabsSize],
-	);
-
-	return (
-		<span aria-hidden className={sx.className} style={sx.style}>
-			{slot}
-		</span>
-	);
-}
+export const Tabs = { Root, List, Tab, Content, Panel } as const;
 
 const tabsParts = stylex.create({
 	root: {
@@ -524,11 +425,3 @@ const endSlotOffsetStyles = stylex.create({
 	md: { marginInlineEnd: "-0.25rem" },
 	lg: { marginInlineEnd: "-0.1875rem" },
 });
-
-export const Tabs = {
-	Root,
-	List,
-	Tab,
-	Content,
-	Panel,
-} as const;

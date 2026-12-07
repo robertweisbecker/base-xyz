@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CopyButton as BlockCopyButton } from "@/blocks";
-import { Separator } from "@/components";
 import { Stack } from "@/components/layout/layout";
-import { Text } from "@/components/text/text";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 
 import { CopyButton } from "./copy-button";
 
@@ -40,106 +39,59 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
+const row = { align: "center", gap: 3, orientation: "horizontal", wrap: "wrap" } as const;
+
 export const Examples: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={8}>
-			<Example title="Common uses">
-				<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
+		<Specimens>
+			<Specimen label="Common uses">
+				<Stack {...row}>
 					<CopyButton value="pnpm add @base-ui/react" variant="secondary">
 						Copy install command
 					</CopyButton>
 					<CopyButton tooltip="Copy project ID" value="project_4f28ac" variant="neutral" />
 				</Stack>
-			</Example>
-
-			<Separator />
-
-			<Example title="Sizes">
-				<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
-					<CopyButton size="xs" value="Extra small">
-						Extra small
-					</CopyButton>
-					<CopyButton size="sm" value="Small">
-						Small
-					</CopyButton>
-					<CopyButton size="md" value="Medium">
-						Medium
-					</CopyButton>
-					<CopyButton size="lg" value="Large">
-						Large
-					</CopyButton>
+			</Specimen>
+			<Specimen label="Sizes">
+				<Stack {...row}>
+					{(["xs", "sm", "md", "lg"] as const).map((size) => (
+						<CopyButton key={size} size={size} value={size}>
+							{size}
+						</CopyButton>
+					))}
 				</Stack>
-			</Example>
-
-			<Separator />
-
-			<Example title="Variants">
-				<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
-					<CopyButton value="Primary" variant="primary">
-						Primary
-					</CopyButton>
-					<CopyButton value="Subtle" variant="subtle">
-						Subtle
-					</CopyButton>
-					<CopyButton value="Secondary" variant="secondary">
-						Secondary
-					</CopyButton>
-					<CopyButton value="Neutral" variant="neutral">
-						Neutral
-					</CopyButton>
-					<CopyButton value="Ghost" variant="ghost">
-						Ghost
-					</CopyButton>
-					<CopyButton value="Error" variant="error">
-						Error
-					</CopyButton>
+			</Specimen>
+			<Specimen label="Variants">
+				<Stack {...row}>
+					{(["primary", "subtle", "secondary", "neutral", "ghost", "error"] as const).map(
+						(variant) => (
+							<CopyButton key={variant} value={variant} variant={variant}>
+								{variant}
+							</CopyButton>
+						),
+					)}
 				</Stack>
-			</Example>
-
-			<Separator />
-
-			<Example title="Shapes">
-				<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
-					<CopyButton shape="default" value="Default">
-						Default
-					</CopyButton>
+			</Specimen>
+			<Specimen label="Shapes">
+				<Stack {...row}>
 					<CopyButton shape="pill" value="Pill">
 						Pill
 					</CopyButton>
 					<CopyButton shape="square" tooltip="Copy square token" value="square-token" />
 					<CopyButton shape="circle" tooltip="Copy circular token" value="circle-token" />
 				</Stack>
-			</Example>
-
-			<Separator />
-
-			<Example title="Canceled by the caller">
+			</Specimen>
+			<Specimen label="Canceled by the caller">
 				<CopyButton value="restricted-token" onClick={(event) => event.preventDefault()}>
 					Copy restricted token
 				</CopyButton>
-			</Example>
-
-			<Separator />
-
-			<Example title="Compatible block import">
+			</Specimen>
+			<Specimen label="Compatible block import">
 				<BlockCopyButton value="project_4f28ac" variant="secondary">
 					Copy project reference
 				</BlockCopyButton>
-			</Example>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-function Example({ children, title }: { children: React.ReactNode; title: string }) {
-	return (
-		<Stack gap={3}>
-			<Text size="1" color="muted">
-				{title}
-			</Text>
-			{children}
-		</Stack>
-	);
-}

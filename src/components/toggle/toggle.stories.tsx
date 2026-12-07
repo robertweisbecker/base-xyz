@@ -12,11 +12,8 @@ import {
 	IconTextUnderline,
 } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import * as stylex from "@stylexjs/stylex";
-import { Heading } from "@/components/heading/heading";
-import { Grid, Stack } from "@/components/layout/layout";
-import { Separator } from "@/components/separator/separator";
-import { Text } from "@/components/text/text";
+import { Stack } from "@/components/layout/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Toggle, ToggleGroup, type ToggleProps, type ToggleVariant } from "./toggle";
 
 const iconOptions = {
@@ -82,18 +79,9 @@ function TogglePlaygroundPreview({
 		);
 
 	return (
-		<Stack gap={8}>
-			<Stack align="start" gap={4}>
-				<Heading size="1" color="muted" fontWeight="regular">
-					Toggle
-				</Heading>
-				{singleToggle}
-			</Stack>
-			<Separator />
-			<Stack align="start" gap={4}>
-				<Heading size="1" color="muted" fontWeight="regular">
-					Toggle group
-				</Heading>
+		<Specimens>
+			<Specimen label="Toggle">{singleToggle}</Specimen>
+			<Specimen label="Toggle group">
 				<ToggleGroup
 					key={`${_join}-${_multiple}-${_orientation}-${args.variant}-${args.size}`}
 					aria-label={_multiple ? "Text formatting" : "Text alignment"}
@@ -108,8 +96,8 @@ function TogglePlaygroundPreview({
 						<AlignmentToggles variant={args.variant} />
 					)}
 				</ToggleGroup>
-			</Stack>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	);
 }
 
@@ -199,43 +187,16 @@ const meta = {
 		shape: "default",
 	},
 	argTypes: {
-		_appearance: {
-			control: "inline-radio",
-			options: ["button", "iconButton"],
-			name: "Appearance",
-		},
-		_join: { control: "boolean", name: "join" },
-		_multiple: { control: "boolean", name: "multiple" },
-		_orientation: {
-			control: "inline-radio",
-			options: ["horizontal", "vertical"],
-			name: "orientation",
-		},
+		_appearance: { control: "inline-radio", options: ["button", "iconButton"] },
+		_orientation: { control: "inline-radio", options: ["horizontal", "vertical"] },
 		children: { control: "text" },
-		defaultPressed: { control: "boolean" },
-		disabled: { control: "boolean" },
 		label: { control: "text" },
-		variant: {
-			control: "select",
-			options: ["primary", "subtle", "secondary", "neutral", "ghost", "plain", "error"],
-		},
+		variant: { control: "select", options: variants },
 		size: { control: "select", options: ["xs", "sm", "md", "lg"] },
 		shape: { control: "select", options: ["default", "pill", "circle", "square"] },
-		icon: {
-			control: "select",
-			options: Object.keys(iconOptions),
-			mapping: iconOptions,
-		},
-		pressedIcon: {
-			control: "select",
-			options: Object.keys(iconOptions),
-			mapping: iconOptions,
-		},
-		startSlot: {
-			control: "select",
-			options: Object.keys(iconOptions),
-			mapping: iconOptions,
-		},
+		icon: { control: "select", options: Object.keys(iconOptions), mapping: iconOptions },
+		pressedIcon: { control: "select", options: Object.keys(iconOptions), mapping: iconOptions },
+		startSlot: { control: "select", options: Object.keys(iconOptions), mapping: iconOptions },
 		tooltip: { control: "text" },
 	},
 	parameters: {
@@ -266,181 +227,114 @@ type Story = StoryObj<TogglePlaygroundArgs>;
 
 export const Playground: Story = {};
 
+const row = { align: "center", gap: 3, orientation: "horizontal", wrap: "wrap" } as const;
+
 export const Variants: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={5}>
+		<Specimens>
 			{variants.map((variant) => (
-				<Grid key={variant} align="center" gap={3} xstyle={styles.variantRow}>
-					<Text color="muted" size="1">
-						{variant}
-					</Text>
-					<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
+				<Specimen key={variant} label={variant}>
+					<Stack {...row}>
 						<Toggle variant={variant}>Off</Toggle>
 						<Toggle variant={variant} defaultPressed>
 							On
 						</Toggle>
+						<ToggleGroup aria-label={`${variant} alignment`} defaultValue={["center"]} join>
+							<SegmentToggles variant={variant} />
+						</ToggleGroup>
+						<ToggleGroup
+							multiple
+							aria-label={`${variant} formatting`}
+							defaultValue={["italic", "underline"]}
+							join
+						>
+							<FormattingToggles variant={variant} />
+						</ToggleGroup>
 					</Stack>
-				</Grid>
+				</Specimen>
 			))}
-		</Stack>
+		</Specimens>
 	),
 };
 
+const bell = { pressedIcon: <IconBell size="1em" aria-hidden /> } as const;
+const bellSlash = <IconBellSlash size="1em" aria-hidden />;
+
 export const SizesAndIcons: Story = {
 	name: "Sizes and icons",
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={5}>
+		<Specimens>
 			{(["xs", "sm", "md", "lg"] as const).map((size) => (
-				<Grid key={size} align="center" gap={3} xstyle={styles.variantRow}>
-					<Text color="muted" size="1">
-						{size === "xs"
-							? "Extra small"
-							: size === "sm"
-								? "Small"
-								: size === "md"
-									? "Medium"
-									: "Large"}
-					</Text>
-					<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
-						<Toggle
-							startSlot={<IconBellSlash size="1em" aria-hidden />}
-							pressedIcon={<IconBell size="1em" aria-hidden />}
-							size={size}
-						>
-							Notifications
-						</Toggle>
-						<Toggle
-							defaultPressed
-							startSlot={<IconBellSlash size="1em" aria-hidden />}
-							pressedIcon={<IconBell size="1em" aria-hidden />}
-							size={size}
-						>
-							Notifications
-						</Toggle>
-						<Toggle
-							icon={<IconBellSlash size="1em" aria-hidden />}
-							label="Notifications"
-							pressedIcon={<IconBell size="1em" aria-hidden />}
-							size={size}
-						/>
-						<Toggle
-							defaultPressed
-							icon={<IconBellSlash size="1em" aria-hidden />}
-							label="Notifications"
-							pressedIcon={<IconBell size="1em" aria-hidden />}
-							size={size}
-						/>
+				<Specimen key={size} label={size}>
+					<Stack {...row}>
+						{[false, true].map((defaultPressed) => (
+							<Toggle
+								key={`text-${defaultPressed}`}
+								{...bell}
+								defaultPressed={defaultPressed}
+								size={size}
+								startSlot={bellSlash}
+							>
+								Notifications
+							</Toggle>
+						))}
+						{[false, true].map((defaultPressed) => (
+							<Toggle
+								key={`icon-${defaultPressed}`}
+								{...bell}
+								defaultPressed={defaultPressed}
+								icon={bellSlash}
+								label="Notifications"
+								size={size}
+							/>
+						))}
 					</Stack>
-				</Grid>
+				</Specimen>
 			))}
-		</Stack>
+		</Specimens>
 	),
 };
 
 export const States: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={8}>
-			<Stack align="start" gap={4}>
-				<Heading size="1" color="muted" fontWeight="regular">
-					Selection
-				</Heading>
-				<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
+		<Specimens>
+			<Specimen label="Selection">
+				<Stack {...row}>
 					<Toggle>Off</Toggle>
 					<Toggle defaultPressed>On</Toggle>
 				</Stack>
-			</Stack>
-			<Stack align="start" gap={4}>
-				<Heading size="1" color="muted" fontWeight="regular">
-					Disabled
-				</Heading>
-				<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
+			</Specimen>
+			<Specimen label="Disabled">
+				<Stack {...row}>
 					<Toggle disabled>Disabled off</Toggle>
 					<Toggle defaultPressed disabled>
 						Disabled on
 					</Toggle>
 				</Stack>
-			</Stack>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
 
 export const Groups: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={8}>
-			<Stack align="start" gap={4}>
-				<Heading size="1" color="muted" fontWeight="regular">
-					Single selection
-				</Heading>
+		<Specimens>
+			<Specimen label="Single selection">
 				<ToggleGroup aria-label="Text alignment" defaultValue={["left"]}>
 					<AlignmentToggles />
 				</ToggleGroup>
-			</Stack>
-			<Stack align="start" gap={4}>
-				<Heading size="1" color="muted" fontWeight="regular">
-					Multiple selection
-				</Heading>
+			</Specimen>
+			<Specimen label="Multiple selection">
 				<ToggleGroup multiple aria-label="Text formatting" defaultValue={["bold", "italic"]}>
 					<FormattingToggles />
 				</ToggleGroup>
-			</Stack>
-			<Separator />
-			<Stack align="start" gap={4}>
-				<Heading size="1" color="muted" fontWeight="regular">
-					Joined, single selection
-				</Heading>
-				<Stack gap={5}>
-					{variants.map((variant) => (
-						<Grid key={variant} align="center" gap={3} xstyle={styles.variantRow}>
-							<Text color="muted" size="1">
-								{variant}
-							</Text>
-							<ToggleGroup aria-label={`${variant} alignment`} defaultValue={["center"]} join>
-								<SegmentToggles variant={variant} />
-							</ToggleGroup>
-						</Grid>
-					))}
-				</Stack>
-			</Stack>
-			<Stack align="start" gap={4}>
-				<Heading size="1" color="muted" fontWeight="regular">
-					Joined, multiple selection
-				</Heading>
-				<Stack gap={5}>
-					{variants.map((variant) => (
-						<Grid key={variant} align="center" gap={3} xstyle={styles.variantRow}>
-							<Text color="muted" size="1">
-								{variant}
-							</Text>
-							<ToggleGroup
-								multiple
-								aria-label={`${variant} formatting`}
-								defaultValue={["italic", "underline"]}
-								join
-							>
-								<FormattingToggles variant={variant} />
-							</ToggleGroup>
-						</Grid>
-					))}
-				</Stack>
-			</Stack>
-			<Separator />
-			<Stack align="start" gap={4}>
-				<Heading size="1" color="muted" fontWeight="regular">
-					Joined, vertical
-				</Heading>
-				<Stack gap={5} orientation="horizontal" wrap="wrap">
+			</Specimen>
+			<Specimen label="Joined, vertical">
+				<Stack {...row}>
 					<ToggleGroup
 						aria-label="Vertical alignment"
 						defaultValue={["center"]}
@@ -459,13 +353,7 @@ export const Groups: Story = {
 						<FormattingToggles variant="secondary" />
 					</ToggleGroup>
 				</Stack>
-			</Stack>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-const styles = stylex.create({
-	variantRow: {
-		gridTemplateColumns: "6rem minmax(0, 1fr)",
-	},
-});

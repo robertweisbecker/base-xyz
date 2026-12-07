@@ -11,14 +11,12 @@ import {
 	IconVolumeSlashFill,
 } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { IconButton } from "@/components/button/button";
-import { Box, Grid, Stack } from "@/components/layout/layout";
+import { Box } from "@/components/layout/layout";
 import { NumberField } from "@/components/number-field/number-field";
-import { Text } from "@/components/text/text";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Toggle } from "@/components/toggle/toggle";
-import { tokens } from "@/theme/tokens.stylex";
 import { Slider, type SliderRootProps } from "./slider";
 type PlaygroundArgs = SliderRootProps<number> & {
 	_label: string;
@@ -88,7 +86,7 @@ const meta = {
 	},
 	decorators: [
 		(Story) => (
-			<Box xstyle={styles.frame}>
+			<Box maxWidth="28rem">
 				<Story />
 			</Box>
 		),
@@ -123,142 +121,138 @@ export const Playground: Story = {
 export const MarkerDensity: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={8}>
-			<Box data-testid="dense-slider">
-				<Slider.Root max={1} min={0} step={0.01}>
-					<Slider.Header>
-						<Slider.Label>Dense range</Slider.Label>
-					</Slider.Header>
-					<Slider.Row>
-						<Slider.Control markers={{ every: 1 }}>
-							<Slider.Thumb />
-						</Slider.Control>
-					</Slider.Row>
-				</Slider.Root>
-			</Box>
-			<Box data-testid="normal-slider">
-				<Slider.Root max={100} min={0} step={10}>
-					<Slider.Header>
-						<Slider.Label>Normal range</Slider.Label>
-					</Slider.Header>
-					<Slider.Row>
-						<Slider.Control markers>
-							<Slider.Thumb />
-						</Slider.Control>
-					</Slider.Row>
-				</Slider.Root>
-			</Box>
-		</Stack>
+		<Specimens>
+			<Specimen fill label="Dense range">
+				<Box data-testid="dense-slider">
+					<Example label="Dense range" max={1} step={0.01} markers={{ every: 1 }} />
+				</Box>
+			</Specimen>
+			<Specimen fill label="Normal range">
+				<Box data-testid="normal-slider">
+					<Example label="Normal range" step={10} markers />
+				</Box>
+			</Specimen>
+		</Specimens>
 	),
 };
 
 export const Sizes: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={3}>
-			<Slider.Root defaultValue={60} size="sm" step={10}>
-				<Slider.Header>
-					<Slider.Label>Small</Slider.Label>
-					<Slider.Value />
-				</Slider.Header>
-				<Slider.Row>
-					<BasicControl markers />
-				</Slider.Row>
-			</Slider.Root>
-			<Slider.Root defaultValue={60} size="md" step={10}>
-				<Slider.Header>
-					<Slider.Label>Medium</Slider.Label>
-					<Slider.Value />
-				</Slider.Header>
-				<Slider.Row>
-					<BasicControl markers />
-				</Slider.Row>
-			</Slider.Root>
-			<Slider.Root defaultValue={60} size="lg" step={10}>
-				<Slider.Header>
-					<Slider.Label>Large</Slider.Label>
-					<Slider.Value />
-				</Slider.Header>
-				<Slider.Row>
-					<BasicControl markers />
-				</Slider.Row>
-			</Slider.Root>
-		</Stack>
+		<Specimens>
+			{(["sm", "md", "lg"] as const).map((size) => (
+				<Specimen fill key={size} label={size}>
+					<Example
+						label={`Size ${size}`}
+						defaultValue={60}
+						size={size}
+						step={10}
+						markers
+						showValue
+					/>
+				</Specimen>
+			))}
+		</Specimens>
 	),
 };
 
 export const Options: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={8}>
-			<Stack gap={3}>
-				<Text color="muted" size="1">
-					Value beside label
-				</Text>
-				<Slider.Root defaultValue={45} step={5}>
-					<Slider.Header>
-						<Slider.Label>Brightness</Slider.Label>
-						<Slider.Value>{renderPercent}</Slider.Value>
-					</Slider.Header>
-					<Slider.Row>
-						<BasicControl />
-					</Slider.Row>
-				</Slider.Root>
-			</Stack>
-			<Stack gap={3}>
-				<Text color="muted" size="1">
-					Value beside slider
-				</Text>
-				<Slider.Root defaultValue={7} min={0} max={10} step={1}>
+		<Specimens>
+			<Specimen fill label="Value beside label">
+				<Example label="Brightness" defaultValue={45} step={5} showValue={renderPercent} />
+			</Specimen>
+			<Specimen fill label="Value beside slider">
+				<Slider.Root defaultValue={7} max={10}>
 					<Slider.Header>
 						<Slider.Label>Intensity</Slider.Label>
 					</Slider.Header>
 					<Slider.Row>
-						<BasicControl markers markerEvery={2} />
+						<Slider.Control markers={{ every: 2 }}>
+							<Slider.Thumb />
+						</Slider.Control>
 						<Slider.Value />
 					</Slider.Row>
 				</Slider.Root>
-			</Stack>
-			<Stack gap={3}>
-				<Text color="muted" size="1">
-					Custom side content
-				</Text>
+			</Specimen>
+			<Specimen fill label="Custom side content">
 				<Slider.Root defaultValue={70} step={5}>
 					<Slider.Header>
 						<Slider.Label>Output volume</Slider.Label>
 					</Slider.Header>
 					<Slider.Row>
-						<IconVolumeLow size="1em" aria-hidden {...stylex.props(styles.sideIcon)} />
-						<BasicControl />
-						<IconVolumeHigh size="1em" aria-hidden {...stylex.props(styles.sideIcon)} />
+						<IconVolumeLow size="1em" aria-hidden />
+						<Slider.Control>
+							<Slider.Thumb />
+						</Slider.Control>
+						<IconVolumeHigh size="1em" aria-hidden />
 					</Slider.Row>
 				</Slider.Root>
-			</Stack>
-		</Stack>
+			</Specimen>
+			<Specimen fill label="Range">
+				<Slider.Root defaultValue={[20, 75]} step={5} minStepsBetweenValues={2}>
+					<Slider.Header>
+						<Slider.Label>Price range</Slider.Label>
+						<Slider.Value>{(_, [low, high]) => `$${low}–$${high}`}</Slider.Value>
+					</Slider.Header>
+					<Slider.Row>
+						<Slider.Control markers={{ every: 4 }}>
+							<Slider.Thumb index={0} aria-label="Minimum price" />
+							<Slider.Thumb index={1} aria-label="Maximum price" />
+						</Slider.Control>
+					</Slider.Row>
+				</Slider.Root>
+			</Specimen>
+			<Specimen label="Vertical">
+				<Example
+					label="Vertical value"
+					defaultValue={40}
+					orientation="vertical"
+					step={10}
+					markers
+					showValue
+				/>
+			</Specimen>
+		</Specimens>
 	),
 };
 
-export const Range: Story = {
+export const States: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Slider.Root defaultValue={[20, 75]} step={5} minStepsBetweenValues={2}>
-			<Slider.Header>
-				<Slider.Label>Price range</Slider.Label>
-				<Slider.Value>{renderCurrencyRange}</Slider.Value>
-			</Slider.Header>
-			<Slider.Row>
-				<Text color="muted" size="2">
-					$0
-				</Text>
-				<Slider.Control markers={{ every: 4 }}>
-					<Slider.Thumb index={0} aria-label="Minimum price" />
-					<Slider.Thumb index={1} aria-label="Maximum price" />
-				</Slider.Control>
-				<Text color="muted" size="2">
-					$100
-				</Text>
-			</Slider.Row>
-		</Slider.Root>
+		<Specimens>
+			<Specimen fill label="Default">
+				<Example
+					label="Interactive"
+					defaultValue={35}
+					step={5}
+					markers={{ every: 2 }}
+					showValue={renderPercent}
+				/>
+			</Specimen>
+			<Specimen fill label="Invalid">
+				<BaseField.Root invalid>
+					<Example
+						label="Outside the recommended range"
+						defaultValue={50}
+						step={5}
+						markers={{ every: 2 }}
+						showValue={renderPercent}
+					/>
+				</BaseField.Root>
+			</Specimen>
+			<Specimen fill label="Disabled">
+				<Example
+					label="Unavailable"
+					defaultValue={65}
+					disabled
+					step={5}
+					markers={{ every: 2 }}
+					showValue={renderPercent}
+				/>
+			</Specimen>
+		</Specimens>
 	),
 };
 
@@ -267,110 +261,30 @@ export const Controlled: Story = {
 	render: () => <ControlledExamples />,
 };
 
-export const Orientations: Story = {
-	parameters: { controls: { disable: true } },
-	render: () => (
-		<Grid gap={12} xstyle={styles.orientationGrid}>
-			<Stack gap={3}>
-				<Text color="muted" size="1">
-					Horizontal
-				</Text>
-				<Slider.Root defaultValue={60} step={10}>
-					<Slider.Header>
-						<Slider.Label>Horizontal value</Slider.Label>
-						<Slider.Value />
-					</Slider.Header>
-					<Slider.Row>
-						<BasicControl markers />
-					</Slider.Row>
-				</Slider.Root>
-			</Stack>
-			<Stack align="center" gap={3}>
-				<Text color="muted" size="1">
-					Vertical
-				</Text>
-				<Slider.Root
-					defaultValue={40}
-					orientation="vertical"
-					step={10}
-					xstyle={styles.verticalRoot}
-				>
-					<Slider.Header>
-						<Slider.Label>Vertical value</Slider.Label>
-						<Slider.Value />
-					</Slider.Header>
-					<Slider.Row>
-						<BasicControl markers />
-					</Slider.Row>
-				</Slider.Root>
-			</Stack>
-		</Grid>
-	),
-};
-
-export const States: Story = {
-	parameters: { controls: { disable: true } },
-	render: () => (
-		<Stack gap={8}>
-			<Stack gap={3}>
-				<Text color="muted" size="1">
-					Default
-				</Text>
-				<Slider.Root defaultValue={35} step={5}>
-					<Slider.Header>
-						<Slider.Label>Interactive</Slider.Label>
-						<Slider.Value>{renderPercent}</Slider.Value>
-					</Slider.Header>
-					<Slider.Row>
-						<BasicControl markers markerEvery={2} />
-					</Slider.Row>
-				</Slider.Root>
-			</Stack>
-			<Stack gap={3}>
-				<Text color="muted" size="1">
-					Invalid
-				</Text>
-				<BaseField.Root invalid>
-					<Slider.Root defaultValue={50} step={5}>
-						<Slider.Header>
-							<Slider.Label>Outside the recommended range</Slider.Label>
-							<Slider.Value>{renderPercent}</Slider.Value>
-						</Slider.Header>
-						<Slider.Row>
-							<BasicControl markers markerEvery={2} />
-						</Slider.Row>
-					</Slider.Root>
-				</BaseField.Root>
-			</Stack>
-			<Stack gap={3}>
-				<Text color="muted" size="1">
-					Disabled
-				</Text>
-				<Slider.Root defaultValue={65} disabled step={5}>
-					<Slider.Header>
-						<Slider.Label>Unavailable</Slider.Label>
-						<Slider.Value>{renderPercent}</Slider.Value>
-					</Slider.Header>
-					<Slider.Row>
-						<BasicControl markers markerEvery={2} />
-					</Slider.Row>
-				</Slider.Root>
-			</Stack>
-		</Stack>
-	),
-};
-
-function BasicControl({
+function Example({
+	label,
 	markers = false,
-	markerEvery = 1,
-}: {
-	markers?: boolean;
-	markerEvery?: number;
+	showValue = false,
+	...props
+}: SliderRootProps<number> & {
+	label: string;
+	markers?: boolean | { every: number };
+	showValue?: boolean | ((formatted: readonly string[], values: readonly number[]) => string);
 }) {
 	return (
-		<Slider.Control markers={markers ? { every: markerEvery } : false}>
-			<Slider.Thumb />
-		</Slider.Control>
+		<Slider.Root {...props}>
+			<Slider.Header>
+				<Slider.Label>{label}</Slider.Label>
+				{showValue !== false && (
+					<Slider.Value>{showValue === true ? undefined : showValue}</Slider.Value>
+				)}
+			</Slider.Header>
+			<Slider.Row>
+				<Slider.Control markers={markers}>
+					<Slider.Thumb />
+				</Slider.Control>
+			</Slider.Row>
+		</Slider.Root>
 	);
 }
 
@@ -383,11 +297,8 @@ function ControlledExamples() {
 	const [incrementValue, setIncrementValue] = useState(50);
 
 	return (
-		<Stack gap={8}>
-			<Stack gap={3}>
-				<Text color="muted" size="1">
-					Number input
-				</Text>
+		<Specimens>
+			<Specimen fill label="Number input">
 				<Slider.Root
 					max={max}
 					min={min}
@@ -398,7 +309,7 @@ function ControlledExamples() {
 					<Slider.Header>
 						<Slider.Label>Opacity</Slider.Label>
 					</Slider.Header>
-					<Slider.Row xstyle={styles.controlledNumberRow}>
+					<Slider.Row xstyle={x.alignItems["flex-end"]}>
 						<Slider.Control markers={{ every: 2 }}>
 							<Slider.Thumb />
 						</Slider.Control>
@@ -419,12 +330,8 @@ function ControlledExamples() {
 						</Field.Root>
 					</Slider.Row>
 				</Slider.Root>
-			</Stack>
-
-			<Stack gap={3}>
-				<Text color="muted" size="1">
-					Minimum and maximum presets
-				</Text>
+			</Specimen>
+			<Specimen fill label="Minimum and maximum presets">
 				<Slider.Root
 					max={max}
 					min={min}
@@ -459,12 +366,8 @@ function ControlledExamples() {
 						/>
 					</Slider.Row>
 				</Slider.Root>
-			</Stack>
-
-			<Stack gap={3}>
-				<Text color="muted" size="1">
-					Increment buttons
-				</Text>
+			</Specimen>
+			<Specimen fill label="Increment buttons">
 				<Slider.Root
 					max={max}
 					min={min}
@@ -502,8 +405,8 @@ function ControlledExamples() {
 						/>
 					</Slider.Row>
 				</Slider.Root>
-			</Stack>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	);
 }
 
@@ -511,29 +414,6 @@ function renderPercent(_formattedValues: readonly string[], values: readonly num
 	return `${values[0]}%`;
 }
 
-function renderCurrencyRange(_formattedValues: readonly string[], values: readonly number[]) {
-	return `$${values[0]}–$${values[1]}`;
-}
-
 function getMarkerFactor(increment: number, step = 1) {
 	return step > 0 ? Math.max(1, Math.round(increment / step)) : 1;
 }
-
-const styles = stylex.create({
-	frame: { maxWidth: "28rem" },
-	sideIcon: {
-		flex: "none",
-		color: tokens["--fg-muted"],
-		height: tokens["--space-5"],
-		width: tokens["--space-5"],
-	},
-	orientationGrid: {
-		gridTemplateColumns: "minmax(0, 1fr) auto",
-	},
-	verticalRoot: {
-		width: "max-content",
-	},
-	controlledNumberRow: {
-		alignItems: "flex-end",
-	},
-});

@@ -10,8 +10,7 @@ import {
 	type ButtonVariant,
 	type IconButtonProps,
 } from "@/components/button/button";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { mergeStyle, rootProps, type RootStyleProps } from "@/styles/props/base";
 import { attrJoin } from "@/utils/attr-join";
 import {
 	toggleGroupMarker,
@@ -22,19 +21,9 @@ import {
 
 type ToggleBaseProps = Omit<
 	BaseToggle.Props,
-	| "children"
-	| "className"
-	| "color"
-	| "height"
-	| "nativeButton"
-	| "render"
-	| "style"
-	| "width"
-	| keyof MarginProps
+	"children" | "color" | "height" | "nativeButton" | "render" | "width" | keyof RootStyleProps
 > &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
+	RootStyleProps & {
 		/** Visual content that replaces `startSlot` or `icon` while the toggle is pressed. */
 		pressedIcon?: ReactNode;
 		variant?: ButtonVariant;
@@ -68,13 +57,8 @@ export type ToggleIconButtonProps = ToggleBaseProps & {
 
 export type ToggleProps = ToggleButtonProps | ToggleIconButtonProps;
 
-export type ToggleGroupProps = Omit<
-	BaseToggleGroup.Props,
-	"className" | "style" | keyof MarginProps
-> &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
+export type ToggleGroupProps = Omit<BaseToggleGroup.Props, keyof RootStyleProps> &
+	RootStyleProps & {
 		/**
 		 * Collapse group gap and inner radii so adjacent toggles share edges.
 		 * Ghost selected toggles restore their radius except on edges shared with another selected toggle.
@@ -89,77 +73,19 @@ export type ToggleShape = ButtonShape;
 
 const toggleStyleProps = stylex.props(toggleMarker, toggleJoinStyles.root);
 
-function resolvePressedSlot(
-	pressed: boolean,
-	resting: ReactNode,
-	pressedIcon: ReactNode | undefined,
-) {
-	return pressed && pressedIcon !== undefined ? pressedIcon : resting;
-}
-
-export function Toggle(props: ToggleProps) {
-	if (typeof props.label === "string") {
-		return <ToggleAsIconButton {...props} />;
-	}
-
-	return <ToggleAsButton {...props} />;
-}
-
-function ToggleAsButton({
-	ref,
-	children,
+export function Toggle({
 	className,
-	pressedIcon,
-	shape = "default",
-	size = "md",
-	startSlot,
 	style,
-	xstyle,
+	pressedIcon,
 	variant = "ghost",
-	m,
-	mx,
-	my,
-	mt,
-	mb,
-	ms,
-	me,
-	...props
-}: ToggleButtonProps) {
-	return (
-		<BaseToggle
-			ref={ref}
-			{...props}
-			render={(renderProps, state) => (
-				<Button
-					{...renderProps}
-					className={attrJoin(toggleStyleProps.className, className)}
-					shape={shape}
-					size={size}
-					startSlot={resolvePressedSlot(state.pressed, startSlot, pressedIcon)}
-					style={mergeStyle(toggleStyleProps.style, style)}
-					xstyle={xstyle}
-					{...{ m, mx, my, mt, mb, ms, me }}
-					variant={variant}
-				>
-					{children}
-				</Button>
-			)}
-		/>
-	);
-}
-
-function ToggleAsIconButton({
-	ref,
-	className,
+	size = "md",
+	shape,
+	children,
+	startSlot,
 	icon,
 	label,
-	pressedIcon,
-	shape = "square",
-	size = "md",
-	style,
-	xstyle,
 	tooltip,
-	variant = "ghost",
+	xstyle,
 	m,
 	mx,
 	my,
@@ -168,29 +94,43 @@ function ToggleAsIconButton({
 	ms,
 	me,
 	...props
-}: ToggleIconButtonProps) {
+}: ToggleProps) {
 	return (
 		<BaseToggle
-			ref={ref}
 			{...props}
-			render={(renderProps, state) => {
-				const { children: _children, ...iconButtonProps } = renderProps;
-				void _children;
-
-				return (
+			render={({ children: _children, ...renderProps }, { pressed }) => {
+				const visual = {
+					...renderProps,
+					className: attrJoin(toggleStyleProps.className, className),
+					size,
+					style: mergeStyle(toggleStyleProps.style, style),
+					xstyle,
+					m,
+					mx,
+					my,
+					mt,
+					mb,
+					ms,
+					me,
+					variant,
+				};
+				const showPressed = pressed && pressedIcon !== undefined;
+				return label === undefined ? (
+					<Button
+						{...visual}
+						shape={shape ?? "default"}
+						startSlot={showPressed ? pressedIcon : startSlot}
+					>
+						{children}
+					</Button>
+				) : (
 					<IconButton
 						closeTooltipOnClick={false}
-						{...iconButtonProps}
-						className={attrJoin(toggleStyleProps.className, className)}
-						icon={resolvePressedSlot(state.pressed, icon, pressedIcon)}
+						{...visual}
+						icon={showPressed ? pressedIcon : icon}
 						label={label}
-						shape={shape}
-						size={size}
-						style={mergeStyle(toggleStyleProps.style, style)}
-						xstyle={xstyle}
-						{...{ m, mx, my, mt, mb, ms, me }}
+						shape={shape === "circle" ? "circle" : "square"}
 						tooltip={tooltip}
-						variant={variant}
 					/>
 				);
 			}}
@@ -199,25 +139,15 @@ function ToggleAsIconButton({
 }
 
 export function ToggleGroup({
-	ref,
-	className,
 	join = false,
 	orientation = "horizontal",
-	style,
-	xstyle,
 	...props
 }: ToggleGroupProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(toggleGroupMarker, toggleGroupStyles.root, marginStyles, xstyle);
-
 	return (
 		<BaseToggleGroup
-			{...rest}
-			ref={ref}
+			{...rootProps(props, toggleGroupMarker, toggleGroupStyles.root)}
 			orientation={orientation}
 			data-join={join ? "" : undefined}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
 		/>
 	);
 }
