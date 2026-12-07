@@ -4,36 +4,14 @@ import { zIndex } from "@/styles/constants.stylex";
 import { tokens } from "@/theme/tokens.stylex";
 
 /**
- * Shared behavior and chrome for modal surfaces (dialogs, alert dialogs,
- * drawers).
- *
- * This module owns what must stay consistent across every modal: backdrop
- * dimming, viewport centering, the surface with its nested-dialog
- * choreography, enter/exit motion, and the text roles inside a modal.
- *
- * Apply one export per element role:
- *
- * | Element                      | Export                                  |
- * | ---------------------------- | --------------------------------------- |
- * | `Backdrop`                   | `modalBackdropStyles` / `alertBackdropStyles`       |
- * | Viewport wrapper             | `modalViewportStyles` / `alertViewportStyles`       |
- * | `Popup` surface              | `modalPopupStyles`                            |
- * | `Title`                      | `modalTextStyles.title`                       |
- * | `Description`                | `modalTextStyles.description`                 |
- * | Scrollable body              | `modalTextStyles.body`                        |
- * | Footer / action row          | `modalTextStyles.footer`                      |
- *
- * Drawers reuse `modalChromeStyles.backdrop` and the modal layers but own their
- * slide motion; see drawer.tsx.
+ * Modal behavior shared by dialogs, alert dialogs, drawers, and the command palette: backdrop,
+ * viewport, surface with nested-dialog choreography, motion, and text roles. Drawers reuse the
+ * chrome and layers but own their slide motion.
  */
 
 /** Granular modal chrome; prefer the role bundles below. */
 export const modalChromeStyles = stylex.create({
-	backdrop: {
-		inset: 0,
-		backgroundColor: tokens["--overlay"],
-		position: "fixed",
-	},
+	backdrop: { inset: 0, backgroundColor: tokens["--overlay"], position: "fixed" },
 	viewport: {
 		inset: 0,
 		padding: tokens["--space-4"],
@@ -76,28 +54,16 @@ export const modalChromeStyles = stylex.create({
 			transitionTimingFunction: tokens["--motion-ease-out"],
 		},
 	},
-	modalBackdropLayer: {
-		zIndex: zIndex.modalBackdrop,
-	},
-	modalLayer: {
-		zIndex: zIndex.modal,
-	},
-	alertBackdropLayer: {
-		zIndex: zIndex.alertBackdrop,
-	},
-	alertLayer: {
-		zIndex: zIndex.alert,
-	},
+	modalBackdropLayer: { zIndex: zIndex.modalBackdrop },
+	modalLayer: { zIndex: zIndex.modal },
+	alertBackdropLayer: { zIndex: zIndex.alertBackdrop },
+	alertLayer: { zIndex: zIndex.alert },
 });
 
 /** Modal enter/exit motion: backdrop fade and surface scale/fade. */
 export const modalMotionStyles = stylex.create({
 	backdrop: {
-		opacity: {
-			"[data-ending-style]": 0,
-			"[data-starting-style]": 0,
-			default: 1,
-		},
+		opacity: { "[data-ending-style]": 0, "[data-starting-style]": 0, default: 1 },
 		transitionDuration: tokens["--motion-duration-medium"],
 		transitionProperty: "opacity",
 		transitionTimingFunction: tokens["--motion-ease-out"],
@@ -126,23 +92,10 @@ export const modalMotionStyles = stylex.create({
 
 /** Text roles inside a modal; keep these consistent across dialog kinds. */
 const modalTextParts = stylex.create({
-	title: {
-		marginBlockStart: "-.25em",
-		textWrap: "balance",
-	},
-	description: {
-		margin: 0,
-		color: tokens["--fg-muted"],
-	},
-	body: {
-		color: tokens["--fg"],
-	},
-	footer: {
-		alignItems: "center",
-		display: "flex",
-		flexWrap: "wrap",
-		justifyContent: "flex-end",
-	},
+	title: { marginBlockStart: "-.25em", textWrap: "balance" },
+	description: { margin: 0, color: tokens["--fg-muted"] },
+	body: { color: tokens["--fg"] },
+	footer: { alignItems: "center", display: "flex", flexWrap: "wrap", justifyContent: "flex-end" },
 });
 
 export const modalTextStyles = {

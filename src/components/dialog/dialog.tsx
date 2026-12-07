@@ -1,33 +1,29 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import * as stylex from "@stylexjs/stylex";
-import { type ComponentProps } from "react";
+import type { ComponentProps } from "react";
+import { CloseButton as CloseButtonControl } from "@/components/button/close-button";
+import { rootProps, type BaseStyleProps } from "@/styles/props/base";
+import { tokens } from "@/theme/tokens.stylex";
 import {
 	modalBackdropStyles,
 	modalPopupStyles,
 	modalTextStyles,
 	modalViewportStyles,
-} from "@/components/dialog/dialog.stylex";
-import { tokens } from "@/theme/tokens.stylex";
-import { CloseButton as CloseButtonControl } from "@/components/button/close-button";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { attrJoin } from "@/utils/attr-join";
+} from "./dialog.stylex";
 
-type StyledProps<T> = Omit<T, "className" | "style" | "xstyle"> &
-	BaseStyleProps & { className?: string };
+type Styled<T> = Omit<T, "className" | "style"> & BaseStyleProps & { className?: string };
 
 export type DialogScrollBehavior = "popup" | "inside" | "outside";
-
-export type DialogBackdropProps = StyledProps<BaseDialog.Backdrop.Props>;
-export type DialogViewportProps = StyledProps<BaseDialog.Viewport.Props>;
-export type DialogPopupProps = StyledProps<BaseDialog.Popup.Props> & {
+export type DialogBackdropProps = Styled<BaseDialog.Backdrop.Props>;
+export type DialogViewportProps = Styled<BaseDialog.Viewport.Props>;
+export type DialogPopupProps = Styled<BaseDialog.Popup.Props> & {
 	backdropProps?: DialogBackdropProps | false;
 	portalProps?: Omit<BaseDialog.Portal.Props, "children">;
 	scrollBehavior?: DialogScrollBehavior;
 	showClose?: boolean;
 	viewportProps?: DialogViewportProps;
 };
-
-export type DialogCloseProps = StyledProps<BaseDialog.Close.Props>;
+export type DialogCloseProps = Styled<BaseDialog.Close.Props>;
 export type DialogCloseButtonProps = Omit<
 	DialogCloseProps,
 	"aria-label" | "children" | "render"
@@ -35,205 +31,74 @@ export type DialogCloseButtonProps = Omit<
 	"aria-label"?: string;
 };
 
-type InternalDialogViewportProps = DialogViewportProps & {
-	scrollBehavior?: DialogScrollBehavior;
-};
-
-function Backdrop({ ref, className, style, xstyle, ...props }: DialogBackdropProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(modalBackdropStyles, xstyle);
-
-	return (
-		<BaseDialog.Backdrop
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
-}
-
-function Viewport({
-	ref,
-	className,
-	style,
-	xstyle,
-	scrollBehavior = "popup",
-	...props
-}: InternalDialogViewportProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		modalViewportStyles,
-		scrollBehavior === "outside" && dialogParts.outsideScrollViewport,
-		xstyle,
-	);
-
-	return (
-		<BaseDialog.Viewport
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
-}
-
 export function Popup({
-	ref,
 	backdropProps = {},
 	children,
-	className,
 	portalProps,
 	scrollBehavior = "popup",
 	showClose = true,
-	style,
-	xstyle,
-	viewportProps,
+	viewportProps = {},
 	...props
 }: DialogPopupProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		modalPopupStyles,
-		dialogParts.popup,
-		dialogScrollBehavior[scrollBehavior],
-		xstyle,
-	);
-
 	return (
 		<BaseDialog.Portal {...portalProps}>
-			{backdropProps === false ? null : <Backdrop {...backdropProps} />}
-			<Viewport scrollBehavior={scrollBehavior} {...viewportProps}>
+			{backdropProps === false ? null : (
+				<BaseDialog.Backdrop {...rootProps(backdropProps, modalBackdropStyles)} />
+			)}
+			<BaseDialog.Viewport
+				{...rootProps(
+					viewportProps,
+					modalViewportStyles,
+					scrollBehavior === "outside" && parts.outsideScrollViewport,
+				)}
+			>
 				<BaseDialog.Popup
-					ref={ref}
-					className={attrJoin(sxClassName, className)}
-					style={mergeStyle(sxStyle, style)}
-					{...props}
+					{...rootProps(props, modalPopupStyles, parts.popup, scrollStyles[scrollBehavior])}
 				>
 					{children}
 					{showClose && <CloseButton />}
 				</BaseDialog.Popup>
-			</Viewport>
+			</BaseDialog.Viewport>
 		</BaseDialog.Portal>
 	);
 }
 
-export function Title({
-	ref,
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<BaseDialog.Title.Props>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(modalTextStyles.title, xstyle);
-
-	return (
-		<BaseDialog.Title
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Title(props: Styled<BaseDialog.Title.Props>) {
+	return <BaseDialog.Title {...rootProps(props, modalTextStyles.title)} />;
 }
 
-export function Description({
-	ref,
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<BaseDialog.Description.Props>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		modalTextStyles.description,
-		xstyle,
-	);
-
-	return (
-		<BaseDialog.Description
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Description(props: Styled<BaseDialog.Description.Props>) {
+	return <BaseDialog.Description {...rootProps(props, modalTextStyles.description)} />;
 }
 
-export function Header({ className, style, xstyle, ...props }: StyledProps<ComponentProps<"div">>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(dialogParts.header, xstyle);
-
-	return (
-		<div
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Header(props: Styled<ComponentProps<"div">>) {
+	return <div {...rootProps(props, parts.header)} />;
 }
 
-export function Body({ className, style, xstyle, ...props }: StyledProps<ComponentProps<"div">>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		modalTextStyles.body,
-		dialogParts.body,
-		xstyle,
-	);
-
-	return (
-		<div
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Body(props: Styled<ComponentProps<"div">>) {
+	return <div {...rootProps(props, modalTextStyles.body, parts.body)} />;
 }
 
-export function Footer({ className, style, xstyle, ...props }: StyledProps<ComponentProps<"div">>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		modalTextStyles.footer,
-		dialogParts.footer,
-		xstyle,
-	);
-
-	return (
-		<div
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Footer(props: Styled<ComponentProps<"div">>) {
+	return <div {...rootProps(props, modalTextStyles.footer, parts.footer)} />;
 }
 
 /** Unstyled close primitive for custom buttons and footer actions. */
-export function Close({ ref, className, style, xstyle, ...props }: DialogCloseProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(xstyle);
-
-	return (
-		<BaseDialog.Close
-			ref={ref}
-			className={attrJoin(sxClassName, className) || undefined}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Close(props: DialogCloseProps) {
+	return <BaseDialog.Close {...rootProps(props)} />;
 }
 
 /** Neutral circular X button, absolutely positioned in the popup by default. */
 export function CloseButton({
-	ref,
-	"aria-label": ariaLabel = "Close",
-	className,
+	"aria-label": label = "Close",
 	xstyle,
 	...props
 }: DialogCloseButtonProps) {
 	return (
 		<Close
-			ref={ref}
-			aria-label={ariaLabel}
-			className={className}
+			aria-label={label}
 			nativeButton
-			render={
-				<CloseButtonControl
-					size="md"
-					label={ariaLabel}
-					xstyle={[dialogParts.closeButton, xstyle]}
-				/>
-			}
+			render={<CloseButtonControl size="md" label={label} xstyle={[parts.closeButton, xstyle]} />}
 			{...props}
 		/>
 	);
@@ -242,11 +107,8 @@ export function CloseButton({
 export const Root = BaseDialog.Root;
 export const Trigger = BaseDialog.Trigger;
 
-const dialogParts = stylex.create({
-	popup: {
-		"--_dialog-header-padding-inline-end": tokens["--space-6"],
-		maxWidth: "440px",
-	},
+const parts = stylex.create({
+	popup: { "--_dialog-header-padding-inline-end": tokens["--space-6"], maxWidth: "440px" },
 	closeButton: {
 		flexShrink: 0,
 		insetBlockStart: tokens["--space-3"],
@@ -267,10 +129,7 @@ const dialogParts = stylex.create({
 		paddingBlockStart: tokens["--space-6"],
 		paddingInlineEnd: "var(--_dialog-header-padding-inline-end)",
 	},
-	body: {
-		paddingBlock: tokens["--space-4"],
-		paddingInline: tokens["--space-6"],
-	},
+	body: { paddingBlock: tokens["--space-4"], paddingInline: tokens["--space-6"] },
 	footer: {
 		gap: tokens["--space-3"],
 		paddingBlockEnd: tokens["--space-4"],
@@ -283,19 +142,10 @@ const dialogParts = stylex.create({
 	},
 });
 
-const dialogScrollBehavior = stylex.create({
-	popup: {
-		overflow: "auto",
-		maxHeight: `calc(100dvh - ${tokens["--space-8"]})`,
-	},
-	inside: {
-		overflow: "hidden",
-		maxHeight: `calc(100dvh - ${tokens["--space-8"]})`,
-	},
-	outside: {
-		overflow: "visible",
-		maxHeight: "none",
-	},
+const scrollStyles = stylex.create({
+	popup: { overflow: "auto", maxHeight: `calc(100dvh - ${tokens["--space-8"]})` },
+	inside: { overflow: "hidden", maxHeight: `calc(100dvh - ${tokens["--space-8"]})` },
+	outside: { overflow: "visible", maxHeight: "none" },
 });
 
 export const Dialog = {

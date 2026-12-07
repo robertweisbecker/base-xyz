@@ -4,29 +4,11 @@ import { tokens } from "@/theme/tokens.stylex";
 import { popupVars } from "./popover-vars.stylex";
 
 /**
- * Shared behavior for anchored popups (menus, popovers, selects, comboboxes,
- * link previews, tooltips).
- *
- * This module owns what must stay consistent across every popup: positioner
- * behavior and enter/exit motion, including the tooltip-style motion variant.
- * Panel appearance (background, radius, shadow, padding) is simple chrome and
- * lives in each component's own file. Tooltip alone has an arrow; it owns that
- * arrow's drawing and geometry in `tooltip.tsx` / `tooltip.stylex.ts`.
- *
- * Apply one export per element role:
- *
- * | Element                                | Export                                          |
- * | -------------------------------------- | ----------------------------------------------- |
- * | Base UI `Positioner`          | `popupPositionerStyles`                        |
- * | `Popup` element (panel-style) | own chrome + `popupMotionStyles.anchoredPopup` |
- * | Moving detached trigger       | `popupMotionStyles.movingPositioner` + `.movingPopup` |
- * | Optional `Viewport` child     | `popupViewportStyles`                          |
- *
- * Compose as `stylex.props(ownParts, <shared motion>, style)` so shared motion
- * wins over local geometry and the caller's `style` always comes last.
+ * Anchored-popup behavior shared by menus, popovers, selects, comboboxes, link previews, and
+ * tooltips. Panel chrome stays in each component. Apply `positioner` to a Base UI Positioner,
+ * `anchoredPopup` to a Popup, `movingPositioner`/`movingPopup` to opt into detached-trigger
+ * movement, and `viewport` to an optional Viewport.
  */
-
-/** Popup lifecycle motion matching Base UI's standard anchored-popup demos. */
 export const popupMotionStyles = stylex.create({
 	positioner: {
 		outline: "0",
@@ -62,16 +44,9 @@ export const popupMotionStyles = stylex.create({
 		width: "var(--popup-width, auto)",
 	},
 	tooltipPopup: {
-		scale: {
-			"[data-ending-style]": 0.9,
-			"[data-starting-style]": 1,
-			default: 1,
-		},
+		scale: { "[data-ending-style]": 0.9, "[data-starting-style]": 1, default: 1 },
 		transform: "none",
-		transitionProperty: {
-			"[data-instant]": "none",
-			default: "opacity",
-		},
+		transitionProperty: { "[data-instant]": "none", default: "opacity" },
 	},
 	movingPositioner: {
 		transitionDuration: {
@@ -101,8 +76,5 @@ export const popupMotionStyles = stylex.create({
 	},
 });
 
-/** Apply to a normal anchored Base UI `Positioner`. */
-export const popupPositionerStyles = [popupMotionStyles.positioner] as const;
-
-/** Apply to an optional Base UI `Viewport` child. */
-export const popupViewportStyles = [popupMotionStyles.viewport] as const;
+export const popupPositionerStyles = popupMotionStyles.positioner;
+export const popupViewportStyles = popupMotionStyles.viewport;

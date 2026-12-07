@@ -15,11 +15,9 @@ import { IconEmojiMelt, IconSearch } from "fyicons";
 import * as stylex from "@stylexjs/stylex";
 import {
 	createContext,
-	useCallback,
 	useContext,
 	useEffect,
 	useEffectEvent,
-	useMemo,
 	useState,
 	type ComponentProps,
 	type KeyboardEvent,
@@ -43,76 +41,52 @@ import {
 } from "@/components/menu/menu-item.stylex";
 import { ScrollArea } from "@/components/scroll-area/scroll-area";
 import { VisuallyHidden } from "@/components/visually-hidden/visually-hidden";
+import { rootProps, type BaseStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
 
-import { attrJoin } from "@/utils/attr-join";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
+type Styled<T> = Omit<T, "className" | "style"> & BaseStyleProps & { className?: string };
 
-type StyledProps<T> = Omit<T, "className" | "style" | "xstyle"> &
-	BaseStyleProps & { className?: string };
-
-type CommandPaletteContextValue = {
+type PaletteContextValue = {
 	closeOnSelect: boolean;
 	inline: boolean;
 	setOpen: (open: boolean) => void;
 };
+const PaletteContext = createContext<PaletteContextValue | null>(null);
 
-const CommandPaletteContext = createContext<CommandPaletteContextValue | null>(null);
+function usePalette() {
+	const context = useContext(PaletteContext);
+	if (!context)
+		throw new Error("CommandPalette parts must be rendered inside CommandPalette.Root.");
+	return context;
+}
 
-type ShortcutRegistration = {
-	isEnabled: () => boolean;
-	invoke: () => void;
-};
+/**
+ * ADR 0006: one document listener and a mount-ordered registry; the most recently mounted
+ * eligible root owns Command/Ctrl+K.
+ */
+type ShortcutRegistration = { isEnabled: () => boolean; invoke: () => void };
+const registrations = new Set<ShortcutRegistration>();
 
-const shortcutRegistrations = new Set<ShortcutRegistration>();
-
-function handleShortcutKeyDown(event: globalThis.KeyboardEvent) {
-	if (event.defaultPrevented || event.repeat) {
-		return;
-	}
-	if (event.key.toLocaleLowerCase() !== "k" || (!event.metaKey && !event.ctrlKey)) {
-		return;
-	}
-
-	let owner: ShortcutRegistration | undefined;
-	for (const registration of shortcutRegistrations) {
-		if (registration.isEnabled()) {
-			owner = registration;
-		}
-	}
-	if (!owner) {
-		return;
-	}
-
+function handleShortcut(event: globalThis.KeyboardEvent) {
+	if (event.defaultPrevented || event.repeat) return;
+	if (event.key.toLocaleLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
+	const owner = [...registrations].findLast((registration) => registration.isEnabled());
+	if (!owner) return;
 	event.preventDefault();
 	owner.invoke();
 }
 
-function registerShortcut(registration: ShortcutRegistration) {
-	if (shortcutRegistrations.size === 0) {
-		document.addEventListener("keydown", handleShortcutKeyDown);
-	}
-	shortcutRegistrations.add(registration);
-}
-
-function unregisterShortcut(registration: ShortcutRegistration) {
-	shortcutRegistrations.delete(registration);
-	if (shortcutRegistrations.size === 0) {
-		document.removeEventListener("keydown", handleShortcutKeyDown);
-	}
-}
-
-function useCommandPaletteShortcut(shortcut: boolean, inline: boolean, toggle: () => void) {
-	const isEnabled = useEffectEvent(() => shortcut && !inline);
+function useShortcut(enabled: boolean, toggle: () => void) {
+	const isEnabled = useEffectEvent(() => enabled);
 	const invoke = useEffectEvent(toggle);
-
 	useEffect(() => {
-		const registration: ShortcutRegistration = {
-			isEnabled: () => isEnabled(),
-			invoke: () => invoke(),
+		const registration = { isEnabled: () => isEnabled(), invoke: () => invoke() };
+		if (registrations.size === 0) document.addEventListener("keydown", handleShortcut);
+		registrations.add(registration);
+		return () => {
+			registrations.delete(registration);
+			if (registrations.size === 0) document.removeEventListener("keydown", handleShortcut);
 		};
-		registerShortcut(registration);
-		return () => unregisterShortcut(registration);
 	}, []);
 }
 
@@ -132,28 +106,24 @@ export type CommandPaletteRootProps<ItemValue> = Omit<
 		shortcut?: boolean;
 		trigger?: ReactElement;
 	};
-
 export type CommandPaletteTriggerProps = Omit<ButtonProps, "children"> & {
 	children?: ReactNode;
 	shortcut?: ReactNode;
 };
-
-export type CommandPaletteInputProps = Omit<StyledProps<AutocompleteInputProps>, "onKeyDown"> & {
+export type CommandPaletteInputProps = Omit<Styled<AutocompleteInputProps>, "onKeyDown"> & {
 	endSlot?: ReactNode;
 	label?: string;
 	onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
 	startSlot?: ReactNode;
 };
-
-export type CommandPaletteListProps = StyledProps<AutocompleteListProps>;
-
-export type CommandPaletteGroupProps = StyledProps<AutocompleteGroupProps>;
-export type CommandPaletteGroupLabelProps = StyledProps<AutocompleteGroupLabelProps>;
+export type CommandPaletteListProps = Styled<AutocompleteListProps>;
+export type CommandPaletteGroupProps = Styled<AutocompleteGroupProps>;
+export type CommandPaletteGroupLabelProps = Styled<AutocompleteGroupLabelProps>;
 export type CommandPaletteItemsProps = AutocompleteCollectionProps;
-export type CommandPaletteEmptyProps = StyledProps<AutocompleteEmptyProps>;
-export type CommandPaletteLoadingProps = StyledProps<AutocompleteStatusProps>;
-export type CommandPaletteFooterProps = StyledProps<ComponentProps<"div">>;
-export type CommandPaletteItemProps = Omit<StyledProps<AutocompleteItemProps>, "children"> & {
+export type CommandPaletteEmptyProps = Styled<AutocompleteEmptyProps>;
+export type CommandPaletteLoadingProps = Styled<AutocompleteStatusProps>;
+export type CommandPaletteFooterProps = Styled<ComponentProps<"div">>;
+export type CommandPaletteItemProps = Omit<Styled<AutocompleteItemProps>, "children"> & {
 	children?: ReactNode;
 	closeOnSelect?: boolean;
 	description?: ReactNode;
@@ -178,71 +148,48 @@ export function Root<ItemValue = unknown>({
 	trigger,
 	...props
 }: CommandPaletteRootProps<ItemValue>) {
-	const controlled = open !== undefined;
 	const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-	const actualOpen = inline ? true : controlled ? open : uncontrolledOpen;
+	const actualOpen = inline || (open ?? uncontrolledOpen);
 
-	const setOpen = useCallback(
-		(nextOpen: boolean) => {
-			if (inline) {
-				return;
-			}
-			if (!controlled) {
-				setUncontrolledOpen(nextOpen);
-			}
-			onOpenChange?.(nextOpen);
-		},
-		[controlled, inline, onOpenChange],
-	);
+	function setOpen(nextOpen: boolean) {
+		if (inline) return;
+		if (open === undefined) setUncontrolledOpen(nextOpen);
+		onOpenChange?.(nextOpen);
+	}
 
-	useCommandPaletteShortcut(shortcut, inline, () => setOpen(!actualOpen));
+	useShortcut(shortcut && !inline, () => setOpen(!actualOpen));
 
-	const contextValue = useMemo(
-		() => ({ closeOnSelect, inline, setOpen }),
-		[closeOnSelect, inline, setOpen],
-	);
-	const panelSx = stylex.props(
-		commandPaletteParts.panel,
-		inline && commandPaletteParts.inlinePanel,
-		xstyle,
-	);
 	// SAFETY: Base UI's grouped-items overload loses ItemValue through the rest spread; the root only forwards these props.
-	const rootProps = props as AutocompleteRootProps<unknown>;
+	const autocompleteProps = props as AutocompleteRootProps<unknown>;
 	const panel = (
 		<Autocomplete.Root
-			{...rootProps}
+			{...autocompleteProps}
 			inline
 			open
 			autoHighlight={inline ? false : autoHighlight}
 			keepHighlight={!inline}
 		>
-			<CommandPaletteContext.Provider value={contextValue}>
+			<PaletteContext value={{ closeOnSelect, inline, setOpen }}>
 				<div
 					aria-label={label}
 					role={inline ? "group" : undefined}
-					className={attrJoin(panelSx.className, className)}
-					style={mergeStyle(panelSx.style, style)}
+					{...rootProps({ className, style, xstyle }, parts.panel, inline && parts.inlinePanel)}
 				>
 					{children}
 				</div>
-			</CommandPaletteContext.Provider>
+			</PaletteContext>
 		</Autocomplete.Root>
 	);
 
-	if (inline) {
-		return panel;
-	}
+	if (inline) return panel;
 
 	return (
 		<BaseDialog.Root open={actualOpen} onOpenChange={setOpen}>
 			{trigger ? <BaseDialog.Trigger render={trigger} /> : null}
 			<BaseDialog.Portal>
-				<BaseDialog.Backdrop {...stylex.props(modalBackdropStyles, commandPaletteParts.backdrop)} />
-				<BaseDialog.Viewport {...stylex.props(modalViewportStyles, commandPaletteParts.viewport)}>
-					<BaseDialog.Popup
-						aria-label={label}
-						{...stylex.props(modalPopupStyles, commandPaletteParts.popup)}
-					>
+				<BaseDialog.Backdrop {...stylex.props(modalBackdropStyles, parts.backdrop)} />
+				<BaseDialog.Viewport {...stylex.props(modalViewportStyles, parts.viewport)}>
+					<BaseDialog.Popup aria-label={label} {...stylex.props(modalPopupStyles, parts.popup)}>
 						{panel}
 						<BaseDialog.Close>
 							<VisuallyHidden>Close command palette</VisuallyHidden>
@@ -271,7 +218,6 @@ export function Trigger({
 }
 
 export function Input({
-	ref,
 	className,
 	endSlot,
 	label = "Search commands",
@@ -281,89 +227,50 @@ export function Input({
 	xstyle,
 	...props
 }: CommandPaletteInputProps) {
-	const context = useCommandPaletteContext();
-	const inputGroupSx = stylex.props(commandPaletteParts.inputGroup, xstyle);
-
+	const { inline } = usePalette();
 	return (
-		<Autocomplete.InputGroup
-			className={attrJoin(inputGroupSx.className, className)}
-			style={mergeStyle(inputGroupSx.style, style)}
-		>
+		<Autocomplete.InputGroup {...rootProps({ className, style, xstyle }, parts.inputGroup)}>
 			{startSlot ? (
-				<span aria-hidden {...stylex.props(commandPaletteParts.inputSlot)}>
+				<span aria-hidden {...stylex.props(parts.inputSlot)}>
 					{startSlot}
 				</span>
 			) : null}
 			<Autocomplete.Input
-				ref={ref}
 				aria-label={label}
-				autoFocus={!context.inline}
+				autoFocus={!inline}
 				placeholder={placeholder}
-				{...stylex.props(fieldStyles.inputUnstyled, fieldTextStyles.md, commandPaletteParts.input)}
+				{...stylex.props(fieldStyles.inputUnstyled, fieldTextStyles.md, parts.input)}
 				{...props}
 			/>
-			{endSlot ? (
-				<span {...stylex.props(commandPaletteParts.inputEndSlot)}>{endSlot}</span>
-			) : context.inline ? null : (
+			{endSlot ? <span {...stylex.props(parts.inputEndSlot)}>{endSlot}</span> : null}
+			{!endSlot && !inline ? (
 				<BaseDialog.Close aria-label="Close dialog">
 					<Kbd variant="outline">esc</Kbd>
 				</BaseDialog.Close>
-			)}
+			) : null}
 		</Autocomplete.InputGroup>
 	);
 }
 
-export function List({ children, className, style, xstyle, ...props }: CommandPaletteListProps) {
-	const sx = stylex.props(commandPaletteParts.list, commandPaletteParts.listContent, xstyle);
-
+export function List(props: CommandPaletteListProps) {
 	return (
 		<ScrollArea
 			label="Command results"
 			disableFade
 			showScrollbar="scroll"
-			{...stylex.props(commandPaletteParts.listArea)}
+			{...stylex.props(parts.listArea)}
 		>
-			<Autocomplete.List
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...props}
-			>
-				{children}
-			</Autocomplete.List>
+			<Autocomplete.List {...rootProps(props, parts.list, parts.listContent)} />
 		</ScrollArea>
 	);
 }
 
-export function Group({ ref, className, style, xstyle, ...props }: CommandPaletteGroupProps) {
-	const sx = stylex.props(commandPaletteParts.group, xstyle);
-
-	return (
-		<Autocomplete.Group
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+export function Group(props: CommandPaletteGroupProps) {
+	return <Autocomplete.Group {...rootProps(props, parts.group)} />;
 }
 
-export function GroupLabel({
-	ref,
-	className,
-	style,
-	xstyle,
-	...props
-}: CommandPaletteGroupLabelProps) {
-	const sx = stylex.props(commandPaletteParts.groupLabel, xstyle);
-
-	return (
-		<Autocomplete.GroupLabel
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+export function GroupLabel(props: CommandPaletteGroupLabelProps) {
+	return <Autocomplete.GroupLabel {...rootProps(props, parts.groupLabel)} />;
 }
 
 export function Items(props: CommandPaletteItemsProps) {
@@ -371,52 +278,40 @@ export function Items(props: CommandPaletteItemsProps) {
 }
 
 export function Item({
-	ref,
 	children,
-	className,
 	closeOnSelect,
 	description,
 	endSlot,
 	onClick,
 	shortcut,
 	startSlot,
-	style,
-	xstyle,
 	...props
 }: CommandPaletteItemProps) {
-	const context = useCommandPaletteContext();
-	const shouldCloseOnSelect = closeOnSelect ?? context.closeOnSelect;
-	const sx = stylex.props(
-		menuItemStyles.item,
-		menuItemSizeStyles.md,
-		menuItemVariantStyles.default,
-		commandPaletteParts.item,
-		xstyle,
-	);
-
+	const palette = usePalette();
 	return (
 		<Autocomplete.Item
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
 			onClick={(event) => {
 				onClick?.(event);
-				if (!event.defaultPrevented && shouldCloseOnSelect) {
-					context.setOpen(false);
+				if (!event.defaultPrevented && (closeOnSelect ?? palette.closeOnSelect)) {
+					palette.setOpen(false);
 				}
 			}}
-			{...props}
+			{...rootProps(
+				props,
+				menuItemStyles.item,
+				menuItemSizeStyles.md,
+				menuItemVariantStyles.default,
+				parts.item,
+			)}
 		>
-			<span aria-hidden {...stylex.props(commandPaletteParts.itemIcon)}>
+			<span aria-hidden {...stylex.props(parts.itemIcon)}>
 				{startSlot}
 			</span>
-			<span {...stylex.props(commandPaletteParts.itemText)}>
-				<span {...stylex.props(commandPaletteParts.itemLabel)}>{children}</span>
-				{description ? (
-					<span {...stylex.props(commandPaletteParts.itemDescription)}>{description}</span>
-				) : null}
+			<span {...stylex.props(parts.itemText)}>
+				<span {...stylex.props(parts.itemLabel)}>{children}</span>
+				{description ? <span {...stylex.props(parts.itemDescription)}>{description}</span> : null}
 			</span>
-			<span {...stylex.props(commandPaletteParts.itemEndSlot)}>
+			<span {...stylex.props(parts.itemEndSlot)}>
 				{endSlot ?? (shortcut ? <Kbd size="sm">{shortcut}</Kbd> : null)}
 			</span>
 		</Autocomplete.Item>
@@ -424,7 +319,6 @@ export function Item({
 }
 
 export function Empty({
-	ref,
 	children = (
 		<EmptyState
 			size="sm"
@@ -434,90 +328,36 @@ export function Empty({
 			description="Try a different search term."
 		/>
 	),
-	className,
-	style,
-	xstyle,
 	...props
 }: CommandPaletteEmptyProps) {
-	const sx = stylex.props(commandPaletteParts.empty, xstyle);
-
-	return (
-		<Autocomplete.Empty
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		>
-			{children}
-		</Autocomplete.Empty>
-	);
+	return <Autocomplete.Empty {...rootProps(props, parts.empty)}>{children}</Autocomplete.Empty>;
 }
 
-export function Loading({
-	ref,
-	children = "Loading…",
-	className,
-	style,
-	xstyle,
-	...props
-}: CommandPaletteLoadingProps) {
-	const sx = stylex.props(commandPaletteParts.loading, xstyle);
-
+export function Loading({ children = "Loading…", ...props }: CommandPaletteLoadingProps) {
 	return (
-		<Autocomplete.Status
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		>
+		<Autocomplete.Status {...rootProps(props, parts.loading)}>
 			<Loader aria-hidden />
 			{children}
 		</Autocomplete.Status>
 	);
 }
 
-export function Footer({ className, style, xstyle, ...props }: CommandPaletteFooterProps) {
-	const sx = stylex.props(commandPaletteParts.footer, xstyle);
-
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+export function Footer(props: CommandPaletteFooterProps) {
+	return <div {...rootProps(props, parts.footer)} />;
 }
 
-function useCommandPaletteContext() {
-	const context = useContext(CommandPaletteContext);
-	if (!context) {
-		throw new Error("CommandPalette parts must be rendered inside CommandPalette.Root.");
-	}
-	return context;
-}
-
-const commandPaletteParts = stylex.create({
+const parts = stylex.create({
 	backdrop: {
 		backgroundColor: "light-dark(rgb(0 0 0 / 8%), rgb(0 0 0 / 8%))",
 	},
-	viewport: {
-		alignItems: "flex-start",
-		paddingBlockStart: "14dvh",
-	},
+	viewport: { alignItems: "flex-start", paddingBlockStart: "14dvh" },
 	popup: {
 		padding: 0,
 		borderRadius: tokens["--radius-lg"],
 		overflow: "hidden",
 		backgroundColor: tokens["--panel"],
-		boxShadow: {
-			default: tokens["--shadow-sm"],
-			":focus-within": tokens["--shadow-md"],
-		},
-		outlineWidth: {
-			default: 0,
-			":focus-visible": 0,
-			":focus-within": 0,
-		},
+		boxShadow: { default: tokens["--shadow-sm"], ":focus-within": tokens["--shadow-md"] },
+		outlineWidth: { default: 0, ":focus-visible": 0, ":focus-within": 0 },
 		maxWidth: tokens["--size-container-2xl"],
 	},
 	panel: {
@@ -562,29 +402,13 @@ const commandPaletteParts = stylex.create({
 		flexGrow: "1",
 		flexShrink: "1",
 		minWidth: 0,
-		"::placeholder": {
-			color: tokens["--fg-placeholder"],
-		},
+		"::placeholder": { color: tokens["--fg-placeholder"] },
 	},
-	inputEndSlot: {
-		alignItems: "center",
-		display: "inline-flex",
-		flexShrink: 0,
-	},
-	listArea: {
-		maxHeight: "min(420px, 52dvh)",
-	},
-	listContent: {
-		padding: tokens["--space-1"],
-	},
-	list: {
-		display: "flex",
-		flexDirection: "column",
-	},
-	group: {
-		display: "flex",
-		flexDirection: "column",
-	},
+	inputEndSlot: { alignItems: "center", display: "inline-flex", flexShrink: 0 },
+	listArea: { maxHeight: "min(420px, 52dvh)" },
+	listContent: { padding: tokens["--space-1"] },
+	list: { display: "flex", flexDirection: "column" },
+	group: { display: "flex", flexDirection: "column" },
 	groupLabel: {
 		paddingBlock: tokens["--space-2"],
 		paddingInline: tokens["--space-3"],
@@ -612,12 +436,7 @@ const commandPaletteParts = stylex.create({
 		minWidth: tokens["--space-5"],
 		width: tokens["--space-5"],
 	},
-	itemText: {
-		gridColumn: "2",
-		display: "flex",
-		flexDirection: "column",
-		minWidth: 0,
-	},
+	itemText: { gridColumn: "2", display: "flex", flexDirection: "column", minWidth: 0 },
 	itemLabel: {
 		overflow: "hidden",
 		color: tokens["--fg"],
@@ -655,14 +474,8 @@ const commandPaletteParts = stylex.create({
 		minWidth: 0,
 	},
 	empty: {
-		padding: {
-			default: tokens["--space-1"],
-			":empty": 0,
-		},
-		height: {
-			default: null,
-			":empty": 0,
-		},
+		padding: { default: tokens["--space-1"], ":empty": 0 },
+		height: { default: null, ":empty": 0 },
 	},
 	loading: {
 		gap: tokens["--space-2"],

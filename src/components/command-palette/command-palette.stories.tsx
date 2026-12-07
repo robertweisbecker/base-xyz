@@ -7,17 +7,17 @@ import {
 	IconToolbox,
 } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { Kbd } from "@/components/kbd/kbd";
-import { Box, Stack } from "@/components/layout/layout";
+import { Stack } from "@/components/layout/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Text } from "@/components/text/text";
 import { CommandPalette } from "./command-palette";
 
 type CommandAction = {
 	id: string;
 	description: string;
-	group: string;
-	icon: React.ReactNode;
+	icon: ReactNode;
 	keywords: string;
 	shortcut?: string;
 	title: string;
@@ -38,7 +38,6 @@ const commandGroups: CommandGroup[] = [
 				id: "new-project",
 				title: "Create project",
 				description: "Start from an empty workspace.",
-				group: "Suggestions",
 				keywords: "new add worker application",
 				shortcut: "N",
 				icon: <IconAppsPlus size="1em" aria-hidden />,
@@ -47,7 +46,6 @@ const commandGroups: CommandGroup[] = [
 				id: "search-docs",
 				title: "Search documentation",
 				description: "Find component APIs and patterns.",
-				group: "Suggestions",
 				keywords: "docs help reference",
 				shortcut: "/",
 				icon: <IconBookOpen size="1em" aria-hidden />,
@@ -62,7 +60,6 @@ const commandGroups: CommandGroup[] = [
 				id: "profile",
 				title: "Edit profile",
 				description: "Manage account details and preferences.",
-				group: "Settings",
 				keywords: "user account person",
 				icon: <IconEdit size="1em" aria-hidden />,
 			},
@@ -70,7 +67,6 @@ const commandGroups: CommandGroup[] = [
 				id: "notifications",
 				title: "Notification preferences",
 				description: "Choose which events send alerts.",
-				group: "Settings",
 				keywords: "alerts messages bell",
 				icon: <IconAppNotification size="1em" aria-hidden />,
 			},
@@ -78,7 +74,6 @@ const commandGroups: CommandGroup[] = [
 				id: "workspace-settings",
 				title: "Workspace settings",
 				description: "Configure project defaults.",
-				group: "Settings",
 				keywords: "preferences configure",
 				shortcut: "⌘,",
 				icon: <IconToolbox size="1em" aria-hidden />,
@@ -90,27 +85,27 @@ const commandGroups: CommandGroup[] = [
 const meta = {
 	title: "Components/Command palette",
 	component: CommandPalette.Root,
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 } satisfies Meta<typeof CommandPalette.Root>;
 
 export default meta;
 type Story = StoryObj;
 
 export const Playground: Story = {
-	render: () => <CommandPaletteExample shortcut />,
+	render: () => <CommandPaletteExample />,
 };
 
 export const Inline: Story = {
 	render: () => (
-		<Box width="min(100%, 680px)">
-			<CommandPalette.Root inline items={commandGroups} itemToStringValue={commandToStringValue}>
-				<CommandPalette.Input placeholder="Search inline commands…" />
-				<CommandResults />
-				<CommandPalette.Empty />
-			</CommandPalette.Root>
-		</Box>
+		<Specimens>
+			<Specimen label="Inline" fill>
+				<CommandPalette.Root inline items={commandGroups} itemToStringValue={commandToStringValue}>
+					<CommandPalette.Input placeholder="Search inline commands…" />
+					<CommandResults />
+					<CommandPalette.Empty />
+				</CommandPalette.Root>
+			</Specimen>
+		</Specimens>
 	),
 };
 
@@ -143,7 +138,7 @@ function ShortcutArbitrationFixture() {
 		}
 	}
 
-	function handleReservedShortcut(event: React.KeyboardEvent<HTMLInputElement>) {
+	function handleReservedShortcut(event: KeyboardEvent<HTMLInputElement>) {
 		if (event.key.toLocaleLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
 			event.preventDefault();
 		}
@@ -217,23 +212,19 @@ function ShortcutArbitrationFixture() {
 	);
 }
 
-function CommandPaletteExample({ shortcut = false }: { shortcut?: boolean }) {
+function CommandPaletteExample() {
 	const [selectedCommand, setSelectedCommand] = useState<string | null>(null);
-
-	function handleSelect(command: CommandAction) {
-		setSelectedCommand(command.title);
-	}
 
 	return (
 		<Stack align="start" gap={3}>
 			<CommandPalette.Root
-				shortcut={shortcut}
+				shortcut
 				trigger={<CommandPalette.Trigger startSlot={<IconSearch size="1em" aria-hidden />} />}
 				items={commandGroups}
 				itemToStringValue={commandToStringValue}
 			>
 				<CommandPalette.Input placeholder="Search actions, settings, and docs…" />
-				<CommandResults onSelect={handleSelect} />
+				<CommandResults onSelect={(command) => setSelectedCommand(command.title)} />
 				<CommandPalette.Empty />
 				<CommandPalette.Footer>
 					<Text render={<Stack align="center" gap={2} orientation="horizontal" />} size="2">
@@ -282,10 +273,7 @@ function CommandResults({ onSelect }: { onSelect?: (command: CommandAction) => v
 	);
 }
 
-/** Filters by command title (item name). Groups use their label. */
+/** Filters by command title; groups use their label. */
 function commandToStringValue(item: CommandAction | CommandGroup) {
-	if ("title" in item) {
-		return item.title;
-	}
-	return item.label;
+	return "title" in item ? item.title : item.label;
 }

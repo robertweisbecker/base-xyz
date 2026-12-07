@@ -1,77 +1,27 @@
-import type * as React from "react";
+import type { ComponentProps } from "react";
 import * as stylex from "@stylexjs/stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type RootStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
-type KbdSize = "sm" | "md";
-type KbdVariant = "default" | "inverse" | "outline" | "plain";
-
-export type KbdProps = Omit<
-	React.ComponentProps<"kbd">,
-	"className" | "style" | keyof MarginProps
-> &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
-		size?: KbdSize;
-		variant?: KbdVariant;
+export type KbdProps = Omit<ComponentProps<"kbd">, keyof RootStyleProps> &
+	RootStyleProps & {
+		size?: "sm" | "md";
+		variant?: "default" | "inverse" | "outline" | "plain";
 	};
 
-export function Kbd({
-	className,
-	style,
-	xstyle,
-	size = "md",
-	variant = "default",
-	...props
-}: KbdProps): React.ReactElement {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(
-		kbdStyles.key,
-		kbdSizes[size],
-		kbdVariants[variant],
-		...marginStyles,
-		xstyle,
-	);
-
+export function Kbd({ size = "md", variant = "default", ...props }: KbdProps) {
 	return (
 		<kbd
 			data-component="kbd"
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...rest}
+			{...rootProps(props, kbdStyles.key, kbdSizes[size], kbdVariants[variant])}
 		/>
 	);
 }
 
-export type KbdGroupProps = Omit<
-	React.ComponentProps<"kbd">,
-	"className" | "style" | keyof MarginProps
-> &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
-	};
+export type KbdGroupProps = Omit<ComponentProps<"kbd">, keyof RootStyleProps> & RootStyleProps;
 
-export function KbdGroup({
-	className,
-	style,
-	xstyle,
-	...props
-}: KbdGroupProps): React.ReactElement {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(kbdStyles.group, ...marginStyles, xstyle);
-
-	return (
-		<kbd
-			data-component="kbd-group"
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...rest}
-		/>
-	);
+export function KbdGroup(props: KbdGroupProps) {
+	return <kbd data-component="kbd-group" {...rootProps(props, kbdStyles.group)} />;
 }
 
 const kbdStyles = stylex.create({
@@ -94,11 +44,7 @@ const kbdStyles = stylex.create({
 		wordSpacing: "-0.1em",
 		height: "fit-content",
 	},
-	group: {
-		gap: tokens["--space-1"],
-		alignItems: "center",
-		display: "inline-flex",
-	},
+	group: { gap: tokens["--space-1"], alignItems: "center", display: "inline-flex" },
 });
 
 const kbdSizes = stylex.create({
@@ -125,10 +71,7 @@ const kbdSizes = stylex.create({
 });
 
 const kbdVariants = stylex.create({
-	default: {
-		backgroundColor: tokens["--surface-subtle"],
-		color: tokens["--fg-muted"],
-	},
+	default: { backgroundColor: tokens["--surface-subtle"], color: tokens["--fg-muted"] },
 	inverse: {
 		backgroundColor: `color-mix(in srgb, currentColor 10%, ${tokens["--bg-inverse"]})`,
 		color: tokens["--fg-inverse"],
@@ -141,10 +84,7 @@ const kbdVariants = stylex.create({
 	},
 	outline: {
 		backgroundColor: tokens["--surface"],
-		outlineColor: {
-			default: tokens["--border-input"],
-			":hover": tokens["--border-input-hover"],
-		},
+		outlineColor: { default: tokens["--border-input"], ":hover": tokens["--border-input-hover"] },
 		outlineOffset: "-1px",
 		outlineStyle: "solid",
 		outlineWidth: "1px",

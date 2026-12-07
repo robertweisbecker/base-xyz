@@ -1,25 +1,22 @@
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
-
 import * as stylex from "@stylexjs/stylex";
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { viewportProps } from "@/components/popover/popover";
+import { popupPositionerStyles } from "@/components/popover/popover.stylex";
 import { zIndex } from "@/styles/constants.stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { popupPositionerStyles, popupViewportStyles } from "@/components/popover/popover.stylex";
+import { rootProps, type BaseStyleProps } from "@/styles/props/base";
 import { tooltipStyles } from "./tooltip.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
-type StyledProps<T> = Omit<T, "className" | "style" | "xstyle"> &
-	BaseStyleProps & { className?: string };
+type Styled<T> = Omit<T, "className" | "style"> & BaseStyleProps & { className?: string };
 
-export type TooltipPositionerProps = StyledProps<BaseTooltip.Positioner.Props>;
-export type TooltipViewportProps = StyledProps<BaseTooltip.Viewport.Props>;
-export type TooltipArrowProps = StyledProps<Omit<BaseTooltip.Arrow.Props, "children">>;
-export type TooltipPopupProps = StyledProps<BaseTooltip.Popup.Props> & {
+export type TooltipPositionerProps = Styled<BaseTooltip.Positioner.Props>;
+export type TooltipViewportProps = Styled<BaseTooltip.Viewport.Props>;
+export type TooltipArrowProps = Styled<Omit<BaseTooltip.Arrow.Props, "children">>;
+export type TooltipPopupProps = Styled<BaseTooltip.Popup.Props> & {
 	arrowProps?: TooltipArrowProps;
 	portalProps?: Omit<BaseTooltip.Portal.Props, "children">;
 	positionerProps?: TooltipPositionerProps;
 };
-
 export type TooltipGroupProps = {
 	arrowProps?: TooltipArrowProps;
 	children: ReactNode;
@@ -28,135 +25,72 @@ export type TooltipGroupProps = {
 	providerProps?: Omit<BaseTooltip.Provider.Props, "children">;
 };
 
-type TooltipGroupContextValue = {
-	handle: BaseTooltip.Handle<ReactNode> | undefined;
-	delay: number;
-	closeDelay: number;
-};
+type GroupTiming = { delay?: number; closeDelay?: number };
+type GroupContextValue = GroupTiming & { handle?: BaseTooltip.Handle<ReactNode> };
 
-const DEFAULT_CLOSE_DELAY = 400;
-const DEFAULT_DELAY = 250;
+/** Timing inherited by every trigger in a Group, plus the shared handle (cleared by nested Roots). */
+const GroupContext = createContext<GroupContextValue | null>(null);
 
-const TooltipGroupContext = createContext<TooltipGroupContextValue | null>(null);
-
-/** Returns whether the current subtree participates in a shared tooltip root. */
+/** Returns the shared tooltip group when the current subtree participates in one. */
 export function useTooltipGroup() {
-	const group = useContext(TooltipGroupContext);
+	const group = useContext(GroupContext);
 	return group?.handle ? group : null;
 }
 
-function Positioner({
-	ref,
-	className,
-	style,
-	xstyle,
-	sideOffset = 4,
-	arrowPadding = 8,
-	...props
-}: TooltipPositionerProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		popupPositionerStyles,
-		tooltipParts.positioner,
-		xstyle,
-	);
-
-	return (
-		<BaseTooltip.Positioner
-			ref={ref}
-			arrowPadding={arrowPadding}
-			sideOffset={sideOffset}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			disableAnchorTracking={true}
-			{...props}
-		/>
-	);
-}
-
 export function Popup({
-	ref,
 	arrowProps,
 	children,
-	className,
 	portalProps,
-	positionerProps,
-	style,
-	xstyle,
+	positionerProps: { arrowPadding = 8, sideOffset = 4, ...positioner } = {},
 	...props
 }: TooltipPopupProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		tooltipStyles.popup,
-		tooltipParts.popup,
-		xstyle,
-	);
-
 	return (
 		<BaseTooltip.Portal {...portalProps}>
-			<Positioner {...positionerProps}>
-				<BaseTooltip.Popup
-					{...props}
-					ref={ref}
-					className={attrJoin(sxClassName, className)}
-					style={mergeStyle(sxStyle, style)}
-				>
+			<BaseTooltip.Positioner
+				arrowPadding={arrowPadding}
+				sideOffset={sideOffset}
+				disableAnchorTracking
+				{...rootProps(positioner, popupPositionerStyles, parts.positioner)}
+			>
+				<BaseTooltip.Popup {...rootProps(props, tooltipStyles.popup, parts.popup)}>
 					{arrowProps ? <Arrow {...arrowProps} /> : null}
 					{children}
 				</BaseTooltip.Popup>
-			</Positioner>
+			</BaseTooltip.Positioner>
 		</BaseTooltip.Portal>
 	);
 }
 
-export function Viewport({ ref, className, style, xstyle, ...props }: TooltipViewportProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(popupViewportStyles, xstyle);
-
-	return (
-		<BaseTooltip.Viewport
-			ref={ref}
-			className={attrJoin(sxClassName, "xyz-popup-viewport", className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Viewport(props: TooltipViewportProps) {
+	return <BaseTooltip.Viewport {...viewportProps(props)} />;
 }
 
 export function Trigger({
-	ref,
 	closeDelay,
 	delay,
-	className,
-	style,
-	xstyle,
+	handle,
 	...props
-}: StyledProps<BaseTooltip.Trigger.Props>) {
-	const group = useContext(TooltipGroupContext);
-	const resolvedCloseDelay = closeDelay ?? group?.closeDelay ?? DEFAULT_CLOSE_DELAY;
-	const resolvedDelay = delay ?? group?.delay ?? DEFAULT_DELAY;
-	const { className: sxClassName, style: sxStyle } = stylex.props(xstyle);
-
+}: Styled<BaseTooltip.Trigger.Props>) {
+	const group = useContext(GroupContext);
 	return (
 		<BaseTooltip.Trigger
-			{...props}
-			ref={ref}
-			closeDelay={resolvedCloseDelay}
-			delay={resolvedDelay}
-			handle={props.handle ?? group?.handle}
-			className={attrJoin(sxClassName, className) || undefined}
-			style={mergeStyle(sxStyle, style)}
+			{...rootProps(props)}
+			closeDelay={closeDelay ?? group?.closeDelay ?? 400}
+			delay={delay ?? group?.delay ?? 250}
+			handle={handle ?? group?.handle}
 		/>
 	);
 }
 
 export const Provider = BaseTooltip.Provider;
 
+/** An independent root: keeps the group's timing but not its shared handle. */
 export function Root<Payload>(props: BaseTooltip.Root.Props<Payload>) {
-	const group = useContext(TooltipGroupContext);
-	const independentGroup = useMemo(() => (group ? { ...group, handle: undefined } : null), [group]);
-
+	const group = useContext(GroupContext);
 	return (
-		<TooltipGroupContext value={independentGroup}>
+		<GroupContext value={group && { delay: group.delay, closeDelay: group.closeDelay }}>
 			<BaseTooltip.Root {...props} />
-		</TooltipGroupContext>
+		</GroupContext>
 	);
 }
 
@@ -167,43 +101,26 @@ export function Group({
 	positionerProps,
 	providerProps,
 }: TooltipGroupProps) {
-	const handle = useMemo(() => BaseTooltip.createHandle<ReactNode>(), []);
-	const group = useMemo(
-		() => ({
-			closeDelay: providerProps?.closeDelay ?? DEFAULT_CLOSE_DELAY,
-			delay: providerProps?.delay ?? DEFAULT_DELAY,
-			handle,
-		}),
-		[handle, providerProps?.closeDelay, providerProps?.delay],
-	);
-
+	const [handle] = useState(BaseTooltip.createHandle<ReactNode>);
 	return (
 		<BaseTooltip.Provider {...providerProps}>
-			<TooltipGroupContext.Provider value={group}>
+			<GroupContext value={{ ...providerProps, handle }}>
 				{children}
-				<Tooltip.Root disabled={disabled} handle={handle}>
+				<Root disabled={disabled} handle={handle}>
 					{({ payload }) => (
-						<Tooltip.Popup arrowProps={arrowProps} positionerProps={positionerProps}>
-							<Tooltip.Viewport>{payload}</Tooltip.Viewport>
-						</Tooltip.Popup>
+						<Popup arrowProps={arrowProps} positionerProps={positionerProps}>
+							<Viewport>{payload}</Viewport>
+						</Popup>
 					)}
-				</Tooltip.Root>
-			</TooltipGroupContext.Provider>
+				</Root>
+			</GroupContext>
 		</BaseTooltip.Provider>
 	);
 }
 
-function Arrow({ ref, className, style, xstyle, ...props }: TooltipArrowProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(tooltipStyles.arrow, xstyle);
-
+function Arrow(props: TooltipArrowProps) {
 	return (
-		<BaseTooltip.Arrow
-			{...props}
-			ref={ref}
-			data-slot="arrow"
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-		>
+		<BaseTooltip.Arrow data-slot="arrow" {...rootProps(props, tooltipStyles.arrow)}>
 			<svg width="20" height="10" viewBox="0 0 20 10" fill="none">
 				<path
 					d="M9.66437 2.60207L4.80758 6.97318C4.07308 7.63423 3.11989 8 2.13172 8H0V10H20V8H18.5349C17.5468 8 16.5936 7.63423 15.8591 6.97318L11.0023 2.60207C10.622 2.2598 10.0447 2.25979 9.66437 2.60207Z"
@@ -222,10 +139,8 @@ function Arrow({ ref, className, style, xstyle, ...props }: TooltipArrowProps) {
 	);
 }
 
-const tooltipParts = stylex.create({
-	positioner: {
-		zIndex: zIndex.tooltip,
-	},
+const parts = stylex.create({
+	positioner: { zIndex: zIndex.tooltip },
 	popup: {
 		hyphens: "auto",
 		overflowWrap: "anywhere",
@@ -234,11 +149,4 @@ const tooltipParts = stylex.create({
 	},
 });
 
-export const Tooltip = {
-	Provider,
-	Root,
-	Group,
-	Trigger,
-	Popup,
-	Viewport,
-} as const;
+export const Tooltip = { Provider, Root, Group, Trigger, Popup, Viewport } as const;

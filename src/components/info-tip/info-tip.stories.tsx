@@ -1,36 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import x from "@stylexjs/atoms";
 import { Stack } from "@/components/layout/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Text } from "@/components/text/text";
-import { InfoTip, type InfoTipProps } from "./info-tip";
+import { InfoTip } from "./info-tip";
 
 const sizes = ["xs", "sm", "md", "lg"] as const;
 
 const meta = {
 	title: "Components/Info tip",
 	component: InfoTip,
-	args: {
-		content: "This setting applies to everyone in the workspace.",
-		help: false,
-		size: "sm",
-	} satisfies Partial<InfoTipProps>,
+	args: { content: "This setting applies to everyone in the workspace.", help: false, size: "sm" },
 	argTypes: {
 		content: { control: "text" },
-		help: { control: "boolean" },
 		size: { control: "inline-radio", options: sizes },
 	},
-	parameters: {
-		controls: {
-			include: ["content", "help", "size"],
-		},
-	},
-	decorators: [
-		(Story) => (
-			<Stack align="center" justify="center" p={8}>
-				<Story />
-			</Stack>
-		),
-	],
+	parameters: { controls: { include: ["content", "help", "size"] } },
 } satisfies Meta<typeof InfoTip>;
 
 export default meta;
@@ -41,31 +25,17 @@ export const Playground: Story = {};
 export const Examples: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={5}>
-			{[
-				{ help: false, label: "Information" },
-				{ help: true, label: "Help" },
-			].map((option) => (
-				<Stack key={option.label} align="center" gap={4} orientation="horizontal">
-					<Text color="muted" size="1" xstyle={x.minWidth("5rem")}>
-						{option.label}
-					</Text>
-					<Stack align="center" gap={3} wrap="wrap">
+		<Specimens>
+			{[false, true].map((help) => (
+				<Specimen key={String(help)} label={help ? "Help" : "Information"}>
+					<Stack orientation="horizontal" gap={3} wrap="wrap" align="center">
 						{sizes.map((size) => (
-							<InfoTip
-								key={size}
-								content={`${option.label} (${size})`}
-								help={option.help}
-								size={size}
-							/>
+							<InfoTip key={size} content={`Size ${size}`} help={help} size={size} />
 						))}
 					</Stack>
-				</Stack>
+				</Specimen>
 			))}
-			<Stack align="center" gap={4} orientation="horizontal">
-				<Text color="muted" size="1" xstyle={x.minWidth("5rem")}>
-					Rich content
-				</Text>
+			<Specimen label="Rich content">
 				<InfoTip
 					help
 					content={
@@ -75,7 +45,7 @@ export const Examples: Story = {
 						</Stack>
 					}
 				/>
-			</Stack>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };

@@ -3,124 +3,51 @@ import * as stylex from "@stylexjs/stylex";
 import { media } from "@/styles/constants.stylex";
 import { focusRing } from "@/styles/recipes/focus";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type BaseStyleProps, type RootStyleProps } from "@/styles/props/base";
 
 const HOVER_WHEN_INACTIVE =
 	':hover:not([aria-disabled="true"]):not([data-disabled]):not([aria-pressed="true"]):not([data-active]):not([data-panel-open]):not([data-popup-open]):not([data-pressed])';
 const TOGGLED_ON =
 	':is([aria-pressed="true"], [data-active], [data-pressed]):not([data-panel-open]):not([data-popup-open])';
 
-type StyledProps<T> = Omit<T, "className" | "style"> &
-	BaseStyleProps & {
-		className?: string;
-	};
+type Styled<T> = Omit<T, "className" | "style"> & BaseStyleProps & { className?: string };
 
 export type ToolbarVariant = "surface" | "elevated" | "unstyled";
+export type ToolbarRootProps = Omit<BaseToolbar.Root.Props, keyof RootStyleProps> &
+	RootStyleProps & { variant?: ToolbarVariant };
+export type ToolbarGroupProps = Styled<BaseToolbar.Group.Props>;
+export type ToolbarButtonProps = Styled<BaseToolbar.Button.Props>;
+export type ToolbarLinkProps = Styled<BaseToolbar.Link.Props>;
+export type ToolbarInputProps = Styled<BaseToolbar.Input.Props>;
+export type ToolbarSeparatorProps = Styled<BaseToolbar.Separator.Props>;
 
-export type ToolbarRootProps = Omit<StyledProps<BaseToolbar.Root.Props>, keyof MarginProps> &
-	MarginProps & {
-		variant?: ToolbarVariant;
-	};
-export type ToolbarGroupProps = StyledProps<BaseToolbar.Group.Props>;
-export type ToolbarButtonProps = StyledProps<BaseToolbar.Button.Props>;
-export type ToolbarLinkProps = StyledProps<BaseToolbar.Link.Props>;
-export type ToolbarInputProps = StyledProps<BaseToolbar.Input.Props>;
-export type ToolbarSeparatorProps = StyledProps<BaseToolbar.Separator.Props>;
-
-export function Root({
-	ref,
-	className,
-	style,
-	xstyle,
-	variant = "surface",
-	...props
-}: ToolbarRootProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(toolbarParts.root, toolbarVariants[variant], marginStyles, xstyle);
-
-	return (
-		<BaseToolbar.Root
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...rest}
-		/>
-	);
+export function Root({ variant = "surface", ...props }: ToolbarRootProps) {
+	return <BaseToolbar.Root {...rootProps(props, toolbarParts.root, toolbarVariants[variant])} />;
 }
 
-export function Group({ ref, className, style, xstyle, ...props }: ToolbarGroupProps) {
-	const sx = stylex.props(toolbarParts.group, xstyle);
-
-	return (
-		<BaseToolbar.Group
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+export function Group(props: ToolbarGroupProps) {
+	return <BaseToolbar.Group {...rootProps(props, toolbarParts.group)} />;
 }
 
-export function Button({
-	ref,
-	className,
-	style,
-	xstyle,
-	type = "button",
-	...props
-}: ToolbarButtonProps) {
-	const sx = stylex.props(toolbarParts.control, toolbarParts.button, focusRing.offset, xstyle);
-
+export function Button({ type = "button", ...props }: ToolbarButtonProps) {
 	return (
 		<BaseToolbar.Button
-			ref={ref}
 			type={type}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
+			{...rootProps(props, toolbarParts.control, toolbarParts.button, focusRing.offset)}
 		/>
 	);
 }
 
-export function Link({ ref, className, style, xstyle, ...props }: ToolbarLinkProps) {
-	const sx = stylex.props(toolbarParts.link, focusRing.offset, xstyle);
-
-	return (
-		<BaseToolbar.Link
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+export function Link(props: ToolbarLinkProps) {
+	return <BaseToolbar.Link {...rootProps(props, toolbarParts.link, focusRing.offset)} />;
 }
 
-export function Input({ ref, className, style, xstyle, ...props }: ToolbarInputProps) {
-	const sx = stylex.props(toolbarParts.input, focusRing.inset, xstyle);
-
-	return (
-		<BaseToolbar.Input
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+export function Input(props: ToolbarInputProps) {
+	return <BaseToolbar.Input {...rootProps(props, toolbarParts.input, focusRing.inset)} />;
 }
 
-export function Separator({ ref, className, style, xstyle, ...props }: ToolbarSeparatorProps) {
-	const sx = stylex.props(toolbarParts.separator, xstyle);
-
-	return (
-		<BaseToolbar.Separator
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+export function Separator(props: ToolbarSeparatorProps) {
+	return <BaseToolbar.Separator {...rootProps(props, toolbarParts.separator)} />;
 }
 
 const toolbarParts = stylex.create({
@@ -129,23 +56,14 @@ const toolbarParts = stylex.create({
 		alignItems: "center",
 		boxSizing: "border-box",
 		display: "inline-flex",
-		flexDirection: {
-			"[data-orientation=vertical]": "column",
-			default: "row",
-		},
-		width: {
-			"[data-orientation=vertical]": "fit-content",
-			default: "100%",
-		},
+		flexDirection: { "[data-orientation=vertical]": "column", default: "row" },
+		width: { "[data-orientation=vertical]": "fit-content", default: "100%" },
 	},
 	group: {
 		gap: "1px",
 		alignItems: "center",
 		display: "flex",
-		flexDirection: {
-			"[data-orientation=vertical]": "column",
-			default: "row",
-		},
+		flexDirection: { "[data-orientation=vertical]": "column", default: "row" },
 	},
 	control: {
 		borderRadius: tokens["--radius-sm"],
@@ -158,9 +76,7 @@ const toolbarParts = stylex.create({
 		alignItems: "center",
 		backgroundColor: {
 			// eslint-disable-next-line @stylexjs/valid-styles -- the compiler supports chained pseudo-class conditions; the lint rule is stricter than the compiler.
-			[HOVER_WHEN_INACTIVE]: {
-				[media.canHover]: tokens["--bg-highlight"],
-			},
+			[HOVER_WHEN_INACTIVE]: { [media.canHover]: tokens["--bg-highlight"] },
 			[TOGGLED_ON]: tokens["--surface-subtle-hover"],
 			"[data-disabled]": "transparent",
 			default: "transparent",
@@ -179,20 +95,14 @@ const toolbarParts = stylex.create({
 		justifyContent: "center",
 		letterSpacing: tokens["--letter-spacing-2"],
 		lineHeight: tokens["--line-height-2"],
-		opacity: {
-			"[data-disabled]": 0.48,
-			default: 1,
-		},
+		opacity: { "[data-disabled]": 0.48, default: 1 },
 		touchAction: "manipulation",
 		userSelect: "none",
 		whiteSpace: "nowrap",
 		height: tokens["--size-control-md"],
 		minWidth: tokens["--size-control-md"],
 	},
-	button: {
-		appearance: "none",
-		flexShrink: 0,
-	},
+	button: { appearance: "none", flexShrink: 0 },
 	link: {
 		borderRadius: tokens["--radius-xs"],
 		gap: tokens["--space-1"],
@@ -203,9 +113,7 @@ const toolbarParts = stylex.create({
 		color: {
 			"[data-disabled]": tokens["--fg-subtle"],
 			default: tokens["--fg"],
-			":hover": {
-				[media.canHover]: tokens["--fg-accent"],
-			},
+			":hover": { [media.canHover]: tokens["--fg-accent"] },
 		},
 		display: "inline-flex",
 		fontSize: tokens["--font-size-2"],
@@ -215,9 +123,7 @@ const toolbarParts = stylex.create({
 		textDecorationColor: "color-mix(in oklab, currentColor 50%, transparent)",
 		textDecorationStyle: {
 			default: "dotted",
-			":hover": {
-				[media.canHover]: "solid",
-			},
+			":hover": { [media.canHover]: "solid" },
 		},
 		textDecorationThickness: 1,
 		textOverflow: "ellipsis",
@@ -228,41 +134,24 @@ const toolbarParts = stylex.create({
 	},
 	input: {
 		borderRadius: tokens["--radius-sm"],
-		backgroundColor: {
-			default: tokens["--surface-subtle"],
-			":focus-visible": tokens["--canvas"],
-		},
+		backgroundColor: { default: tokens["--surface-subtle"], ":focus-visible": tokens["--canvas"] },
 		boxSizing: "border-box",
-		color: {
-			"[data-disabled]": tokens["--fg-subtle"],
-			default: tokens["--fg"],
-		},
+		color: { "[data-disabled]": tokens["--fg-subtle"], default: tokens["--fg"] },
 		fontFamily: "inherit",
 		fontSize: tokens["--font-size-2"],
 		letterSpacing: tokens["--letter-spacing-2"],
 		lineHeight: tokens["--line-height-2"],
-		opacity: {
-			"[data-disabled]": 0.48,
-			default: 1,
-		},
+		opacity: { "[data-disabled]": 0.48, default: 1 },
 		paddingInlineStart: tokens["--space-3"],
 		height: tokens["--size-control-md"],
-		"::placeholder": {
-			color: tokens["--fg-subtle"],
-		},
+		"::placeholder": { color: tokens["--fg-subtle"] },
 	},
 	separator: {
 		margin: tokens["--space-1"],
 		backgroundColor: tokens["--border"],
 		flexShrink: 0,
-		height: {
-			"[data-orientation=horizontal]": "1px",
-			default: tokens["--space-4"],
-		},
-		width: {
-			"[data-orientation=horizontal]": tokens["--space-4"],
-			default: "1px",
-		},
+		height: { "[data-orientation=horizontal]": "1px", default: tokens["--space-4"] },
+		width: { "[data-orientation=horizontal]": tokens["--space-4"], default: "1px" },
 	},
 });
 
@@ -280,24 +169,9 @@ const toolbarVariants = stylex.create({
 	},
 	elevated: {
 		backgroundColor: tokens["--panel"],
-		boxShadow: {
-			"[data-disabled]": tokens["--shadow-ring"],
-			default: tokens["--shadow-sm"],
-		},
+		boxShadow: { "[data-disabled]": tokens["--shadow-ring"], default: tokens["--shadow-sm"] },
 	},
-	unstyled: {
-		padding: 0,
-		borderRadius: 0,
-		backgroundColor: "transparent",
-		boxShadow: "none",
-	},
+	unstyled: { padding: 0, borderRadius: 0, backgroundColor: "transparent", boxShadow: "none" },
 });
 
-export const Toolbar = {
-	Root,
-	Group,
-	Button,
-	Link,
-	Input,
-	Separator,
-} as const;
+export const Toolbar = { Root, Group, Button, Link, Input, Separator } as const;
