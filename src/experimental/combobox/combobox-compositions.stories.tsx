@@ -3,13 +3,14 @@ import { IconCheck, IconChevronsUpDown, IconCirclePlus, IconSearch, IconX } from
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import x from "@stylexjs/atoms";
 import * as stylex from "@stylexjs/stylex";
+import type { ReactNode } from "react";
 import { media } from "@/styles/constants.stylex";
 import { Button } from "@/components/button/button";
 import { fieldStyles, fieldTextStyles } from "@/components/field/field.stylex";
-import { Box } from "@/components/layout/layout";
 import { menuItemStyles, menuItemVariantStyles } from "@/components/menu/menu-item.stylex";
 import { popupMotionStyles, popupPositionerStyles } from "@/components/popover/popover.stylex";
 import { popupVars } from "@/components/popover/popover-vars.stylex";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Text } from "@/components/text/text";
 import { focusRing } from "@/styles/recipes/focus";
 import { pressable } from "@/styles/recipes/transitions";
@@ -20,135 +21,129 @@ const summaryOptions = ["Option X", "Option Y", "Option Z", "Option W", "Option 
 
 const meta = {
 	title: "Experimental/Combobox",
-	parameters: {
-		controls: { disable: true },
-	},
-	decorators: [
-		(Story) => (
-			<Box maxWidth="420px">
-				<Story />
-			</Box>
-		),
-	],
+	parameters: { controls: { disable: true } },
 } satisfies Meta;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const PopupInput: Story = {
-	render: () => <SingleSelectPopupExample />,
-};
-
-export const PopupInputMultiple: Story = {
-	render: () => <MultipleSummaryPopupExample />,
-};
-
-export const InlineFilterChips: Story = {
-	render: () => <FilterChipsPopupExample />,
-};
-
-function SingleSelectPopupExample() {
-	return (
-		<BaseCombobox.Root items={[...frameworks]}>
-			<div {...stylex.props(fieldStyles.root, styles.fieldLayout)}>
-				<BaseCombobox.Label {...stylex.props(fieldStyles.label)}>Framework</BaseCombobox.Label>
-				<BaseCombobox.Trigger
-					render={
-						<Button
-							variant="secondary"
-							xstyle={[styles.trigger, x.width["fit-content"]]}
-							endSlot={<IconChevronsUpDown size="1em" aria-hidden />}
-						/>
-					}
+/** Combobox compositions whose filter input lives inside the popup. */
+export const Examples: Story = {
+	render: () => (
+		<Specimens>
+			<Specimen label="Single select">
+				<BaseCombobox.Root items={frameworks}>
+					<ComboboxField label="Framework" popupLabel="frameworks">
+						<Trigger xstyle={[styles.trigger, x.width["fit-content"]]}>
+							<BaseCombobox.Value>
+								{(selected: string | null) =>
+									selected ?? <Placeholder>Select framework</Placeholder>
+								}
+							</BaseCombobox.Value>
+						</Trigger>
+					</ComboboxField>
+				</BaseCombobox.Root>
+			</Specimen>
+			<Specimen label="Multiple with a summary">
+				<BaseCombobox.Root
+					items={summaryOptions}
+					multiple
+					defaultValue={["Option X", "Option Y", "Option Z", "Option W"]}
 				>
-					<BaseCombobox.Value>
-						{(selectedValue: string | null) =>
-							selectedValue ?? (
-								<span {...stylex.props(styles.triggerPlaceholder)}>Select framework</span>
-							)
-						}
-					</BaseCombobox.Value>
-				</BaseCombobox.Trigger>
-			</div>
-			<PopupContent label="frameworks" />
-		</BaseCombobox.Root>
-	);
-}
-
-function MultipleSummaryPopupExample() {
-	return (
-		<BaseCombobox.Root
-			items={[...summaryOptions]}
-			multiple
-			defaultValue={["Option X", "Option Y", "Option Z", "Option W"]}
-		>
-			<div {...stylex.props(fieldStyles.root, styles.fieldLayout)}>
-				<BaseCombobox.Label {...stylex.props(fieldStyles.label)}>Options</BaseCombobox.Label>
-				<BaseCombobox.Trigger
-					render={
-						<Button
-							variant="secondary"
-							xstyle={styles.trigger}
-							endSlot={<IconChevronsUpDown size="1em" aria-hidden />}
-						/>
-					}
-				>
-					<BaseCombobox.Value placeholder="Select">
-						{(selectedValue: string[]) => {
-							return selectedValue.length > 0 ? (
-								`${selectedValue[0]}${selectedValue.length > 1 ? `, +${selectedValue.length - 1} more` : ""}`
-							) : (
-								<span {...stylex.props(styles.triggerPlaceholder)}>Select options</span>
-							);
-						}}
-					</BaseCombobox.Value>
-				</BaseCombobox.Trigger>
-			</div>
-			<PopupContent label="options" />
-		</BaseCombobox.Root>
-	);
-}
-
-function FilterChipsPopupExample() {
-	return (
-		<BaseCombobox.Root items={[...frameworks]} multiple defaultValue={["React", "Vue"]}>
-			<div {...stylex.props(fieldStyles.root, styles.fieldLayout)}>
-				<BaseCombobox.Label {...stylex.props(fieldStyles.label)}>Frameworks</BaseCombobox.Label>
-				<BaseCombobox.Chips {...stylex.props(styles.filterChips)}>
-					<BaseCombobox.Value>
-						{(selectedValue: string[]) =>
-							selectedValue.map((item) => (
-								<BaseCombobox.Chip key={item} aria-label={item} {...stylex.props(styles.chip)}>
-									<span {...stylex.props(styles.chipLabel)}>{item}</span>
-									<BaseCombobox.ChipRemove
-										aria-label={`Remove ${item}`}
-										{...stylex.props(styles.chipRemove, focusRing.offset, pressable.transition)}
+					<ComboboxField label="Options" popupLabel="options">
+						<Trigger xstyle={styles.trigger}>
+							<BaseCombobox.Value placeholder="Select">
+								{([first, ...rest]: string[]) =>
+									first === undefined ? (
+										<Placeholder>Select options</Placeholder>
+									) : (
+										`${first}${rest.length > 0 ? `, +${rest.length} more` : ""}`
+									)
+								}
+							</BaseCombobox.Value>
+						</Trigger>
+					</ComboboxField>
+				</BaseCombobox.Root>
+			</Specimen>
+			<Specimen label="Inline filter chips">
+				<BaseCombobox.Root items={frameworks} multiple defaultValue={["React", "Vue"]}>
+					<ComboboxField label="Frameworks" popupLabel="frameworks">
+						<BaseCombobox.Chips {...stylex.props(styles.filterChips)}>
+							<BaseCombobox.Value>
+								{(selected: string[]) =>
+									selected.map((item) => (
+										<BaseCombobox.Chip key={item} aria-label={item} {...stylex.props(styles.chip)}>
+											<span {...stylex.props(styles.chipLabel)}>{item}</span>
+											<BaseCombobox.ChipRemove
+												aria-label={`Remove ${item}`}
+												{...stylex.props(styles.chipRemove, focusRing.offset, pressable.transition)}
+											>
+												<IconX aria-hidden size={12} />
+											</BaseCombobox.ChipRemove>
+										</BaseCombobox.Chip>
+									))
+								}
+							</BaseCombobox.Value>
+							<BaseCombobox.Trigger
+								nativeButton
+								render={
+									<Button
+										size="sm"
+										shape="pill"
+										variant="plain"
+										xstyle={x.flexShrink._0}
+										startSlot={<IconCirclePlus size="1em" aria-hidden />}
 									>
-										<IconX aria-hidden size={12} />
-									</BaseCombobox.ChipRemove>
-								</BaseCombobox.Chip>
-							))
-						}
-					</BaseCombobox.Value>
-					<BaseCombobox.Trigger
-						nativeButton
-						render={
-							<Button
-								size="sm"
-								shape="pill"
-								variant="plain"
-								xstyle={x.flexShrink._0}
-								startSlot={<IconCirclePlus size="1em" aria-hidden />}
-							>
-								Add
-							</Button>
-						}
-					/>
-				</BaseCombobox.Chips>
+										Add
+									</Button>
+								}
+							/>
+						</BaseCombobox.Chips>
+					</ComboboxField>
+				</BaseCombobox.Root>
+			</Specimen>
+		</Specimens>
+	),
+};
+
+function ComboboxField({
+	children,
+	label,
+	popupLabel,
+}: {
+	children: ReactNode;
+	label: string;
+	popupLabel: string;
+}) {
+	return (
+		<>
+			<div {...stylex.props(fieldStyles.root, styles.fieldLayout)}>
+				<BaseCombobox.Label {...stylex.props(fieldStyles.label)}>{label}</BaseCombobox.Label>
+				{children}
 			</div>
-			<PopupContent label="frameworks" />
-		</BaseCombobox.Root>
+			<PopupContent label={popupLabel} />
+		</>
 	);
+}
+
+function Trigger({ children, xstyle }: { children: ReactNode; xstyle: stylex.StyleXStyles }) {
+	return (
+		<BaseCombobox.Trigger
+			render={
+				<Button
+					variant="secondary"
+					xstyle={xstyle}
+					endSlot={<IconChevronsUpDown size="1em" aria-hidden />}
+				/>
+			}
+		>
+			{children}
+		</BaseCombobox.Trigger>
+	);
+}
+
+function Placeholder({ children }: { children: string }) {
+	return <span {...stylex.props(styles.triggerPlaceholder)}>{children}</span>;
 }
 
 function PopupContent({ label }: { label: string }) {

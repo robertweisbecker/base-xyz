@@ -1,21 +1,5 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
-import {
-	IconArchive,
-	IconBookmark,
-	IconBroadcastLive,
-	IconChatRound,
-	IconCheck,
-	IconChevronRight,
-	IconCopy,
-	IconDownload,
-	IconEllipsis,
-	IconEnvelopeSimple,
-	IconFolder,
-	IconLink,
-	IconPencil,
-	IconPrinter,
-	IconShareAndroid,
-} from "fyicons";
+import { IconCheck } from "fyicons";
 import * as stylex from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
 import {
@@ -23,7 +7,6 @@ import {
 	useContext,
 	useId,
 	useLayoutEffect,
-	useMemo,
 	useRef,
 	useState,
 	type Dispatch,
@@ -33,129 +16,29 @@ import {
 import { menuItemStyles, menuItemVariantStyles } from "@/components/menu/menu-item.stylex";
 import {
 	morphingChildPopupMarker,
-	morphingMenuStyles,
+	morphingMenuStyles as styles,
 	morphingRootPopupMarker,
 	morphingSubmenuTriggerMarker,
 } from "./morphing-menu.stylex";
 
-export type MorphingMenuProps = {
-	/** Accessible name for the menu trigger. */
-	label?: string;
-	/** Opens the root menu on first render. Useful while inspecting the experiment. */
-	defaultOpen?: boolean;
-};
-
-type MorphingMenuRootProps = {
-	children: ReactNode;
-	defaultOpen?: boolean;
-	menuWidth?: string;
-	rootRowCount?: number;
-	trigger: ReactNode;
-	triggerLabel: string;
-	triggerXstyle?: StyleXStyles;
-};
-
-type MorphingMenuSubmenuProps = {
-	children: ReactNode;
-	label: string;
-	renderRow: (back: boolean) => ReactNode;
-	rowXstyle?: StyleXStyles;
-};
-
-type MorphingMenuItemProps = Omit<BaseMenu.Item.Props, "className" | "style"> & {
-	xstyle?: StyleXStyles;
-};
-
-type MorphingMenuRadioItemProps = Omit<BaseMenu.RadioItem.Props, "className" | "style"> & {
-	xstyle?: StyleXStyles;
-};
-
-type MenuRowProps = {
-	back?: boolean;
-	icon: ReactNode;
-	label: string;
-	submenu?: boolean;
-};
-
-type MorphingMenuContextValue = {
-	menuWidth: string;
-	openSubmenuId: string | null;
-	setOpenSubmenuId: Dispatch<SetStateAction<string | null>>;
-};
-
-const MorphingMenuContext = createContext<MorphingMenuContextValue | null>(null);
-
 /**
- * Experimental iOS-style menu ported from a Base UI popup demo.
- *
- * The private compound owns the morphing state machine and geometry. Examples
- * provide their trigger and row content without duplicating focus or dismissal.
+ * Experimental iOS-style menu ported from a Base UI popup demo. The compound owns
+ * the morphing state and geometry; examples provide trigger and row content.
  */
-export function MorphingMenuExample({
-	label = "Document actions",
-	defaultOpen,
-}: MorphingMenuProps) {
-	return (
-		<Root
-			defaultOpen={defaultOpen}
-			rootRowCount={6}
-			trigger={
-				<IconEllipsis aria-hidden size={20} {...stylex.props(morphingMenuStyles.triggerIcon)} />
-			}
-			triggerLabel={label}
-		>
-			<Item>
-				<MenuRow icon={<IconPencil size="1em" />} label="Edit" />
-			</Item>
-			<Item>
-				<MenuRow icon={<IconCopy size="1em" />} label="Copy" />
-			</Item>
 
-			<Submenu
-				label="Share"
-				renderRow={(back) => (
-					<MenuRow back={back} icon={<IconShareAndroid size="1em" />} label="Share" submenu />
-				)}
-			>
-				<Item>
-					<MenuRow icon={<IconChatRound size="1em" />} label="Messages" />
-				</Item>
-				<Item>
-					<MenuRow icon={<IconEnvelopeSimple size="1em" />} label="Email" />
-				</Item>
-				<Item>
-					<MenuRow icon={<IconLink size="1em" />} label="Copy link" />
-				</Item>
-				<Submenu
-					label="More"
-					renderRow={(back) => (
-						<MenuRow back={back} icon={<IconEllipsis size="1em" />} label="More" submenu />
-					)}
-				>
-					<Item>
-						<MenuRow icon={<IconBroadcastLive size="1em" />} label="AirDrop" />
-					</Item>
-					<Item>
-						<MenuRow icon={<IconFolder size="1em" />} label="Save to files" />
-					</Item>
-					<Item>
-						<MenuRow icon={<IconBookmark size="1em" />} label="Add bookmark" />
-					</Item>
-				</Submenu>
-			</Submenu>
+type Level = { menuWidth: string; setOpenSubmenuId: Dispatch<SetStateAction<string | null>> };
 
-			<Item>
-				<MenuRow icon={<IconDownload size="1em" />} label="Download" />
-			</Item>
-			<Item>
-				<MenuRow icon={<IconPrinter size="1em" />} label="Print" />
-			</Item>
-			<Item>
-				<MenuRow icon={<IconArchive size="1em" />} label="Archive" />
-			</Item>
-		</Root>
-	);
-}
+/** Submenu popups are portaled, so each level passes its width and open-child setter down. */
+const LevelContext = createContext<Level>({ menuWidth: "10rem", setOpenSubmenuId: () => null });
+
+const rowStyles = [
+	menuItemStyles.item,
+	menuItemVariantStyles.default,
+	styles.row,
+	styles.interactiveRow,
+];
+
+type ItemProps<P> = Omit<P, "className" | "style"> & { xstyle?: StyleXStyles };
 
 export function Root({
 	children,
@@ -165,117 +48,111 @@ export function Root({
 	trigger,
 	triggerLabel,
 	triggerXstyle,
-}: MorphingMenuRootProps) {
+}: {
+	children: ReactNode;
+	defaultOpen?: boolean;
+	menuWidth?: string;
+	rootRowCount?: number;
+	trigger: ReactNode;
+	triggerLabel: string;
+	triggerXstyle?: StyleXStyles;
+}) {
 	const [closing, setClosing] = useState(false);
 	const [openSubmenuId, setOpenSubmenuId] = useState<string | null>(null);
-	const contextValue = useMemo(
-		() => ({ menuWidth, openSubmenuId, setOpenSubmenuId }),
-		[menuWidth, openSubmenuId],
-	);
+	const scope = [styles.scope, styles.menuWidth(menuWidth), styles.rootRows(rootRowCount)];
 
 	return (
-		<MorphingMenuContext value={contextValue}>
+		<LevelContext value={{ menuWidth, setOpenSubmenuId }}>
 			<BaseMenu.Root
 				defaultOpen={defaultOpen}
 				onOpenChange={(open) => {
-					if (!open) {
-						setClosing(true);
-						setOpenSubmenuId(null);
-					}
+					if (open) return;
+					setClosing(true);
+					setOpenSubmenuId(null);
 				}}
 				onOpenChangeComplete={() => setClosing(false)}
 			>
-				<span
-					{...stylex.props(
-						morphingMenuStyles.scope,
-						morphingMenuStyles.menuWidth(menuWidth),
-						morphingMenuStyles.rootRows(rootRowCount),
-						morphingMenuStyles.root,
-					)}
-				>
+				<span {...stylex.props(scope, styles.root)}>
 					<BaseMenu.Trigger
 						aria-label={triggerLabel}
 						data-morphing={closing ? "" : undefined}
-						{...stylex.props(morphingMenuStyles.trigger, triggerXstyle)}
+						{...stylex.props(styles.trigger, triggerXstyle)}
 					>
 						{trigger}
 					</BaseMenu.Trigger>
 				</span>
-
 				<BaseMenu.Portal>
 					<BaseMenu.Positioner
 						side="top"
 						align="start"
 						sideOffset={-10}
-						{...stylex.props(
-							morphingMenuStyles.scope,
-							morphingMenuStyles.menuWidth(menuWidth),
-							morphingMenuStyles.rootRows(rootRowCount),
-							morphingMenuStyles.positioner,
-						)}
+						{...stylex.props(scope, styles.positioner)}
 					>
 						<BaseMenu.Popup
 							data-has-open-submenu={openSubmenuId ? "" : undefined}
 							{...stylex.props(
 								morphingRootPopupMarker,
-								morphingMenuStyles.popup,
-								morphingMenuStyles.popupWidth,
-								morphingMenuStyles.rootPopup,
+								styles.popup,
+								styles.popupWidth,
+								styles.rootPopup,
 							)}
 						>
-							<div {...stylex.props(morphingMenuStyles.rootSurface)}>
-								<div {...stylex.props(morphingMenuStyles.popupContent)}>{children}</div>
+							<div {...stylex.props(styles.rootSurface)}>
+								<div {...stylex.props(styles.popupContent)}>{children}</div>
 							</div>
 						</BaseMenu.Popup>
 					</BaseMenu.Positioner>
 				</BaseMenu.Portal>
 			</BaseMenu.Root>
-		</MorphingMenuContext>
+		</LevelContext>
 	);
 }
 
-export function Submenu({ children, label, renderRow, rowXstyle }: MorphingMenuSubmenuProps) {
-	const { menuWidth, setOpenSubmenuId: setParentOpenSubmenuId } = useMorphingMenuContext();
+export function Submenu({
+	children,
+	label,
+	renderRow,
+	rowXstyle,
+}: {
+	children: ReactNode;
+	label: string;
+	renderRow: (back: boolean) => ReactNode;
+	rowXstyle?: StyleXStyles;
+}) {
+	const parent = useContext(LevelContext);
 	const submenuId = useId();
-	const actionsRef = useRef<BaseMenu.Root.Actions | null>(null);
-	const popupRef = useRef<HTMLDivElement | null>(null);
+	const actionsRef = useRef<BaseMenu.Root.Actions>(null);
+	const popupRef = useRef<HTMLDivElement>(null);
 	const focusPopupOnOpenRef = useRef(false);
 	const [open, setOpen] = useState(false);
 	const [closing, setClosing] = useState(false);
 	const [openSubmenuId, setOpenSubmenuId] = useState<string | null>(null);
-	const contextValue = useMemo(
-		() => ({ menuWidth, openSubmenuId, setOpenSubmenuId }),
-		[menuWidth, openSubmenuId],
-	);
 
+	// Pointer presses focus the popup itself so the first row is not highlighted.
 	useLayoutEffect(() => {
-		if (open && focusPopupOnOpenRef.current) {
-			const frame = requestAnimationFrame(() => {
-				popupRef.current?.focus({ preventScroll: true });
-				focusPopupOnOpenRef.current = false;
-			});
-
-			return () => cancelAnimationFrame(frame);
-		}
+		if (!open || !focusPopupOnOpenRef.current) return;
+		const frame = requestAnimationFrame(() => {
+			popupRef.current?.focus({ preventScroll: true });
+			focusPopupOnOpenRef.current = false;
+		});
+		return () => cancelAnimationFrame(frame);
 	}, [open]);
 
 	return (
-		<MorphingMenuContext value={contextValue}>
+		<LevelContext value={{ menuWidth: parent.menuWidth, setOpenSubmenuId }}>
 			<BaseMenu.SubmenuRoot
 				actionsRef={actionsRef}
-				onOpenChange={(nextOpen, eventDetails) => {
+				onOpenChange={(nextOpen, { event, reason }) => {
 					setOpen(nextOpen);
-					setParentOpenSubmenuId((currentId) =>
-						nextOpen ? submenuId : currentId === submenuId ? null : currentId,
-					);
 					focusPopupOnOpenRef.current =
-						nextOpen &&
-						eventDetails.reason === "trigger-press" &&
-						isPhysicalPointerPress(eventDetails.event);
-					if (!nextOpen) {
-						setClosing(true);
-						setOpenSubmenuId(null);
+						nextOpen && reason === "trigger-press" && isPhysicalPointerPress(event);
+					if (nextOpen) {
+						parent.setOpenSubmenuId(submenuId);
+						return;
 					}
+					parent.setOpenSubmenuId((current) => (current === submenuId ? null : current));
+					setClosing(true);
+					setOpenSubmenuId(null);
 				}}
 				onOpenChangeComplete={() => setClosing(false)}
 			>
@@ -285,17 +162,13 @@ export function Submenu({ children, label, renderRow, rowXstyle }: MorphingMenuS
 					openOnHover={false}
 					{...stylex.props(
 						morphingSubmenuTriggerMarker,
-						menuItemStyles.item,
-						menuItemVariantStyles.default,
-						morphingMenuStyles.row,
-						morphingMenuStyles.interactiveRow,
-						morphingMenuStyles.submenuTrigger,
+						rowStyles,
+						styles.submenuTrigger,
 						rowXstyle,
 					)}
 				>
 					{renderRow(false)}
 				</BaseMenu.SubmenuTrigger>
-
 				<BaseMenu.Portal>
 					<BaseMenu.Positioner
 						side="bottom"
@@ -305,10 +178,10 @@ export function Submenu({ children, label, renderRow, rowXstyle }: MorphingMenuS
 						}
 						collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "none" }}
 						{...stylex.props(
-							morphingMenuStyles.scope,
-							morphingMenuStyles.menuWidth(menuWidth),
-							morphingMenuStyles.positioner,
-							morphingMenuStyles.childPositioner,
+							styles.scope,
+							styles.menuWidth(parent.menuWidth),
+							styles.positioner,
+							styles.childPositioner,
 						)}
 					>
 						<BaseMenu.Popup
@@ -316,69 +189,42 @@ export function Submenu({ children, label, renderRow, rowXstyle }: MorphingMenuS
 							data-has-open-submenu={openSubmenuId ? "" : undefined}
 							{...stylex.props(
 								morphingChildPopupMarker,
-								morphingMenuStyles.popup,
-								morphingMenuStyles.popupWidth,
-								morphingMenuStyles.childPopup,
+								styles.popup,
+								styles.popupWidth,
+								styles.childPopup,
 							)}
 						>
-							<div aria-hidden {...stylex.props(morphingMenuStyles.childSurface)} />
+							<div aria-hidden {...stylex.props(styles.childSurface)} />
 							<BaseMenu.Item
 								aria-label={`Back from ${label}`}
 								closeOnClick={false}
 								onClick={() => actionsRef.current?.close()}
-								{...stylex.props(
-									menuItemStyles.item,
-									menuItemVariantStyles.default,
-									morphingMenuStyles.row,
-									morphingMenuStyles.interactiveRow,
-									morphingMenuStyles.submenuHeader,
-									rowXstyle,
-								)}
+								{...stylex.props(rowStyles, styles.submenuHeader, rowXstyle)}
 							>
 								{renderRow(true)}
 							</BaseMenu.Item>
-							<div aria-hidden {...stylex.props(morphingMenuStyles.submenuHeaderSpacer)} />
-							<div aria-hidden {...stylex.props(morphingMenuStyles.submenuSeparator)} />
-							<div {...stylex.props(morphingMenuStyles.childItems)}>{children}</div>
+							<div aria-hidden {...stylex.props(styles.submenuHeaderSpacer)} />
+							<div aria-hidden {...stylex.props(styles.submenuSeparator)} />
+							<div {...stylex.props(styles.childItems)}>{children}</div>
 						</BaseMenu.Popup>
 					</BaseMenu.Positioner>
 				</BaseMenu.Portal>
 			</BaseMenu.SubmenuRoot>
-		</MorphingMenuContext>
+		</LevelContext>
 	);
 }
 
-export function Item({ xstyle, ...props }: MorphingMenuItemProps) {
-	return (
-		<BaseMenu.Item
-			{...stylex.props(
-				menuItemStyles.item,
-				menuItemVariantStyles.default,
-				morphingMenuStyles.row,
-				morphingMenuStyles.interactiveRow,
-				xstyle,
-			)}
-			{...props}
-		/>
-	);
+export function Item({ xstyle, ...props }: ItemProps<BaseMenu.Item.Props>) {
+	return <BaseMenu.Item {...stylex.props(rowStyles, xstyle)} {...props} />;
 }
 
-export function RadioItem({ children, xstyle, ...props }: MorphingMenuRadioItemProps) {
+export function RadioItem({ children, xstyle, ...props }: ItemProps<BaseMenu.RadioItem.Props>) {
 	return (
-		<BaseMenu.RadioItem
-			{...stylex.props(
-				menuItemStyles.item,
-				menuItemVariantStyles.default,
-				morphingMenuStyles.row,
-				morphingMenuStyles.interactiveRow,
-				xstyle,
-			)}
-			{...props}
-		>
+		<BaseMenu.RadioItem {...stylex.props(rowStyles, xstyle)} {...props}>
 			{children}
 			<BaseMenu.RadioItemIndicator
 				keepMounted
-				{...stylex.props(menuItemStyles.indicator, morphingMenuStyles.radioIndicator)}
+				{...stylex.props(menuItemStyles.indicator, styles.radioIndicator)}
 			>
 				<IconCheck aria-hidden height="1em" width="1em" />
 			</BaseMenu.RadioItemIndicator>
@@ -386,41 +232,11 @@ export function RadioItem({ children, xstyle, ...props }: MorphingMenuRadioItemP
 	);
 }
 
-export function RadioGroup(props: BaseMenu.RadioGroup.Props) {
-	return <BaseMenu.RadioGroup {...props} />;
-}
-
-function useMorphingMenuContext() {
-	const context = useContext(MorphingMenuContext);
-	if (!context) throw new Error("MorphingMenu parts must be rendered inside MorphingMenu.Root.");
-	return context;
-}
+export const RadioGroup = BaseMenu.RadioGroup;
 
 function isPhysicalPointerPress(event: Event) {
 	if ("pointerType" in event && typeof event.pointerType === "string") {
 		return event.pointerType.length > 0;
 	}
-
-	if ("touches" in event) return true;
-	return event instanceof MouseEvent && event.detail > 0;
-}
-
-function MenuRow({ back, icon, label, submenu }: MenuRowProps) {
-	return (
-		<>
-			<span {...stylex.props(morphingMenuStyles.itemLabel)}>
-				<span aria-hidden {...stylex.props(morphingMenuStyles.itemIcon)}>
-					{icon}
-				</span>
-				{label}
-			</span>
-			{submenu ? (
-				<IconChevronRight
-					aria-hidden
-					size={16}
-					{...stylex.props(morphingMenuStyles.chevron, back && morphingMenuStyles.chevronBack)}
-				/>
-			) : null}
-		</>
-	);
+	return "touches" in event || (event instanceof MouseEvent && event.detail > 0);
 }

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Stack, Text } from "@/components";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { EmojiPicker } from "./emoji-picker";
 import "../ui-sdk/agent";
 
@@ -9,15 +9,11 @@ const meta = {
 	parameters: { controls: { disable: true } },
 	decorators: [
 		(Story) => (
-			<Stack gap="2" align="start">
-				<Text size="1" color="muted">
-					Choose an emoji
-				</Text>
-				<Story />
-				<Text size="1" color="muted">
-					↓ to browse · Enter to select · Esc to search
-				</Text>
-			</Stack>
+			<Specimens>
+				<Specimen label="↓ to browse · Enter to select · Esc to search">
+					<Story />
+				</Specimen>
+			</Specimens>
 		),
 	],
 } satisfies Meta<typeof EmojiPicker>;
