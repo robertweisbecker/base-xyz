@@ -51,11 +51,14 @@ export function AppShell() {
 	const theme = search.theme ?? currentPreferences.theme;
 
 	useEffect(() => {
-		setStoredThemeMode(mode);
-		setStoredThemeBrand(theme);
+		localStorage.setItem(themeModeStorageKey, mode);
+		localStorage.setItem(themeBrandStorageKey, theme);
 	}, [mode, theme]);
 
-	function updateThemeSearch(nextPreference: { mode?: ThemeMode; theme?: ThemeName }) {
+	function updatePreference(nextPreference: { mode?: ThemeMode; theme?: ThemeName }) {
+		setPreferences((current) => ({ ...current, ...nextPreference }));
+		if (nextPreference.mode) localStorage.setItem(themeModeStorageKey, nextPreference.mode);
+		if (nextPreference.theme) localStorage.setItem(themeBrandStorageKey, nextPreference.theme);
 		void navigate({
 			replace: true,
 			resetScroll: false,
@@ -73,33 +76,19 @@ export function AppShell() {
 		});
 	}
 
-	const handleModeChange = (nextMode: ThemeMode) => {
-		setPreferences((current) => ({ ...current, mode: nextMode }));
-		setStoredThemeMode(nextMode);
-		updateThemeSearch({ mode: nextMode });
-	};
-
-	const handleThemeChange = (nextTheme: ThemeName) => {
-		setPreferences((current) => ({ ...current, theme: nextTheme }));
-		setStoredThemeBrand(nextTheme);
-		updateThemeSearch({ theme: nextTheme });
-	};
-
 	return (
 		<ThemeProvider mode={mode} theme={theme} render={<div id="top" />} style={styles.app}>
-			<AppHeader onModeChange={handleModeChange} onThemeChange={handleThemeChange} theme={theme} />
+			<AppHeader onChange={updatePreference} theme={theme} />
 			<Outlet />
 		</ThemeProvider>
 	);
 }
 
 function AppHeader({
-	onModeChange,
-	onThemeChange,
+	onChange,
 	theme,
 }: {
-	onModeChange: (mode: ThemeMode) => void;
-	onThemeChange: (theme: ThemeName) => void;
+	onChange: (preference: { mode?: ThemeMode; theme?: ThemeName }) => void;
 	theme: ThemeName;
 }) {
 	const { resolvedMode } = useTheme();
@@ -127,21 +116,22 @@ function AppHeader({
 						data-testid="app-navigation"
 						{...stylex.props(styles.navigation)}
 					>
-						<RouterLink
-							to="/"
-							activeOptions={{ exact: true }}
-							search={true}
-							{...stylex.props(textStyles.supporting, styles.headerNavLink, focusRing.offset)}
-						>
-							Gallery
-						</RouterLink>
-						<RouterLink
-							to="/experiments"
-							search={true}
-							{...stylex.props(textStyles.supporting, styles.headerNavLink, focusRing.offset)}
-						>
-							Experiments
-						</RouterLink>
+						{(
+							[
+								["/", "Gallery"],
+								["/experiments", "Experiments"],
+							] as const
+						).map(([to, label]) => (
+							<RouterLink
+								key={to}
+								to={to}
+								activeOptions={{ exact: to === "/" }}
+								search={true}
+								{...stylex.props(textStyles.supporting, styles.headerNavLink, focusRing.offset)}
+							>
+								{label}
+							</RouterLink>
+						))}
 					</nav>
 					<Separator orientation="vertical" />
 					<Select.Root<ThemeName>
@@ -149,7 +139,7 @@ function AppHeader({
 						value={theme}
 						items={themeBrandItems}
 						onValueChange={(value) => {
-							if (value) onThemeChange(value);
+							if (value) onChange({ theme: value });
 						}}
 					>
 						<Select.Trigger aria-label="Theme" data-testid="theme-trigger" variant="inline" />
@@ -182,7 +172,7 @@ function AppHeader({
 						variant="ghost"
 						shape="circle"
 						size="sm"
-						onClick={() => onModeChange(nextMode)}
+						onClick={() => onChange({ mode: nextMode })}
 					/>
 				</>
 			}
@@ -191,33 +181,16 @@ function AppHeader({
 }
 
 function getStoredThemeMode(): ThemeMode {
-	if (typeof window === "undefined") return "system";
 	const storedMode = localStorage.getItem(themeModeStorageKey);
-	return storedMode === "light" || storedMode === "dark" || storedMode === "system"
-		? storedMode
-		: "system";
+	return storedMode === "light" || storedMode === "dark" ? storedMode : "system";
 }
 
 function getStoredThemeBrand(): ThemeName {
-	if (typeof window === "undefined") return "default";
-	const storedTheme = localStorage.getItem(themeBrandStorageKey);
-	return storedTheme === "default" || storedTheme === "mp" ? storedTheme : "default";
-}
-
-function setStoredThemeMode(mode: ThemeMode) {
-	if (typeof window !== "undefined") localStorage.setItem(themeModeStorageKey, mode);
-}
-
-function setStoredThemeBrand(theme: ThemeName) {
-	if (typeof window !== "undefined") localStorage.setItem(themeBrandStorageKey, theme);
+	return localStorage.getItem(themeBrandStorageKey) === "mp" ? "mp" : "default";
 }
 
 const styles = stylex.create({
-	app: {
-		backgroundColor: tokens["--canvas"],
-		color: tokens["--fg"],
-		minHeight: "100svh",
-	},
+	app: { backgroundColor: tokens["--canvas"], color: tokens["--fg"], minHeight: "100svh" },
 	brand: {
 		gap: tokens["--space-2"],
 		textDecoration: "none",
@@ -236,11 +209,7 @@ const styles = stylex.create({
 		justifyContent: "center",
 		height: "20px",
 	},
-	navigation: {
-		gap: tokens["--space-3"],
-		alignItems: "center",
-		display: "flex",
-	},
+	navigation: { gap: tokens["--space-3"], alignItems: "center", display: "flex" },
 	headerNavLink: {
 		textDecoration: "none",
 		color: {

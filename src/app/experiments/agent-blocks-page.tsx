@@ -36,33 +36,38 @@ import { breakpoints } from "@/styles/constants.stylex";
 import { tokens } from "@/theme/tokens.stylex";
 import { AgentWorkflow } from "./agent-workflow";
 import { experimentLayoutVars } from "./experiment-layout.stylex";
-import { ExperimentPage, ExperimentSection } from "./experiment-page";
+import { ExperimentPage, ExperimentSection } from "./experiments-layout";
 
-const agentModelGroups = [
-	{
-		id: "recommended",
-		label: "Recommended",
-		options: [
-			{
-				value: "gpt-5.6-sol",
-				label: "5.6 Sol",
-				description: "Frontier reasoning and coding",
-			},
-			{
-				value: "gpt-5.6-terra",
-				label: "5.6 Terra",
-				description: "Balanced intelligence and cost",
-			},
-		],
-	},
-] as const;
-const agentEffortOptions = ["Low", "Medium", "High"] as const;
-const agentSpeedOptions = ["Default", "Fast"] as const;
-const agentDefaultModel = { model: "gpt-5.6-sol", effort: "High", speed: "Default" } as const;
+const agentModel = {
+	groups: [
+		{
+			id: "recommended",
+			label: "Recommended",
+			options: [
+				{ value: "gpt-5.6-sol", label: "5.6 Sol", description: "Frontier reasoning and coding" },
+				{
+					value: "gpt-5.6-terra",
+					label: "5.6 Terra",
+					description: "Balanced intelligence and cost",
+				},
+			],
+		},
+	],
+	effortOptions: ["Low", "Medium", "High"],
+	speedOptions: ["Default", "Fast"],
+	defaultValue: { model: "gpt-5.6-sol", effort: "High", speed: "Default" },
+} as const;
 
 type AsyncStatus = "queued" | "running" | "complete" | "error";
 type ResponseStatus = "streaming" | "complete" | "stopped" | "error";
-type AgentBlockExampleProps = { description: string; id: string; title: string };
+const auditSummary =
+	"The component audit is complete. Five stories need consolidated state examples, and two controls expose layout props that should remain fixed in documentation.";
+const responseContent = {
+	streaming: auditSummary,
+	complete: auditSummary,
+	stopped: "Generation stopped after reviewing the current Storybook inventory.",
+	error: "The response could not be completed. Try again when the connection is restored.",
+} satisfies Record<ResponseStatus, string>;
 
 const agentBlockSections = [
 	{
@@ -70,7 +75,7 @@ const agentBlockSections = [
 		title: "Complete agent workflow",
 		description:
 			"One local run from request to review, approval, and completion, with cancellation and recovery.",
-		Example: AgentWorkflowExample,
+		Example: AgentWorkflow,
 	},
 	{
 		id: "agent-action-approval",
@@ -126,20 +131,14 @@ export function AgentBlocksPage() {
 			<Grid gap={8} xstyle={styles.pageLayout}>
 				<AgentBlocksTableOfContents />
 				<Stack gap={8} xstyle={styles.examples}>
-					{agentBlockSections.map(({ Example, ...section }) => (
-						<Example key={section.id} {...section} />
+					{agentBlockSections.map(({ Example, description, id, title }) => (
+						<ExperimentSection key={id} description={description} id={id} title={title}>
+							<Example />
+						</ExperimentSection>
 					))}
 				</Stack>
 			</Grid>
 		</ExperimentPage>
-	);
-}
-
-function AgentWorkflowExample({ description, id, title }: AgentBlockExampleProps) {
-	return (
-		<ExperimentSection description={description} id={id} title={title}>
-			<AgentWorkflow />
-		</ExperimentSection>
 	);
 }
 
@@ -168,9 +167,9 @@ function AgentBlocksTableOfContents() {
 	);
 }
 
-function AgentActionApprovalExample({ description, id, title }: AgentBlockExampleProps) {
+function AgentActionApprovalExample() {
 	return (
-		<ExperimentSection description={description} id={id} title={title}>
+		<>
 			<AnatomyNote>
 				Header explains the decision, Summary names the proposed action, Details expose its scope,
 				and Actions keep approval explicit.
@@ -226,16 +225,16 @@ function AgentActionApprovalExample({ description, id, title }: AgentBlockExampl
 					</AgentActionApproval.Actions>
 				</AgentActionApproval.Footer>
 			</AgentActionApproval.Root>
-		</ExperimentSection>
+		</>
 	);
 }
 
-function AsyncJobProgressExample({ description, id, title }: AgentBlockExampleProps) {
+function AsyncJobProgressExample() {
 	const [status, setStatus] = useState<AsyncStatus>("running");
 	const value = status === "running" || status === "error" ? 68 : undefined;
 
 	return (
-		<ExperimentSection description={description} id={id} title={title}>
+		<>
 			<StateControls
 				label="Job state"
 				onValueChange={setStatus}
@@ -263,15 +262,15 @@ function AsyncJobProgressExample({ description, id, title }: AgentBlockExamplePr
 				</AsyncJobProgress.Header>
 				<AsyncJobProgress.Progress />
 			</AsyncJobProgress.Root>
-		</ExperimentSection>
+		</>
 	);
 }
 
-function ContextPopoverExample({ description, id, title }: AgentBlockExampleProps) {
+function ContextPopoverExample() {
 	const [usage, setUsage] = useState(71_420);
 
 	return (
-		<ExperimentSection description={description} id={id} title={title}>
+		<>
 			<StateControls
 				label="Usage"
 				onValueChange={setUsage}
@@ -288,13 +287,13 @@ function ContextPopoverExample({ description, id, title }: AgentBlockExampleProp
 					Open the gauge to inspect the bounded token count and percentage.
 				</Text>
 			</Stack>
-		</ExperimentSection>
+		</>
 	);
 }
 
-function GoalToolbarExample({ description, id, title }: AgentBlockExampleProps) {
+function GoalToolbarExample() {
 	return (
-		<ExperimentSection description={description} id={id} title={title}>
+		<>
 			<AnatomyNote>
 				The summary keeps status, goal text, elapsed time, and actions in one toolbar. Expand it for
 				the full description, or use its own controls to pause and edit the goal.
@@ -303,41 +302,36 @@ function GoalToolbarExample({ description, id, title }: AgentBlockExampleProps) 
 				defaultActive
 				defaultDescription="Audit the remaining component stories and summarize any inconsistent patterns."
 			/>
-		</ExperimentSection>
+		</>
 	);
 }
 
-function ModelSelectorExample({ description, id, title }: AgentBlockExampleProps) {
+function ModelSelectorExample() {
 	const [message, setMessage] = useState("5.6 Sol · High effort · Default speed");
 
 	return (
-		<ExperimentSection description={description} id={id} title={title}>
-			<Stack align="start" gap={3}>
-				<ModelSelector.Root
-					defaultValue={agentDefaultModel}
-					effortOptions={agentEffortOptions}
-					groups={agentModelGroups}
-					onValueChange={(value) =>
-						setMessage(`${value.model} · ${value.effort} effort · ${value.speed} speed`)
-					}
-					speedOptions={agentSpeedOptions}
-				>
-					<ModelSelector.Trigger variant="secondary" />
-					<ModelSelector.Popup />
-				</ModelSelector.Root>
-				<Text aria-live="polite" color="muted" size="1">
-					Current selection: {message}
-				</Text>
-			</Stack>
-		</ExperimentSection>
+		<Stack align="start" gap={3}>
+			<ModelSelector.Root
+				{...agentModel}
+				onValueChange={(value) =>
+					setMessage(`${value.model} · ${value.effort} effort · ${value.speed} speed`)
+				}
+			>
+				<ModelSelector.Trigger variant="secondary" />
+				<ModelSelector.Popup />
+			</ModelSelector.Root>
+			<Text aria-live="polite" color="muted" size="1">
+				Current selection: {message}
+			</Text>
+		</Stack>
 	);
 }
 
-function PromptComposerExample({ description, id, title }: AgentBlockExampleProps) {
+function PromptComposerExample() {
 	const [feedback, setFeedback] = useState("Ready to send");
 
 	return (
-		<ExperimentSection description={description} id={id} title={title}>
+		<>
 			<AnatomyNote>
 				Surface owns the input and footer; Options holds prompt-scoped controls; Actions owns submit
 				or stop.
@@ -385,11 +379,8 @@ function PromptComposerExample({ description, id, title }: AgentBlockExampleProp
 									shape="circle"
 								/>
 								<ModelSelector.Root
-									defaultValue={agentDefaultModel}
-									effortOptions={agentEffortOptions}
-									groups={agentModelGroups}
+									{...agentModel}
 									onValueChange={() => setFeedback("Model settings updated")}
-									speedOptions={agentSpeedOptions}
 								>
 									<ModelSelector.Trigger shape="pill" variant="ghost" />
 									<ModelSelector.Popup />
@@ -403,19 +394,13 @@ function PromptComposerExample({ description, id, title }: AgentBlockExampleProp
 					{feedback}
 				</Text>
 			</Stack>
-		</ExperimentSection>
+		</>
 	);
 }
 
-function StreamingResponseExample({ description, id, title }: AgentBlockExampleProps) {
+function StreamingResponseExample() {
 	const [status, setStatus] = useState<ResponseStatus>("complete");
 	const [streamKey, setStreamKey] = useState(0);
-	const content =
-		status === "error"
-			? "The response could not be completed. Try again when the connection is restored."
-			: status === "stopped"
-				? "Generation stopped after reviewing the current Storybook inventory."
-				: "The component audit is complete. Five stories need consolidated state examples, and two controls expose layout props that should remain fixed in documentation.";
 
 	function changeStatus(nextStatus: ResponseStatus) {
 		setStatus(nextStatus);
@@ -423,7 +408,7 @@ function StreamingResponseExample({ description, id, title }: AgentBlockExampleP
 	}
 
 	return (
-		<ExperimentSection description={description} id={id} title={title}>
+		<>
 			<StateControls
 				label="Response state"
 				onValueChange={changeStatus}
@@ -445,7 +430,7 @@ function StreamingResponseExample({ description, id, title }: AgentBlockExampleP
 					streamKey={streamKey}
 					onStreamingComplete={() => setStatus("complete")}
 				>
-					{content}
+					{responseContent[status]}
 				</StreamingResponse.Content>
 				<StreamingResponse.Actions>
 					<Toolbar.Button aria-label="Approve response">
@@ -459,7 +444,7 @@ function StreamingResponseExample({ description, id, title }: AgentBlockExampleP
 					</Toolbar.Button>
 				</StreamingResponse.Actions>
 			</StreamingResponse.Root>
-		</ExperimentSection>
+		</>
 	);
 }
 
@@ -482,15 +467,6 @@ function StateControls<Value extends number | string>({
 	options: readonly { label: string; value: Value }[];
 	value: Value;
 }) {
-	const selectedValue = String(value);
-
-	function handleValueChange(nextValues: string[]) {
-		const nextValue = nextValues[0];
-		if (nextValue === undefined) return;
-		const nextOption = options.find((option) => String(option.value) === nextValue);
-		if (nextOption) onValueChange(nextOption.value);
-	}
-
 	return (
 		<Stack gap={2}>
 			<Text color="muted" size="1">
@@ -498,8 +474,11 @@ function StateControls<Value extends number | string>({
 			</Text>
 			<ToggleGroup
 				aria-label={label}
-				onValueChange={handleValueChange}
-				value={[selectedValue]}
+				onValueChange={([next]) => {
+					const option = options.find((candidate) => String(candidate.value) === next);
+					if (option) onValueChange(option.value);
+				}}
+				value={[String(value)]}
 				xstyle={styles.stateControls}
 			>
 				{options.map((option) => (
@@ -520,65 +499,27 @@ function StateControls<Value extends number | string>({
 const styles = stylex.create({
 	pageLayout: {
 		alignItems: "start",
-		gridTemplateColumns: {
-			default: "minmax(0, 1fr)",
-			[breakpoints.lg]: "minmax(0, 1fr) 13rem",
-		},
+		gridTemplateColumns: { default: "minmax(0, 1fr)", [breakpoints.lg]: "minmax(0, 1fr) 13rem" },
 	},
 	examples: {
-		gridColumnStart: {
-			default: "1",
-			[breakpoints.lg]: "1",
-		},
-		gridRowStart: {
-			default: "2",
-			[breakpoints.lg]: "1",
-		},
+		gridColumnStart: { default: "1", [breakpoints.lg]: "1" },
+		gridRowStart: { default: "2", [breakpoints.lg]: "1" },
 		minWidth: 0,
 	},
-	stateControls: {
-		flexWrap: "wrap",
-	},
+	stateControls: { flexWrap: "wrap" },
 	tableOfContents: {
-		borderBlockEndColor: {
-			default: tokens["--border"],
-			[breakpoints.lg]: "transparent",
-		},
-		borderBlockEndStyle: {
-			default: "solid",
-			[breakpoints.lg]: "none",
-		},
+		borderBlockEndColor: { default: tokens["--border"], [breakpoints.lg]: "transparent" },
+		borderBlockEndStyle: { default: "solid", [breakpoints.lg]: "none" },
 		borderBlockEndWidth: tokens["--border-width"],
-		borderInlineStartColor: {
-			default: "transparent",
-			[breakpoints.lg]: tokens["--border"],
-		},
-		borderInlineStartStyle: {
-			default: "none",
-			[breakpoints.lg]: "solid",
-		},
+		borderInlineStartColor: { default: "transparent", [breakpoints.lg]: tokens["--border"] },
+		borderInlineStartStyle: { default: "none", [breakpoints.lg]: "solid" },
 		borderInlineStartWidth: tokens["--border-width"],
-		gridColumnStart: {
-			default: "1",
-			[breakpoints.lg]: "2",
-		},
+		gridColumnStart: { default: "1", [breakpoints.lg]: "2" },
 		gridRowStart: "1",
-		paddingBlockEnd: {
-			default: tokens["--space-5"],
-			[breakpoints.lg]: 0,
-		},
-		paddingInlineStart: {
-			default: 0,
-			[breakpoints.lg]: tokens["--space-4"],
-		},
-		position: {
-			default: "static",
-			[breakpoints.lg]: "sticky",
-		},
-		top: {
-			default: "auto",
-			[breakpoints.lg]: experimentLayoutVars["--anchor-offset"],
-		},
+		paddingBlockEnd: { default: tokens["--space-5"], [breakpoints.lg]: 0 },
+		paddingInlineStart: { default: 0, [breakpoints.lg]: tokens["--space-4"] },
+		position: { default: "static", [breakpoints.lg]: "sticky" },
+		top: { default: "auto", [breakpoints.lg]: experimentLayoutVars["--anchor-offset"] },
 	},
 	tableOfContentsList: {
 		margin: 0,
