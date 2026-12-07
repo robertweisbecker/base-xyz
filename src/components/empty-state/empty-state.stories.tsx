@@ -1,18 +1,11 @@
-import { IconFolderOpen, IconSearch } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import * as stylex from "@stylexjs/stylex";
-
+import { IconFolderOpen, IconSearch } from "fyicons";
 import { Button } from "@/components/button/button";
-import { Box, Stack } from "@/components/layout/layout";
-import { Separator } from "@/components/separator/separator";
-import { Text } from "@/components/text/text";
-import { EmptyState, type EmptyStateProps, type EmptyStateSize } from "./empty-state";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
+import { EmptyState, type EmptyStateProps } from "./empty-state";
 
-type EmptyStateStoryArgs = EmptyStateProps & {
-	_showSecondaryAction: boolean;
-};
+type EmptyStateStoryArgs = EmptyStateProps & { _showSecondaryAction: boolean };
 
-const sizes = ["sm", "md", "lg"] as const satisfies readonly EmptyStateSize[];
 const iconOptions = {
 	None: undefined,
 	Folder: <IconFolderOpen aria-hidden size="1em" />,
@@ -32,92 +25,56 @@ const meta = {
 		title: "No projects yet",
 	},
 	argTypes: {
-		children: { control: false },
 		description: { control: "text" },
-		headingLevel: {
-			control: "select",
-			options: ["h1", "h2", "h3", "h4", "h5", "h6"],
-		},
-		icon: {
-			control: "select",
-			mapping: iconOptions,
-			options: Object.keys(iconOptions),
-		},
-		_showSecondaryAction: { control: "boolean" },
-		size: { control: "inline-radio", options: sizes },
+		headingLevel: { control: "select", options: ["h1", "h2", "h3", "h4", "h5", "h6"] },
+		icon: { control: "select", mapping: iconOptions, options: Object.keys(iconOptions) },
+		size: { control: "inline-radio", options: ["sm", "md", "lg"] },
 		title: { control: "text" },
 	},
-	decorators: [
-		(Story) => (
-			<Box xstyle={storyStyles.frame}>
-				<Story />
-			</Box>
-		),
-	],
 	parameters: {
 		controls: {
 			include: ["title", "description", "headingLevel", "size", "icon", "_showSecondaryAction"],
-		},
-		docs: {
-			description: {
-				component:
-					"A closed empty-state composition for explaining missing content and offering a small set of next actions.",
-			},
 		},
 	},
 } satisfies Meta<EmptyStateStoryArgs>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<EmptyStateStoryArgs>;
 
 export const Playground: Story = {
-	render: ({ description, headingLevel, icon, _showSecondaryAction, size, title }) => (
-		<EmptyState
-			description={description}
-			headingLevel={headingLevel}
-			icon={icon}
-			size={size}
-			title={title}
-		>
-			<Button size={size === "sm" ? "sm" : "md"}>Create project</Button>
-			{_showSecondaryAction ? (
-				<Button size={size === "sm" ? "sm" : "md"} variant="secondary">
+	render: ({ _showSecondaryAction, ...args }) => (
+		<EmptyState {...args}>
+			<Button size={args.size === "sm" ? "sm" : "md"}>Create project</Button>
+			{_showSecondaryAction && (
+				<Button size={args.size === "sm" ? "sm" : "md"} variant="secondary">
 					Import project
 				</Button>
-			) : null}
+			)}
 		</EmptyState>
 	),
 };
 
 export const Examples: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={8}>
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					First-use state
-				</Text>
+		<Specimens>
+			<Specimen label="First-use state" fill>
 				<EmptyState
 					description="Create your first project to organize files, tasks, and collaborators in one place."
 					headingLevel="h3"
-					icon={<IconFolderOpen aria-hidden size="1em" />}
+					icon={iconOptions.Folder}
+					size="lg"
 					title="No projects yet"
 				>
 					<Button>Create project</Button>
 					<Button variant="secondary">Import project</Button>
 				</EmptyState>
-			</Stack>
-			<Separator />
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					No results
-				</Text>
+			</Specimen>
+			<Specimen label="No results" fill>
 				<EmptyState
 					description="Try a different keyword or clear the active filters."
 					headingLevel="h3"
-					icon={<IconSearch aria-hidden size="1em" />}
+					icon={iconOptions.Search}
 					size="sm"
 					title="No matching projects"
 				>
@@ -125,25 +82,14 @@ export const Examples: Story = {
 						Clear filters
 					</Button>
 				</EmptyState>
-			</Stack>
-			<Separator />
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Message only
-				</Text>
+			</Specimen>
+			<Specimen label="Message only" fill>
 				<EmptyState
 					description="Files shared with you will appear here."
 					headingLevel="h3"
-					size="sm"
 					title="Nothing shared yet"
 				/>
-			</Stack>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-const storyStyles = stylex.create({
-	frame: {
-		maxWidth: "48rem",
-	},
-});

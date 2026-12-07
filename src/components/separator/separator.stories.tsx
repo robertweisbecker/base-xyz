@@ -1,33 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import * as stylex from "@stylexjs/stylex";
-import { Box, Stack } from "@/components/layout/layout";
+import { Stack } from "@/components/layout/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Text } from "@/components/text/text";
 import { Separator } from "./separator";
 
 const meta = {
 	title: "Components/Separator",
 	component: Separator,
-	args: {
-		orientation: "horizontal",
-	},
-	argTypes: {
-		orientation: {
-			control: "inline-radio",
-			options: ["horizontal", "vertical"],
-		},
-	},
-	parameters: {
-		controls: {
-			include: ["orientation"],
-		},
-	},
-	decorators: [
-		(Story) => (
-			<Box xstyle={storyStyles.frame}>
-				<Story />
-			</Box>
-		),
-	],
+	args: { orientation: "horizontal" },
+	argTypes: { orientation: { control: "inline-radio", options: ["horizontal", "vertical"] } },
+	parameters: { controls: { include: ["orientation"] } },
 } satisfies Meta<typeof Separator>;
 
 export default meta;
@@ -36,15 +18,10 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 export const Orientation: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={8}>
-			<Stack gap={4}>
-				<Text color="muted" size="1">
-					Horizontal
-				</Text>
+		<Specimens>
+			<Specimen label="Horizontal" fill>
 				<Stack gap={3}>
 					<Text size="2">The quick brown fox</Text>
 					<Separator />
@@ -52,12 +29,9 @@ export const Orientation: Story = {
 						No updates in the last hour.
 					</Text>
 				</Stack>
-			</Stack>
-			<Stack gap={4}>
-				<Text color="muted" size="1">
-					Vertical
-				</Text>
-				<Stack align="center" gap={3} orientation="horizontal">
+			</Specimen>
+			<Specimen label="Vertical">
+				<Stack orientation="horizontal" gap={3} wrap="wrap" align="center">
 					<Text render={<span />} size="2">
 						Overview
 					</Text>
@@ -70,14 +44,7 @@ export const Orientation: Story = {
 						Settings
 					</Text>
 				</Stack>
-			</Stack>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-const storyStyles = stylex.create({
-	frame: {
-		maxWidth: "560px",
-		minHeight: "1rem",
-	},
-});

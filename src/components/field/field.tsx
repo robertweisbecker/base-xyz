@@ -1,9 +1,6 @@
 import { Field as BaseField } from "@base-ui/react/field";
-import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps } from "react";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
-import { attrJoin } from "@/utils/attr-join";
+import { rootProps, type BaseStyleProps, type RootStyleProps } from "@/styles/props/base";
 import { fieldStyles } from "./field.stylex";
 
 export type {
@@ -14,88 +11,27 @@ export type {
 	FieldValidityState,
 } from "@base-ui/react/field";
 
-type FieldPartProps<Props> = Omit<Props, "className" | "style"> &
+/** Styling contract of non-root parts: no margins. */
+export type PartProps<Props> = Omit<Props, "className" | "style"> &
 	BaseStyleProps & { className?: string };
 
-export type FieldRootProps = Omit<
-	FieldPartProps<ComponentProps<typeof BaseField.Root>>,
-	keyof MarginProps
-> &
-	MarginProps;
-export type FieldControlProps = FieldPartProps<ComponentProps<typeof BaseField.Control>>;
-export type FieldItemProps = FieldPartProps<ComponentProps<typeof BaseField.Item>>;
-export type FieldDescriptionProps = FieldPartProps<ComponentProps<typeof BaseField.Description>>;
-export type FieldErrorProps = FieldPartProps<ComponentProps<typeof BaseField.Error>>;
+export type FieldRootProps = Omit<ComponentProps<typeof BaseField.Root>, keyof RootStyleProps> &
+	RootStyleProps;
+export type FieldControlProps = PartProps<ComponentProps<typeof BaseField.Control>>;
+export type FieldItemProps = PartProps<ComponentProps<typeof BaseField.Item>>;
+export type FieldDescriptionProps = PartProps<ComponentProps<typeof BaseField.Description>>;
+export type FieldErrorProps = PartProps<ComponentProps<typeof BaseField.Error>>;
 
 /** Owns one logical field's value, labels, descriptions, and validation. */
-export function Root({ className, style, xstyle, ...props }: FieldRootProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(fieldStyles.root, marginStyles, xstyle);
-
-	return (
-		<BaseField.Root
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...rest}
-		/>
-	);
-}
-
-/** Unstyled bridge for native/custom controls. Base UI controls already register themselves. */
-export function Control({ className, style, xstyle, ...props }: FieldControlProps) {
-	const sx = stylex.props(xstyle);
-
-	return (
-		<BaseField.Control
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-/** Scopes an option's label and description within an explicit Field.Root. */
-export function Item({ className, style, xstyle, ...props }: FieldItemProps) {
-	const sx = stylex.props(xstyle);
-
-	return (
-		<BaseField.Item
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Description({ className, style, xstyle, ...props }: FieldDescriptionProps) {
-	const sx = stylex.props(fieldStyles.description, xstyle);
-
-	return (
-		<BaseField.Description
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Error({ className, style, xstyle, ...props }: FieldErrorProps) {
-	const sx = stylex.props(fieldStyles.error, xstyle);
-
-	return (
-		<BaseField.Error
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
 export const Field = {
-	Root,
-	Control,
-	Item,
-	Description,
-	Error,
+	Root: (props: FieldRootProps) => <BaseField.Root {...rootProps(props, fieldStyles.root)} />,
+	/** Unstyled bridge for native/custom controls. Base UI controls already register themselves. */
+	Control: (props: FieldControlProps) => <BaseField.Control {...rootProps(props)} />,
+	/** Scopes an option's label and description within an explicit Field.Root. */
+	Item: (props: FieldItemProps) => <BaseField.Item {...rootProps(props)} />,
+	Description: (props: FieldDescriptionProps) => (
+		<BaseField.Description {...rootProps(props, fieldStyles.description)} />
+	),
+	Error: (props: FieldErrorProps) => <BaseField.Error {...rootProps(props, fieldStyles.error)} />,
 	Validity: BaseField.Validity,
 } as const;

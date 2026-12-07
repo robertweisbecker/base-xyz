@@ -13,24 +13,7 @@ export const fieldLabelMarker = stylex.defineMarker();
 const INTERACTIVE_CONTROL_HOVER =
 	':hover:not(:focus-within):not([aria-invalid="true"]):not([data-active]):not([data-disabled]):not([data-invalid]):not([data-panel-open]):not([data-popup-open]):not([data-pressed]):not([data-readonly]):not([readonly])';
 
-/**
- * Canonical styles for the Field component family.
- *
- * Apply one export per element role:
- *
- * | Element                                   | Export                     |
- * | ----------------------------------------- | -------------------------- |
- * | `Field.Root`                              | `fieldStyles.root`               |
- * | `Label` / group / item labels       | `fieldStyles.label` etc.         |
- * | `Field.Description`                       | `fieldStyles.description`        |
- * | `Field.Error`                             | `fieldStyles.error`              |
- * | Text input (`input`, `textarea`)          | `fieldInputStyles[size]`         |
- * | Button-like trigger (select, combobox)    | `fieldControlStyles[size]`       |
- *
- * Borrowing components compose these styles before their local structural
- * styles and caller-provided overrides. The granular exports below the bundles
- * support irregular field controls such as NumberField and InputGroup.
- */
+/** Canonical Field-family styles: one export per element role; granular parts serve irregular controls. */
 const parts = stylex.create({
 	root: {
 		gap: tokens["--space-1"],
@@ -46,12 +29,6 @@ const parts = stylex.create({
 	},
 	label: {
 		lineHeight: tokens["--line-height-2"],
-	},
-	groupLabel: {
-		color: {
-			"[data-disabled]": tokens["--fg-subtle"],
-			default: tokens["--fg"],
-		},
 	},
 	description: {
 		color: tokens["--fg-muted"],
@@ -154,7 +131,7 @@ const parts = stylex.create({
 export const fieldStyles = {
 	root: [fieldMarker, parts.root],
 	label: [textStyles.supporting, fontWeightStyles.medium, parts.labelColor, parts.label],
-	groupLabel: [textStyles.body, fontWeightStyles.semibold, parts.groupLabel],
+	groupLabel: [textStyles.body, fontWeightStyles.semibold, parts.labelColor],
 	itemLabel: [textStyles.label, parts.labelColor],
 	description: [textStyles.supporting, parts.description],
 	error: [textStyles.supporting, parts.error],
@@ -203,6 +180,11 @@ export const fieldPaddingSizes = stylex.create({
 	},
 });
 
+export const fieldChoiceSizes = stylex.create({
+	sm: { height: tokens["--size-indicator-sm"], width: tokens["--size-indicator-sm"] },
+	md: { height: tokens["--size-indicator-md"], width: tokens["--size-indicator-md"] },
+});
+
 const fieldFontSizes = stylex.create({
 	responsive: {
 		fontSize: {
@@ -229,57 +211,29 @@ export const fieldTextStyles = {
 	sm: fieldFontSizes.responsive,
 	md: fieldFontSizes.responsive,
 	lg: fieldFontSizes.lg,
-} as const satisfies Record<FieldSize, (typeof fieldFontSizes)[keyof typeof fieldFontSizes]>;
+} as const;
+
+/** Field control bundle in cascade order; `cursor` is the text-input cursor/placeholder layer or none. */
+const bundle = (size: FieldSize, cursor: typeof parts.inputDefault | null) =>
+	[
+		parts.input,
+		parts.inputUnstyled,
+		cursor,
+		fieldTextStyles[size],
+		fieldControlSizes[size],
+		fieldPaddingSizes[size],
+	] as const;
 
 /** Apply to a text input (`input`, `textarea`): surface, text cursor, sizing. */
 export const fieldInputStyles = {
-	sm: [
-		fieldStyles.input,
-		fieldStyles.inputUnstyled,
-		fieldStyles.inputDefault,
-		fieldTextStyles.sm,
-		fieldControlSizes.sm,
-		fieldPaddingSizes.sm,
-	],
-	md: [
-		fieldStyles.input,
-		fieldStyles.inputUnstyled,
-		fieldStyles.inputDefault,
-		fieldTextStyles.md,
-		fieldControlSizes.md,
-		fieldPaddingSizes.md,
-	],
-	lg: [
-		fieldStyles.input,
-		fieldStyles.inputUnstyled,
-		fieldStyles.inputDefault,
-		fieldTextStyles.lg,
-		fieldControlSizes.lg,
-		fieldPaddingSizes.lg,
-	],
-} as const satisfies Record<FieldSize, unknown>;
+	sm: bundle("sm", parts.inputDefault),
+	md: bundle("md", parts.inputDefault),
+	lg: bundle("lg", parts.inputDefault),
+} as const;
 
 /** Apply to a button-like field trigger (select, combobox): surface and sizing without the text cursor. */
 export const fieldControlStyles = {
-	sm: [
-		fieldStyles.input,
-		fieldStyles.inputUnstyled,
-		fieldTextStyles.sm,
-		fieldControlSizes.sm,
-		fieldPaddingSizes.sm,
-	],
-	md: [
-		fieldStyles.input,
-		fieldStyles.inputUnstyled,
-		fieldTextStyles.md,
-		fieldControlSizes.md,
-		fieldPaddingSizes.md,
-	],
-	lg: [
-		fieldStyles.input,
-		fieldStyles.inputUnstyled,
-		fieldTextStyles.lg,
-		fieldControlSizes.lg,
-		fieldPaddingSizes.lg,
-	],
-} as const satisfies Record<FieldSize, unknown>;
+	sm: bundle("sm", null),
+	md: bundle("md", null),
+	lg: bundle("lg", null),
+} as const;

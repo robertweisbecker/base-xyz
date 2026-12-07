@@ -1,11 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import * as stylex from "@stylexjs/stylex";
 import { useId, useRef, useState } from "react";
 import {
 	Button,
 	Field,
 	Form,
-	Grid,
 	InputGroup,
 	Label,
 	Stack,
@@ -16,7 +14,6 @@ import {
 	type FieldRootActions,
 	type FormValidationMode,
 } from "@/components";
-import { breakpoints } from "@/styles/constants.stylex";
 
 type FieldStoryArgs = {
 	disabled: boolean;
@@ -37,14 +34,7 @@ const meta = {
 		_description: "Visible to everyone in your workspace.",
 	},
 	argTypes: {
-		disabled: { control: "boolean" },
-		invalid: { control: "boolean" },
 		validationMode: { control: "inline-radio", options: ["onSubmit", "onBlur", "onChange"] },
-		_label: { control: "text" },
-		_description: { control: "text" },
-	},
-	parameters: {
-		controls: { include: ["_label", "_description", "disabled", "invalid", "validationMode"] },
 	},
 } satisfies Meta<FieldStoryArgs>;
 
@@ -53,7 +43,7 @@ type Story = StoryObj<FieldStoryArgs>;
 
 export const Playground: Story = {
 	render: ({ _label, _description, ...args }) => (
-		<Field.Root {...args} name="project" xstyle={styles.playground}>
+		<Field.Root {...args} name="project">
 			<Label>{_label}</Label>
 			<TextField required />
 			{_description && <Field.Description>{_description}</Field.Description>}
@@ -82,68 +72,52 @@ export const Composition: Story = {
 			<Form<{ slug: string; description: string; website: string; alerts: boolean }>
 				onFormSubmit={(values) => setSubmitted(JSON.stringify(values))}
 			>
-				<Stack gap={6} maxWidth="760px">
+				<Stack gap={6} maxWidth="560px">
 					<Field.Root name="slug">
-						<Grid gap={4} align="start" xstyle={styles.fieldColumns}>
-							<Stack gap={1}>
-								<Label>Project slug</Label>
-								<Field.Description>Used in deployment URLs and CLI commands.</Field.Description>
-							</Stack>
-							<Stack gap={1}>
-								<TextField defaultValue="design-system" required />
-								<Field.Error match="valueMissing">Enter a project slug.</Field.Error>
-							</Stack>
-						</Grid>
+						<Label>Project slug</Label>
+						<Field.Description>Used in deployment URLs and CLI commands.</Field.Description>
+						<TextField defaultValue="design-system" required />
+						<Field.Error match="valueMissing">Enter a project slug.</Field.Error>
 					</Field.Root>
 					<Field.Root name="description">
-						<Grid gap={4} align="start" xstyle={styles.fieldColumns}>
-							<Stack gap={1}>
-								<Label>Project description</Label>
-								<Field.Description>Visible to workspace members.</Field.Description>
-								<Text id={writingHintId} size="1" color="muted">
-									Write one or two sentences about the project.
-								</Text>
-							</Stack>
-							<Stack gap={2}>
-								<Textarea
-									aria-describedby={writingHintId}
-									value={description}
-									onChange={(event) => setDescription(event.currentTarget.value.trimStart())}
-									minRows={3}
-									maxRows={6}
-									required
-								/>
-								<Text size="1" color="muted">
-									{description.length} characters. Leading spaces are removed.
-								</Text>
-								<Field.Error match="valueMissing">Enter a project description.</Field.Error>
-							</Stack>
-						</Grid>
+						<Label>Project description</Label>
+						<Field.Description>Visible to workspace members.</Field.Description>
+						<Text id={writingHintId} size="1" color="muted">
+							Write one or two sentences about the project.
+						</Text>
+						<Textarea
+							aria-describedby={writingHintId}
+							value={description}
+							onChange={(event) => setDescription(event.currentTarget.value.trimStart())}
+							minRows={3}
+							maxRows={6}
+							required
+						/>
+						<Text size="1" color="muted">
+							{description.length} characters. Leading spaces are removed.
+						</Text>
+						<Field.Error match="valueMissing">Enter a project description.</Field.Error>
 					</Field.Root>
 					<Field.Root name="website">
-						<Grid gap={4} align="start" xstyle={styles.fieldColumns}>
-							<Stack gap={1}>
-								<Label>Project website</Label>
-								<Field.Description>Link to the project's documentation.</Field.Description>
-							</Stack>
-							<InputGroup.Root>
-								<InputGroup.Addon>https://</InputGroup.Addon>
-								<InputGroup.Input ref={websiteRef} value={website} onValueChange={setWebsite} />
-								<InputGroup.Actions>
-									<Button
-										type="button"
-										size="sm"
-										variant="ghost"
-										onClick={() => {
-											setWebsite("");
-											websiteRef.current?.focus();
-										}}
-									>
-										Clear
-									</Button>
-								</InputGroup.Actions>
-							</InputGroup.Root>
-						</Grid>
+						<Label>Project website</Label>
+						<Field.Description>Link to the project's documentation.</Field.Description>
+						<InputGroup.Root>
+							<InputGroup.Addon>https://</InputGroup.Addon>
+							<InputGroup.Input ref={websiteRef} value={website} onValueChange={setWebsite} />
+							<InputGroup.Actions>
+								<Button
+									type="button"
+									size="sm"
+									variant="ghost"
+									onClick={() => {
+										setWebsite("");
+										websiteRef.current?.focus();
+									}}
+								>
+									Clear
+								</Button>
+							</InputGroup.Actions>
+						</InputGroup.Root>
 					</Field.Root>
 					<Field.Root name="alerts">
 						<Stack orientation="horizontal" align="center" justify="space-between" gap={4}>
@@ -165,6 +139,12 @@ export const Composition: Story = {
 			</Form>
 		);
 	},
+};
+
+const validityLabels = {
+	null: "Not yet validated",
+	true: "Ready to use",
+	false: "Needs correction",
 };
 
 export const Validation: Story = {
@@ -196,13 +176,7 @@ export const Validation: Story = {
 					</Field.Error>
 					<Field.Validity>
 						{({ validity }) => (
-							<output aria-label="Slug validity">
-								{validity.valid === null
-									? "Not yet validated"
-									: validity.valid
-										? "Ready to use"
-										: "Needs correction"}
-							</output>
+							<output aria-label="Slug validity">{validityLabels[`${validity.valid}`]}</output>
 						)}
 					</Field.Validity>
 				</Field.Root>
@@ -218,13 +192,3 @@ export const Validation: Story = {
 		);
 	},
 };
-
-const styles = stylex.create({
-	playground: { maxWidth: "400px" },
-	fieldColumns: {
-		gridTemplateColumns: {
-			default: "minmax(0, 1fr)",
-			[breakpoints.sm]: "minmax(10rem, 1fr) minmax(0, 2fr)",
-		},
-	},
-});

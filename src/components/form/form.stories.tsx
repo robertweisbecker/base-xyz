@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useId, useRef, useState } from "react";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import {
 	Button,
 	Checkbox,
@@ -7,9 +8,7 @@ import {
 	Form,
 	Label,
 	NumberField,
-	Separator,
 	Stack,
-	Text,
 	Textarea,
 	TextField,
 	type FormActions,
@@ -25,7 +24,6 @@ const meta = {
 	argTypes: {
 		validationMode: { control: "inline-radio", options: ["onSubmit", "onBlur", "onChange"] },
 	},
-	parameters: { controls: { include: ["validationMode"] } },
 } satisfies Meta<FormStoryArgs>;
 
 export default meta;
@@ -184,66 +182,63 @@ export const NativeSubmission: Story = {
 		const [native, setNative] = useState("");
 		const [notes, setNotes] = useState("");
 		return (
-			<Stack gap={6} maxWidth="480px">
-				<form
-					onSubmit={(event) => {
-						event.preventDefault();
-						setStandalone(JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))));
-					}}
-				>
-					<Stack gap={4}>
-						<Text size="1" color="muted">
-							Standalone controls
-						</Text>
-						<Stack gap={1}>
-							<label htmlFor={nameId}>Your name</label>
-							<TextField id={nameId} name="name" required />
+			<Specimens>
+				<Specimen label="Standalone controls">
+					<form
+						onSubmit={(event) => {
+							event.preventDefault();
+							setStandalone(JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))));
+						}}
+					>
+						<Stack gap={4}>
+							<Stack gap={1}>
+								<label htmlFor={nameId}>Your name</label>
+								<TextField id={nameId} name="name" required />
+							</Stack>
+							<Stack gap={1}>
+								<label htmlFor={notesId}>Notes</label>
+								<Textarea
+									id={notesId}
+									name="notes"
+									value={notes}
+									onChange={(event) => setNotes(event.currentTarget.value)}
+									rows={2}
+								/>
+							</Stack>
+							<Stack gap={1}>
+								<label htmlFor={replicasId}>Preview replicas</label>
+								<NumberField.Root id={replicasId} name="replicas" defaultValue={2} min={1} max={10}>
+									<NumberField.Control />
+								</NumberField.Root>
+							</Stack>
+							<Stack orientation="horizontal" align="center" gap={2}>
+								<Checkbox id={updatesId} name="updates" value="subscribed" />
+								<label htmlFor={updatesId}>Send product updates</label>
+							</Stack>
+							<Button type="submit">Submit native controls</Button>
+							<output aria-label="Native control values">{standalone}</output>
 						</Stack>
-						<Stack gap={1}>
-							<label htmlFor={notesId}>Notes</label>
-							<Textarea
-								id={notesId}
-								name="notes"
-								value={notes}
-								onChange={(event) => setNotes(event.currentTarget.value)}
-								rows={2}
-							/>
+					</form>
+				</Specimen>
+				<Specimen label="Form with native onSubmit">
+					<Form
+						onSubmit={(event) => {
+							event.preventDefault();
+							setNative(JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))));
+						}}
+					>
+						<Stack gap={4}>
+							<Field.Root name="project">
+								<Label>Project name</Label>
+								<TextField required />
+								<Field.Error match="valueMissing">Enter a project name.</Field.Error>
+							</Field.Root>
+							<Button type="submit">Submit with onSubmit</Button>
+							<output aria-label="Native Form values">{native}</output>
 						</Stack>
-						<Stack gap={1}>
-							<label htmlFor={replicasId}>Preview replicas</label>
-							<NumberField.Root id={replicasId} name="replicas" defaultValue={2} min={1} max={10}>
-								<NumberField.Control />
-							</NumberField.Root>
-						</Stack>
-						<Stack orientation="horizontal" align="center" gap={2}>
-							<Checkbox id={updatesId} name="updates" value="subscribed" />
-							<label htmlFor={updatesId}>Send product updates</label>
-						</Stack>
-						<Button type="submit">Submit native controls</Button>
-						<output aria-label="Native control values">{standalone}</output>
-					</Stack>
-				</form>
-				<Separator />
-				<Form
-					onSubmit={(event) => {
-						event.preventDefault();
-						setNative(JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))));
-					}}
-				>
-					<Stack gap={4}>
-						<Text size="1" color="muted">
-							Form with native onSubmit
-						</Text>
-						<Field.Root name="project">
-							<Label>Project name</Label>
-							<TextField required />
-							<Field.Error match="valueMissing">Enter a project name.</Field.Error>
-						</Field.Root>
-						<Button type="submit">Submit with onSubmit</Button>
-						<output aria-label="Native Form values">{native}</output>
-					</Stack>
-				</Form>
-			</Stack>
+					</Form>
+				</Specimen>
+			</Specimens>
 		);
 	},
 };
@@ -271,86 +266,6 @@ export const NativeAction: Story = {
 					</Field.Root>
 					<Button type="submit">Send feedback</Button>
 					<output aria-label="Action values">{submitted}</output>
-				</Stack>
-			</Form>
-		);
-	},
-};
-
-export const AsyncValidation: Story = {
-	name: "Async validation",
-	parameters: {
-		controls: { disable: true },
-		docs: {
-			description: {
-				story:
-					"Base UI does not await async validators to stop onSubmit. Pending validity can be null; it is not a valid result. Native failures, and a previous custom error outside onSubmit mode, can still block synchronously. This local promise is resolved by the completion button, with no network or timer. Application-owned pending state prevents repeated submission while the latest check is pending.",
-			},
-		},
-	},
-	render: function Render() {
-		const resolveCheck = useRef<((error: string | null) => void) | null>(null);
-		const [candidate, setCandidate] = useState("");
-		const [pending, setPending] = useState(false);
-		const [submitted, setSubmitted] = useState("");
-		return (
-			<Form<{ alias: string }> onFormSubmit={(values) => setSubmitted(JSON.stringify(values))}>
-				<Stack gap={4} maxWidth="480px">
-					<Text size="1" color="muted">
-						Submission does not wait for this availability check. Try “reserved”, submit, then
-						finish the local check.
-					</Text>
-					<Field.Root
-						name="alias"
-						validate={(value) => {
-							// Finish the superseded local check; Base UI ignores its stale result.
-							resolveCheck.current?.(null);
-							setCandidate(String(value));
-							setPending(true);
-							return new Promise<string | null>((resolve) => {
-								resolveCheck.current = resolve;
-							});
-						}}
-					>
-						<Label>Project alias</Label>
-						<TextField defaultValue="reserved" required />
-						<Field.Description>
-							“reserved” is unavailable; other nonempty names pass the local check.
-						</Field.Description>
-						<Field.Error />
-						<Field.Validity>
-							{({ validity }) => (
-								<output aria-label="Alias validity">
-									{validity.valid === null
-										? "Not yet validated"
-										: validity.valid
-											? "Valid"
-											: "Invalid"}
-								</output>
-							)}
-						</Field.Validity>
-					</Field.Root>
-					<Stack orientation="horizontal" wrap="wrap" gap={2}>
-						<Button type="submit" disabled={pending}>
-							Submit alias
-						</Button>
-						<Button
-							type="button"
-							variant="secondary"
-							disabled={!pending}
-							onClick={() => {
-								resolveCheck.current?.(
-									candidate === "reserved" ? "This project alias is unavailable." : null,
-								);
-								resolveCheck.current = null;
-								setPending(false);
-							}}
-						>
-							Finish local check
-						</Button>
-					</Stack>
-					<output aria-label="Availability check">{pending ? "Pending" : "Idle"}</output>
-					<output aria-label="Submitted alias">{submitted}</output>
 				</Stack>
 			</Form>
 		);

@@ -1,20 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps } from "react";
-import type { BaseStyleProps } from "@/styles/props/base";
-import type { MarginProps } from "@/styles/props/spacing.stylex";
+import { ScrollArea } from "@/components/scroll-area/scroll-area";
+import type { RootStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
 
-import { ScrollArea } from "@/components/scroll-area/scroll-area";
+export type CodeBlockProps = Omit<ComponentProps<"pre">, keyof RootStyleProps> & RootStyleProps;
 
-export type CodeBlockProps = Omit<
-	ComponentProps<"pre">,
-	"className" | "style" | keyof MarginProps
-> &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
-	};
-
+/** Root styling and margins are delegated to the ScrollArea; native props stay on the pre. */
 export function CodeBlock({
 	ref,
 	children,
@@ -30,13 +22,11 @@ export function CodeBlock({
 	me,
 	...preProps
 }: CodeBlockProps) {
-	const marginProps = { m, mx, my, mt, mb, ms, me };
-
 	return (
 		<ScrollArea
 			className={className}
 			label="Code block"
-			{...marginProps}
+			{...{ m, mx, my, mt, mb, ms, me }}
 			orientation="horizontal"
 			size="content"
 			style={style}
