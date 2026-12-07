@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import type { StyleXStyles } from "@stylexjs/stylex";
+import type { CompiledStyles, InlineStyles, StyleXArray, StyleXStyles } from "@stylexjs/stylex";
 import type { CSSProperties } from "react";
 import { attrJoin } from "@/utils/attr-join";
 import { marginStyles, type MarginProps } from "./spacing.stylex";
@@ -13,7 +13,10 @@ export type BaseStyleProps = {
 /** Styling props every normal-flow component root accepts. */
 export type RootStyleProps = BaseStyleProps & MarginProps & { className?: string };
 
-type StyleArg = StyleXStyles | boolean | null | undefined;
+/** Exactly what `stylex.props` accepts per argument. */
+type StyleArg = StyleXArray<
+	CompiledStyles | boolean | null | undefined | Readonly<[CompiledStyles, InlineStyles]>
+>;
 
 /** Merge StyleX-produced inline style with the consumer's native style; consumer values win. */
 export function mergeStyle(
