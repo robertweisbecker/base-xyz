@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Link } from "@/components/link/link";
 import { Box, Stack } from "@/components/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { createLinkPreviewHandle } from "@/components/popup-handles";
 import { popupMotionStyles } from "@/components/popover/popover.stylex";
 import { Text } from "@/components/text/text";
@@ -22,17 +23,9 @@ const meta = {
 		_delay: 100,
 	},
 	argTypes: {
-		_side: {
-			control: "inline-radio",
-			options: ["top", "right", "bottom", "left"],
-		},
-		_align: {
-			control: "inline-radio",
-			options: ["start", "center", "end"],
-		},
-		_delay: {
-			control: { type: "number", min: 0, step: 50 },
-		},
+		_side: { control: "inline-radio", options: ["top", "right", "bottom", "left"] },
+		_align: { control: "inline-radio", options: ["start", "center", "end"] },
+		_delay: { control: { type: "number", min: 0, step: 50 } },
 	},
 } satisfies Meta<StoryArgs>;
 
@@ -50,16 +43,7 @@ function PreviewContent({ title, description }: PreviewPayload) {
 
 export const Playground: Story = {
 	render: ({ _side, _align, _delay }) => (
-		<Box
-			p={10}
-			maxWidth="min(600px, 100vw - 32px)"
-			mx="auto"
-			minHeight="min(600px, 100vh - 32px)"
-			display="flex"
-			orientation="vertical"
-			align="center"
-			justify="center"
-		>
+		<Box maxWidth="min(600px, 100vw - 32px)">
 			<LinkPreview.Root>
 				<Text>
 					Edgar Degas's{" "}
@@ -122,23 +106,22 @@ const previews: Array<PreviewPayload & { href: string }> = [
 
 export const SharedPreviews: Story = {
 	render: ({ _side, _align, _delay }) => (
-		<Stack align="center" gap={3}>
-			<Text color="muted" size="1">
-				Hover or focus each component name to reuse one animated card.
-			</Text>
-			<Stack aria-label="Component previews" gap={4} orientation="horizontal" render={<nav />}>
-				{previews.map(({ href, ...payload }) => (
-					<LinkPreview.Trigger
-						key={href}
-						delay={_delay}
-						href={href}
-						handle={sharedPreview}
-						payload={payload}
-					>
-						{payload.title}
-					</LinkPreview.Trigger>
-				))}
-			</Stack>
+		<Specimens>
+			<Specimen label="Hover or focus each component name to reuse one animated card">
+				<Stack aria-label="Component previews" gap={4} orientation="horizontal" render={<nav />}>
+					{previews.map(({ href, ...payload }) => (
+						<LinkPreview.Trigger
+							key={href}
+							delay={_delay}
+							href={href}
+							handle={sharedPreview}
+							payload={payload}
+						>
+							{payload.title}
+						</LinkPreview.Trigger>
+					))}
+				</Stack>
+			</Specimen>
 			<LinkPreview.Root handle={sharedPreview}>
 				{({ payload }) => (
 					<LinkPreview.Popup
@@ -155,6 +138,6 @@ export const SharedPreviews: Story = {
 					</LinkPreview.Popup>
 				)}
 			</LinkPreview.Root>
-		</Stack>
+		</Specimens>
 	),
 };

@@ -1,17 +1,32 @@
 import * as stylex from "@stylexjs/stylex";
-import { createContext, useContext, useMemo, type ComponentPropsWithRef } from "react";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
-import { attrJoin } from "@/utils/attr-join";
-import {
-	actionsStyles,
-	alignStyles,
-	itemStyles,
-	labelStyles,
-	rootStyles,
-	valueStyles,
-} from "./description-list.stylex";
+import { createContext, use, type ComponentPropsWithRef } from "react";
 import { fontWeightStyles, textStyles } from "@/components/text/text.stylex";
+import { containerBreakpoints } from "@/styles/constants.stylex";
+import { rootProps, type BaseStyleProps, type RootStyleProps } from "@/styles/props/base";
+import { tokens } from "@/theme/tokens.stylex";
+
+export type DescriptionListOrientation = "horizontal" | "vertical" | "grid";
+export type DescriptionListSize = "sm" | "md" | "lg";
+export type DescriptionListVariant = "plain" | "divided";
+export type DescriptionListItemAlign = "start" | "center" | "baseline";
+
+type PartProps<T> = Omit<T, "className" | "style" | "xstyle"> &
+	BaseStyleProps & { className?: string };
+
+export type DescriptionListRootProps = Omit<ComponentPropsWithRef<"dl">, keyof RootStyleProps> &
+	RootStyleProps & {
+		labelWidth?: string;
+		orientation?: DescriptionListOrientation;
+		size?: DescriptionListSize;
+		variant?: DescriptionListVariant;
+	};
+export type DescriptionListItemProps = PartProps<ComponentPropsWithRef<"div">> & {
+	align?: DescriptionListItemAlign;
+};
+export type DescriptionListLabelProps = PartProps<ComponentPropsWithRef<"dt">>;
+export type DescriptionListValueProps = PartProps<ComponentPropsWithRef<"dd">>;
+export type DescriptionListActionsProps = PartProps<ComponentPropsWithRef<"dd">>;
+
 const valueSizeStyles = {
 	sm: textStyles.supporting,
 	md: textStyles.body,
@@ -23,212 +38,173 @@ const actionSizeStyles = {
 	lg: textStyles.body,
 } as const;
 
-export type DescriptionListOrientation = "horizontal" | "vertical" | "grid";
-export type DescriptionListSize = "sm" | "md" | "lg";
-export type DescriptionListVariant = "plain" | "divided";
-export type DescriptionListItemAlign = "start" | "center" | "baseline";
-
-type DescriptionListPartStyleProps<T> = Omit<T, "className" | "style" | "xstyle"> &
-	BaseStyleProps & { className?: string };
-
-export type DescriptionListRootProps = Omit<
-	ComponentPropsWithRef<"dl">,
-	"className" | "style" | "xstyle" | keyof MarginProps
-> &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
-		labelWidth?: string;
-		orientation?: DescriptionListOrientation;
-		size?: DescriptionListSize;
-		variant?: DescriptionListVariant;
-	};
-export type DescriptionListItemProps = DescriptionListPartStyleProps<
-	ComponentPropsWithRef<"div">
-> & {
-	align?: DescriptionListItemAlign;
-};
-export type DescriptionListLabelProps = DescriptionListPartStyleProps<ComponentPropsWithRef<"dt">>;
-export type DescriptionListValueProps = DescriptionListPartStyleProps<ComponentPropsWithRef<"dd">>;
-export type DescriptionListActionsProps = DescriptionListPartStyleProps<
-	ComponentPropsWithRef<"dd">
+type RootContextValue = Required<
+	Pick<DescriptionListRootProps, "orientation" | "size" | "variant">
 >;
-
-type RootContextValue = {
-	orientation: DescriptionListOrientation;
-	size: DescriptionListSize;
-	variant: DescriptionListVariant;
-};
 const RootContext = createContext<RootContextValue | null>(null);
-const ItemContext = createContext(false);
 
-function invariantDev(condition: boolean, message: string) {
-	if (import.meta.env.DEV && !condition) throw new Error(message);
-}
-
-export function Root({
-	ref,
-	className,
-	style,
-	xstyle,
-	children,
+function Root({
 	labelWidth = "6.5rem",
 	orientation = "horizontal",
 	size = "md",
 	variant = "plain",
 	...props
 }: DescriptionListRootProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(
-		rootStyles.base,
-		orientation === "grid" && rootStyles.grid,
-		rootStyles.labelWidth(labelWidth),
-		marginStyles,
-		xstyle,
-	);
-	const contextValue = useMemo(
-		() => ({ orientation, size, variant }),
-		[orientation, size, variant],
-	);
 	return (
-		<RootContext.Provider value={contextValue}>
+		<RootContext value={{ orientation, size, variant }}>
 			<dl
-				ref={ref}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...rest}
-			>
-				{children}
-			</dl>
-		</RootContext.Provider>
+				{...rootProps(
+					props,
+					rootStyles.base,
+					orientation === "grid" && rootStyles.grid,
+					rootStyles.labelWidth(labelWidth),
+				)}
+			/>
+		</RootContext>
 	);
 }
 
-export function Item({
-	ref,
-	className,
-	style,
-	xstyle,
-	align = "baseline",
-	children,
-	...props
-}: DescriptionListItemProps) {
-	const root = useContext(RootContext);
-	invariantDev(root !== null, "DescriptionList.Item must be rendered inside DescriptionList.Root.");
-	const sx = stylex.props(
-		itemStyles.base,
-		root?.orientation === "horizontal" && itemStyles.horizontal,
-		root?.orientation === "grid" && itemStyles.grid,
-		alignStyles[align],
-		root?.variant === "divided" &&
-			(root.orientation === "grid" ? itemStyles.gridDivided : itemStyles.divided),
-		root?.size && itemStyles[root.size],
-		xstyle,
-	);
+function Item({ align = "baseline", ...props }: DescriptionListItemProps) {
+	const root = use(RootContext);
+	const dividedStyle = root?.orientation === "grid" ? itemStyles.gridDivided : itemStyles.divided;
+
 	return (
-		<ItemContext.Provider value>
-			<div
-				ref={ref}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...props}
-			>
-				{children}
-			</div>
-		</ItemContext.Provider>
+		<div
+			{...rootProps(
+				props,
+				itemStyles.base,
+				root?.orientation === "horizontal" && itemStyles.horizontal,
+				root?.orientation === "grid" && itemStyles.grid,
+				alignStyles[align],
+				root?.variant === "divided" && dividedStyle,
+				root?.size && itemStyles[root.size],
+			)}
+		/>
 	);
 }
 
-export function Label({
-	ref,
-	className,
-	style,
-	xstyle,
-	children,
-	...props
-}: DescriptionListLabelProps) {
-	invariantDev(
-		useContext(ItemContext),
-		"DescriptionList.Label must be rendered inside DescriptionList.Item.",
-	);
-	const sx = stylex.props(
-		labelStyles.base,
-		textStyles.supporting,
-		fontWeightStyles.regular,
-		xstyle,
-	);
+function Label(props: DescriptionListLabelProps) {
 	return (
-		<dt
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		>
-			{children}
-		</dt>
+		<dt {...rootProps(props, labelStyles.base, textStyles.supporting, fontWeightStyles.regular)} />
 	);
 }
 
-export function Value({
-	ref,
-	className,
-	style,
-	xstyle,
-	children,
-	...props
-}: DescriptionListValueProps) {
-	invariantDev(
-		useContext(ItemContext),
-		"DescriptionList.Value must be rendered inside DescriptionList.Item.",
-	);
-	const root = useContext(RootContext);
-	const sx = stylex.props(
-		valueStyles.base,
-		root?.size && valueSizeStyles[root.size],
-		root?.orientation === "horizontal" && valueStyles.wide,
-		xstyle,
-	);
+function Value(props: DescriptionListValueProps) {
+	const root = use(RootContext);
+
 	return (
 		<dd
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		>
-			{children}
-		</dd>
+			{...rootProps(
+				props,
+				valueStyles.base,
+				root?.size && valueSizeStyles[root.size],
+				root?.orientation === "horizontal" && valueStyles.wide,
+			)}
+		/>
 	);
 }
 
-export function Actions({
-	ref,
-	className,
-	style,
-	xstyle,
-	children,
-	...props
-}: DescriptionListActionsProps) {
-	invariantDev(
-		useContext(ItemContext),
-		"DescriptionList.Actions must be rendered inside DescriptionList.Item.",
-	);
-	const root = useContext(RootContext);
-	const sx = stylex.props(
-		actionsStyles.base,
-		root?.size && actionSizeStyles[root.size],
-		root?.orientation === "horizontal" && actionsStyles.wide,
-		xstyle,
-	);
+function Actions(props: DescriptionListActionsProps) {
+	const root = use(RootContext);
+
 	return (
 		<dd
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		>
-			{children}
-		</dd>
+			{...rootProps(
+				props,
+				actionsStyles.base,
+				root?.size && actionSizeStyles[root.size],
+				root?.orientation === "horizontal" && actionsStyles.wide,
+			)}
+		/>
 	);
 }
 
 export const DescriptionList = { Root, Item, Label, Value, Actions } as const;
+
+const rootStyles = stylex.create({
+	base: {
+		margin: 0,
+		containerType: "inline-size",
+		display: "flex",
+		flexDirection: "column",
+		rowGap: tokens["--space-3"],
+		width: "stretch",
+	},
+	labelWidth: (value: string) => ({ "--_description-list-label-width": value }),
+	grid: {
+		columnGap: tokens["--space-4"],
+		display: "grid",
+		gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))",
+		rowGap: tokens["--space-4"],
+	},
+});
+
+const itemStyles = stylex.create({
+	base: {
+		columnGap: tokens["--space-3"],
+		display: "grid",
+		gridTemplateColumns: "minmax(0, 1fr) auto",
+		rowGap: tokens["--space-1"],
+		minWidth: 0,
+	},
+	horizontal: {
+		gridTemplateColumns: {
+			default: "minmax(0, 1fr) auto",
+			[containerBreakpoints.xs]: "var(--_description-list-label-width) minmax(0, 1fr) auto",
+		},
+	},
+	grid: {
+		gridColumnEnd: { default: "-1", [containerBreakpoints.xs]: "auto" },
+		gridColumnStart: { default: "1", [containerBreakpoints.xs]: "auto" },
+		gridTemplateColumns: "minmax(0, 1fr) auto",
+	},
+	divided: {
+		borderBlockEndColor: tokens["--border"],
+		borderBlockEndStyle: "solid",
+		borderBlockEndWidth: { default: "0px", ":not(:last-child)": "1px" },
+		paddingBlockEnd: { default: "0px", ":not(:last-child)": tokens["--space-3"] },
+	},
+	gridDivided: {
+		borderBlockEndColor: tokens["--border"],
+		borderBlockEndStyle: "solid",
+		borderBlockEndWidth: "1px",
+		paddingBlockEnd: tokens["--space-3"],
+	},
+	sm: { rowGap: tokens["--space-0-5"] },
+	md: { rowGap: tokens["--space-1"] },
+	lg: { rowGap: tokens["--space-2"] },
+});
+
+const alignStyles = stylex.create({
+	start: { alignItems: "start" },
+	center: { alignItems: "center" },
+	baseline: { alignItems: "baseline" },
+});
+
+const labelStyles = stylex.create({
+	base: {
+		gridColumn: "1",
+		color: tokens["--fg-muted"],
+		overflowWrap: "anywhere",
+		minWidth: 0,
+	},
+});
+
+const valueStyles = stylex.create({
+	base: {
+		margin: 0,
+		gridColumnEnd: "-1",
+		gridColumnStart: "1",
+		overflowWrap: "anywhere",
+		minWidth: 0,
+	},
+	wide: {
+		gridColumnEnd: { default: "-1", [containerBreakpoints.xs]: "auto" },
+		gridColumnStart: { default: "1", [containerBreakpoints.xs]: "2" },
+	},
+});
+
+const actionsStyles = stylex.create({
+	base: { margin: 0, gridColumn: "2", gridRow: "1", minWidth: 0 },
+	wide: { gridColumn: { default: "2", [containerBreakpoints.xs]: "3" } },
+});

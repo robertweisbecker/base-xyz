@@ -1,29 +1,20 @@
 import { useRender } from "@base-ui/react/use-render";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps } from "react";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
-import { tokens } from "@/theme/tokens.stylex";
-
 import { Heading, type HeadingProps } from "@/components/heading/heading";
 import { Text, type TextProps } from "@/components/text/text";
+import { rootProps, type BaseStyleProps, type RootStyleProps } from "@/styles/props/base";
+import type { MarginProps } from "@/styles/props/spacing.stylex";
+import { tokens } from "@/theme/tokens.stylex";
 import { cardVars } from "./card-vars.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
-type StyledPartProps<T> = Omit<T, "className" | "style" | "xstyle"> &
-	BaseStyleProps & {
-		className?: string;
-	};
+type StyledPartProps<T> = Omit<T, "className" | "style"> & BaseStyleProps & { className?: string };
 
 export type CardVariant = "elevated" | "muted" | "outline";
 export type CardSize = keyof typeof cardSizeVariants;
 
-export type CardRootProps = Omit<
-	StyledPartProps<useRender.ComponentProps<"div">>,
-	"render" | keyof MarginProps
-> &
-	MarginProps & {
-		render?: useRender.RenderProp;
+export type CardRootProps = Omit<useRender.ComponentProps<"div">, keyof RootStyleProps> &
+	RootStyleProps & {
 		size?: CardSize;
 		variant?: CardVariant;
 	};
@@ -33,47 +24,17 @@ export type CardContentProps = StyledPartProps<ComponentProps<"div">>;
 export type CardTitleProps = Omit<HeadingProps, keyof MarginProps>;
 export type CardDescriptionProps = Omit<TextProps, keyof MarginProps>;
 
-export function Root({
-	className,
-	ref,
-	render,
-	size = "md",
-	style,
-	xstyle,
-	variant = "elevated",
-	...props
-}: CardRootProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(
-		cardParts.root,
-		cardSizeVariants[size],
-		cardVariants[variant],
-		...marginStyles,
-		xstyle,
-	);
-
-	return useRender<{}, HTMLElement>({
+export function Root({ ref, render, size = "md", variant = "elevated", ...props }: CardRootProps) {
+	return useRender({
 		defaultTagName: "div",
 		ref,
 		render,
-		props: {
-			...rest,
-			className: attrJoin(sx.className, className),
-			style: mergeStyle(sx.style, style),
-		},
+		props: rootProps(props, cardParts.root, cardSizeVariants[size], cardVariants[variant]),
 	});
 }
 
-export function Header({ className, style, xstyle, ...props }: CardHeaderProps) {
-	const sx = stylex.props(cardParts.header, xstyle);
-
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+export function Header(props: CardHeaderProps) {
+	return <div {...rootProps(props, cardParts.header)} />;
 }
 
 export function Title(props: CardTitleProps) {
@@ -84,28 +45,12 @@ export function Description(props: CardDescriptionProps) {
 	return <Text size="2" color="muted" {...props} />;
 }
 
-export function Content({ className, style, xstyle, ...props }: CardContentProps) {
-	const sx = stylex.props(cardParts.content, xstyle);
-
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+export function Content(props: CardContentProps) {
+	return <div {...rootProps(props, cardParts.content)} />;
 }
 
-export function Footer({ className, style, xstyle, ...props }: CardFooterProps) {
-	const sx = stylex.props(cardParts.footer, xstyle);
-
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+export function Footer(props: CardFooterProps) {
+	return <div {...rootProps(props, cardParts.footer)} />;
 }
 
 const cardParts = stylex.create({

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Stack } from "@/components/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Text } from "@/components/text/text";
 import { Link } from "./link";
 
@@ -14,18 +14,9 @@ const meta = {
 	},
 	argTypes: {
 		children: { control: "text" },
-		href: { control: "text" },
-		external: { control: "boolean" },
-		color: {
-			control: "inline-radio",
-			options: ["accent", "neutral", "inherit"],
-		},
+		color: { control: "inline-radio", options: ["accent", "neutral", "inherit"] },
 	},
-	parameters: {
-		controls: {
-			include: ["children", "href", "external", "color"],
-		},
-	},
+	parameters: { controls: { include: ["children", "href", "external", "color"] } },
 } satisfies Meta<typeof Link>;
 
 export default meta;
@@ -34,41 +25,26 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 export const Examples: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={6}>
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Internal link
-				</Text>
-				<Link href="#account-settings">Account settings</Link>
-			</Stack>
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Neutral link
-				</Text>
-				<Link href="#project-overview" color="neutral">
-					Project overview
-				</Link>
-			</Stack>
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					External link
-				</Text>
+		<Specimens>
+			{(["accent", "neutral", "inherit"] as const).map((color) => (
+				<Specimen key={color} label={color}>
+					<Link href="#account-settings" color={color}>
+						Account settings
+					</Link>
+				</Specimen>
+			))}
+			<Specimen label="External link">
 				<Link href="https://base-ui.com/" external>
 					Base UI documentation
 				</Link>
-			</Stack>
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					In a sentence
-				</Text>
+			</Specimen>
+			<Specimen label="In a sentence">
 				<Text>
 					Review the <Link href="#release-notes">release notes</Link> before upgrading.
 				</Text>
-			</Stack>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };

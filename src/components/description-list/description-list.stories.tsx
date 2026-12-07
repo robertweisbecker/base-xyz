@@ -4,8 +4,7 @@ import { DescriptionList } from "@/components";
 import { Badge } from "@/components/badge/badge";
 import { Code } from "@/components/code/code";
 import { Link } from "@/components/link/link";
-import { Stack } from "@/components/layout/layout";
-import { Text } from "@/components/text/text";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { VisuallyHidden } from "@/components/visually-hidden/visually-hidden";
 
 type PlaygroundArgs = {
@@ -78,166 +77,129 @@ export const Playground: Story = {
 	),
 };
 
+const orientations = ["horizontal", "grid", "vertical"] as const;
+
 export const Orientations: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={6}>
-			<OrientationFixture
-				label="Horizontal"
-				orientation="horizontal"
-				testId="description-horizontal"
-			/>
-			<OrientationFixture label="Grid" orientation="grid" testId="description-grid" />
-			<OrientationFixture label="Vertical" orientation="vertical" testId="description-vertical" />
-		</Stack>
+		<Specimens>
+			{orientations.map((orientation) => (
+				<Specimen key={orientation} label={orientation} fill>
+					<div
+						data-testid={`description-${orientation}`}
+						style={{ maxWidth: "42rem", minWidth: "12rem", resize: "horizontal", overflow: "auto" }}
+					>
+						<DescriptionList.Root orientation={orientation} variant="divided">
+							{["Workspace", "Owner", "Region"].map((name) => (
+								<DescriptionList.Item key={name}>
+									<DescriptionList.Label>{name}</DescriptionList.Label>
+									<DescriptionList.Value>
+										{name === "Owner" ? <Code>maya@example.com</Code> : "Acme Design"}
+									</DescriptionList.Value>
+									{name === "Workspace" ? (
+										<DescriptionList.Actions>
+											<Link href="#workspace">
+												Change<VisuallyHidden> workspace</VisuallyHidden>
+											</Link>
+										</DescriptionList.Actions>
+									) : null}
+								</DescriptionList.Item>
+							))}
+						</DescriptionList.Root>
+					</div>
+				</Specimen>
+			))}
+		</Specimens>
 	),
 };
 
 export const Sizes: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={5}>
+		<Specimens>
 			{(["sm", "md", "lg"] as const).map((size) => (
-				<DescriptionList.Root key={size} size={size} variant="divided">
-					<DescriptionList.Item>
-						<DescriptionList.Label>{size} size</DescriptionList.Label>
-						<DescriptionList.Value>Example value</DescriptionList.Value>
-					</DescriptionList.Item>
-				</DescriptionList.Root>
+				<Specimen key={size} label={size} fill>
+					<DescriptionList.Root size={size} variant="divided">
+						<DescriptionList.Item>
+							<DescriptionList.Label>Workspace</DescriptionList.Label>
+							<DescriptionList.Value>Acme Design</DescriptionList.Value>
+						</DescriptionList.Item>
+					</DescriptionList.Root>
+				</Specimen>
 			))}
-		</Stack>
+		</Specimens>
 	),
 };
+
+const overrideItems = (prefix: string) =>
+	["one", "two"].map((name) => (
+		<DescriptionList.Item key={name}>
+			<DescriptionList.Label>
+				{prefix} {name}
+			</DescriptionList.Label>
+			<DescriptionList.Value>Value {name}</DescriptionList.Value>
+		</DescriptionList.Item>
+	));
 
 export const Examples: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={4}>
-			<DescriptionList.Root data-testid="description-examples" variant="divided" m={2}>
-				<DescriptionList.Item>
-					<DescriptionList.Label>Workspace</DescriptionList.Label>
-					<DescriptionList.Value>Acme Design</DescriptionList.Value>
-					<DescriptionList.Actions>
-						<Link href="#workspace-name">
-							Change<VisuallyHidden> workspace name</VisuallyHidden>
-						</Link>
-					</DescriptionList.Actions>
-				</DescriptionList.Item>
-				<DescriptionList.Item>
-					<DescriptionList.Label>Plan</DescriptionList.Label>
-					<DescriptionList.Value>
-						<Badge hue="accent">Pro</Badge> <Code>team_01</Code>
-					</DescriptionList.Value>
-				</DescriptionList.Item>
-				<DescriptionList.Item>
-					<DescriptionList.Label>Workspace name</DescriptionList.Label>
-					<DescriptionList.Value>Acme Design</DescriptionList.Value>
-					<DescriptionList.Actions>
-						<Link href="#name">
-							Change<VisuallyHidden> workspace name</VisuallyHidden>
-						</Link>
-					</DescriptionList.Actions>
-				</DescriptionList.Item>
-				<DescriptionList.Item>
-					<DescriptionList.Label>Billing email</DescriptionList.Label>
-					<DescriptionList.Value>
-						<Link href="#billing">Add billing email</Link>
-					</DescriptionList.Value>
-				</DescriptionList.Item>
-				<DescriptionList.Item>
-					<DescriptionList.Label>Workspace ID</DescriptionList.Label>
-					<DescriptionList.Value>
-						workspace_identifier_01J8F5Z3NQ7P3C2L9V8K6M4A1B
-					</DescriptionList.Value>
-				</DescriptionList.Item>
-				<DescriptionList.Item>
-					<DescriptionList.Label>Region</DescriptionList.Label>
-					<DescriptionList.Value>US West</DescriptionList.Value>
-				</DescriptionList.Item>
-				<DescriptionList.Item data-testid="description-multiple-group">
-					<DescriptionList.Label>Primary region</DescriptionList.Label>
-					<DescriptionList.Label>Fallback region</DescriptionList.Label>
-					<DescriptionList.Value>US West</DescriptionList.Value>
-					<DescriptionList.Value>US East</DescriptionList.Value>
-					<DescriptionList.Actions>
-						<Link href="#regions">
-							Change<VisuallyHidden> regions</VisuallyHidden>
-						</Link>
-					</DescriptionList.Actions>
-				</DescriptionList.Item>
-			</DescriptionList.Root>
-			<DescriptionList.Root data-testid="description-xstyle-override" xstyle={storyStyles.override}>
-				<DescriptionList.Item>
-					<DescriptionList.Label>Override one</DescriptionList.Label>
-					<DescriptionList.Value>First value</DescriptionList.Value>
-				</DescriptionList.Item>
-				<DescriptionList.Item>
-					<DescriptionList.Label>Override two</DescriptionList.Label>
-					<DescriptionList.Value>Second value</DescriptionList.Value>
-				</DescriptionList.Item>
-			</DescriptionList.Root>
-			<DescriptionList.Root
-				data-testid="description-native-override"
-				xstyle={storyStyles.override}
-				style={{ rowGap: "2px" }}
-			>
-				<DescriptionList.Item>
-					<DescriptionList.Label>Native one</DescriptionList.Label>
-					<DescriptionList.Value>First value</DescriptionList.Value>
-				</DescriptionList.Item>
-				<DescriptionList.Item>
-					<DescriptionList.Label>Native two</DescriptionList.Label>
-					<DescriptionList.Value>Second value</DescriptionList.Value>
-				</DescriptionList.Item>
-			</DescriptionList.Root>
-		</Stack>
+		<Specimens>
+			<Specimen label="Divided with actions, multiple terms, and root margin" fill>
+				<DescriptionList.Root data-testid="description-examples" variant="divided" m={2}>
+					<DescriptionList.Item>
+						<DescriptionList.Label>Workspace</DescriptionList.Label>
+						<DescriptionList.Value>Acme Design</DescriptionList.Value>
+						<DescriptionList.Actions>
+							<Link href="#workspace-name">
+								Change<VisuallyHidden> workspace name</VisuallyHidden>
+							</Link>
+						</DescriptionList.Actions>
+					</DescriptionList.Item>
+					<DescriptionList.Item>
+						<DescriptionList.Label>Plan</DescriptionList.Label>
+						<DescriptionList.Value>
+							<Badge hue="accent">Pro</Badge> <Code>team_01</Code>
+						</DescriptionList.Value>
+					</DescriptionList.Item>
+					<DescriptionList.Item>
+						<DescriptionList.Label>Workspace ID</DescriptionList.Label>
+						<DescriptionList.Value>
+							workspace_identifier_01J8F5Z3NQ7P3C2L9V8K6M4A1B
+						</DescriptionList.Value>
+					</DescriptionList.Item>
+					<DescriptionList.Item data-testid="description-multiple-group">
+						<DescriptionList.Label>Primary region</DescriptionList.Label>
+						<DescriptionList.Label>Fallback region</DescriptionList.Label>
+						<DescriptionList.Value>US West</DescriptionList.Value>
+						<DescriptionList.Value>US East</DescriptionList.Value>
+						<DescriptionList.Actions>
+							<Link href="#regions">
+								Change<VisuallyHidden> regions</VisuallyHidden>
+							</Link>
+						</DescriptionList.Actions>
+					</DescriptionList.Item>
+				</DescriptionList.Root>
+			</Specimen>
+			<Specimen label="xstyle override" fill>
+				<DescriptionList.Root
+					data-testid="description-xstyle-override"
+					xstyle={storyStyles.override}
+				>
+					{overrideItems("Override")}
+				</DescriptionList.Root>
+			</Specimen>
+			<Specimen label="Native style wins over xstyle" fill>
+				<DescriptionList.Root
+					data-testid="description-native-override"
+					xstyle={storyStyles.override}
+					style={{ rowGap: "2px" }}
+				>
+					{overrideItems("Native")}
+				</DescriptionList.Root>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-function OrientationFixture({
-	label,
-	orientation,
-	testId,
-}: {
-	label: string;
-	orientation: PlaygroundArgs["orientation"];
-	testId: string;
-}) {
-	return (
-		<Stack gap={2}>
-			<Text size="1" color="muted">
-				{label}
-			</Text>
-			<div
-				data-testid={testId}
-				style={{
-					maxWidth: "42rem",
-					minWidth: "12rem",
-					width: "100%",
-					resize: "horizontal",
-					overflow: "auto",
-				}}
-			>
-				<DescriptionList.Root orientation={orientation} variant="divided">
-					{["Workspace", "Owner", "Region"].map((name) => (
-						<DescriptionList.Item key={name}>
-							<DescriptionList.Label>{name}</DescriptionList.Label>
-							<DescriptionList.Value>
-								{name === "Owner" ? <Code>maya@example.com</Code> : "Acme Design"}
-							</DescriptionList.Value>
-							{name === "Workspace" ? (
-								<DescriptionList.Actions>
-									<Link href="#workspace">
-										Change<VisuallyHidden> workspace</VisuallyHidden>
-									</Link>
-								</DescriptionList.Actions>
-							) : null}
-						</DescriptionList.Item>
-					))}
-				</DescriptionList.Root>
-			</div>
-		</Stack>
-	);
-}
 
 const storyStyles = stylex.create({ override: { rowGap: "20px" } });

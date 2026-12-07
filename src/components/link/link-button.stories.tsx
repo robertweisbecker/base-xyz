@@ -2,7 +2,7 @@ import { IconArrowRight, IconPlus } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 import { Stack } from "@/components/layout";
-import { Text } from "@/components/text";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { LinkButton } from "./link-button";
 
 const iconOptions = {
@@ -29,21 +29,10 @@ const meta = {
 	},
 	argTypes: {
 		children: { control: "text" },
-		endSlot: {
-			control: "select",
-			mapping: iconOptions,
-			options: Object.keys(iconOptions),
-		},
-		external: { control: "boolean" },
-		href: { control: "text" },
-		render: { control: false },
+		endSlot: { control: "select", mapping: iconOptions, options: Object.keys(iconOptions) },
 		shape: { control: "select", options: ["default", "pill", "circle", "square"] },
 		size: { control: "select", options: ["xs", "sm", "md", "lg"] },
-		startSlot: {
-			control: "select",
-			mapping: iconOptions,
-			options: Object.keys(iconOptions),
-		},
+		startSlot: { control: "select", mapping: iconOptions, options: Object.keys(iconOptions) },
 		variant: {
 			control: "select",
 			options: ["primary", "subtle", "secondary", "neutral", "ghost", "plain", "error"],
@@ -70,11 +59,8 @@ export const Playground: Story = {};
 export const Examples: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={6}>
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Actions that navigate
-				</Text>
+		<Specimens>
+			<Specimen label="Actions that navigate">
 				<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
 					<LinkButton href="#create-project" startSlot={<IconPlus size="1em" aria-hidden />}>
 						Create project
@@ -90,11 +76,8 @@ export const Examples: Story = {
 						Base UI guidance
 					</LinkButton>
 				</Stack>
-			</Stack>
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Sizes and shapes
-				</Text>
+			</Specimen>
+			<Specimen label="Sizes and shapes">
 				<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
 					<LinkButton href="#previous" size="xs" variant="ghost">
 						Previous
@@ -110,21 +93,25 @@ export const Examples: Story = {
 						Invite people
 					</LinkButton>
 				</Stack>
-			</Stack>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
 
 export const Rendering: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<LinkButton
-			id="link-button-rendered"
-			render={<RouterLink to="#router-dashboard" />}
-			variant="secondary"
-		>
-			Open dashboard
-		</LinkButton>
+		<Specimens>
+			<Specimen label="Rendered as a router link">
+				<LinkButton
+					id="link-button-rendered"
+					render={<RouterLink to="#router-dashboard" />}
+					variant="secondary"
+				>
+					Open dashboard
+				</LinkButton>
+			</Specimen>
+		</Specimens>
 	),
 };
 

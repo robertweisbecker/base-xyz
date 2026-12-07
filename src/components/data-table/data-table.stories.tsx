@@ -1,16 +1,21 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import x from "@stylexjs/atoms";
-import { Icon } from "@/components/icons";
-import * as stylex from "@stylexjs/stylex";
-import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
-import { PageHeader } from "@/blocks/page-header/page-header";
+import {
+	IconArrowClockwise,
+	IconBrowserPointer,
+	IconCircleXFill,
+	IconCopy,
+	IconTrash,
+} from "fyicons";
+import { useCallback, useState, useSyncExternalStore } from "react";
+import { Avatar } from "@/components/avatar/avatar";
 import { Badge } from "@/components/badge/badge";
-import { CommandPalette } from "@/components/command-palette/command-palette";
-import { Breadcrumbs } from "@/components/breadcrumbs/breadcrumbs";
-import { Kbd } from "@/components/kbd/kbd";
-import { Text } from "@/components/text/text";
+import { Button } from "@/components/button";
 import { Code } from "@/components/code/code";
-import { tokens } from "@/theme/tokens.stylex";
+import { Icon } from "@/components/icons";
+import { Stack } from "@/components/layout/layout";
+import { Loader } from "@/components/loader";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
+import { Text } from "@/components/text/text";
 import {
 	DataTable,
 	type DataTableColumnDef,
@@ -19,23 +24,6 @@ import {
 	type DataTableRow,
 	type DataTableToolbarControls,
 } from "./data-table";
-import { Loader } from "@/components/loader";
-import { Button } from "@/components/button";
-import {
-	IconArrowClockwise,
-	IconArrowRevertHistory,
-	IconBrowserPointer,
-	IconChevronRight,
-	IconCirclePlus,
-	IconCircleXFill,
-	IconCogWheel,
-	IconCopy,
-	IconListLog,
-	IconTrash,
-	IconViewText,
-} from "fyicons";
-import { Avatar } from "@/components/avatar/avatar";
-import { Stack } from "@/components/layout/layout";
 
 type Deployment = {
 	id: string;
@@ -46,142 +34,31 @@ type Deployment = {
 	url: string;
 };
 
-type DeploymentCommand = {
-	description: string;
-	group: string;
-	icon: ReactNode;
-	id: string;
-	keywords: string;
-	shortcut?: string;
-	title: string;
-};
-
-type DeploymentCommandGroup = {
-	id: string;
-	items: DeploymentCommand[];
-	label: string;
-};
-
-const deployments: Deployment[] = [
-	{
-		id: "dep_3gt9m",
-		environment: "Production",
-		owner: "Maya Chen",
-		status: "Deployed",
-		updated: "2 minutes ago",
-		url: "app.example.com",
-	},
-	{
-		id: "dep_8b21x",
-		environment: "Preview",
-		owner: "Ari Patel",
-		status: "Building",
-		updated: "12 minutes ago",
-		url: "feature-auth.example.com",
-	},
-	{
-		id: "dep_4yf72",
-		environment: "Staging",
-		owner: "Sam Rivera",
-		status: "Failed",
-		updated: "24 minutes ago",
-		url: "staging.example.com",
-	},
-	{
-		id: "dep_9km30",
-		environment: "Preview",
-		owner: "Noah Kim",
-		status: "Deployed",
-		updated: "41 minutes ago",
-		url: "checkout-copy.example.com",
-	},
-	{
-		id: "dep_1rx64",
-		environment: "Production",
-		owner: "Iris Wu",
-		status: "Deployed",
-		updated: "1 minute ago",
-		url: "docs.example.com",
-	},
-];
-
-const commandGroups: DeploymentCommandGroup[] = [
-	{
-		id: "deployments",
-		label: "Deployments",
-		items: [
-			{
-				id: "search-deployments",
-				title: "Find a deployment",
-				description: "Search the deployment table by URL or owner.",
-				group: "Deployments",
-				keywords: "find filter search url owner",
-				shortcut: "/",
-				icon: <IconViewText size="1em" aria-hidden />,
-			},
-			{
-				id: "new-deployment",
-				title: "Create deployment",
-				description: "Start a production or preview deployment.",
-				group: "Deployments",
-				keywords: "new create publish deploy",
-				shortcut: "N",
-				icon: <IconCirclePlus size="1em" aria-hidden />,
-			},
-			{
-				id: "retry-failed",
-				title: "Retry failed deployments",
-				description: "Queue a redeploy for every failed target.",
-				group: "Maintenance",
-				keywords: "failed retry rebuild",
-				icon: <IconArrowRevertHistory size="1em" aria-hidden />,
-			},
-		],
-	},
-	{
-		id: "admin",
-		label: "Admin",
-		items: [
-			{
-				id: "view-logs",
-				title: "View logs",
-				description: "View the logs for the selected deployment.",
-				group: "Admin",
-				keywords: "logs view",
-				icon: <IconListLog size="1em" aria-hidden />,
-			},
-			{
-				id: "open-settings",
-				title: "Deployment settings",
-				description: "Manage environments and visibility defaults.",
-				group: "Maintenance",
-				keywords: "settings environments visibility",
-				icon: <IconCogWheel size="1em" aria-hidden />,
-			},
-		],
-	},
-];
+const deployments: Deployment[] = (
+	[
+		["dep_3gt9m", "Production", "Maya Chen", "Deployed", "2 minutes ago", "app.example.com"],
+		["dep_8b21x", "Preview", "Ari Patel", "Building", "12 minutes ago", "feature-auth.example.com"],
+		["dep_4yf72", "Staging", "Sam Rivera", "Failed", "24 minutes ago", "staging.example.com"],
+		["dep_9km30", "Preview", "Noah Kim", "Deployed", "41 minutes ago", "checkout-copy.example.com"],
+		["dep_1rx64", "Production", "Iris Wu", "Deployed", "1 minute ago", "docs.example.com"],
+	] as const
+).map(([id, environment, owner, status, updated, url]) => ({
+	id,
+	environment,
+	owner,
+	status,
+	updated,
+	url,
+}));
 
 const columns: Array<DataTableColumnDef<Deployment>> = [
 	{
 		accessorKey: "url",
 		header: "URL",
 		cell: ({ row }) => (
-			<span {...stylex.props(storyParts.urlCell)}>
-				{/* {row.getCanExpand() ? (
-					<IconButton
-						type="button"
-						variant="ghost"
-						size="xs"
-						aria-expanded={row.getIsExpanded()}
-						label={`${row.getIsExpanded() ? "Collapse" : "Expand"} ${row.original.url}`}
-						tooltip={false}
-						onClick={row.getToggleExpandedHandler()}
-						icon={row.getIsExpanded() ? <CaretDownIcon aria-hidden /> : <CaretRightIcon aria-hidden />}
-					/>
-				) : null} */}
-				<span {...stylex.props(storyParts.url)}>{row.original.url}</span>
-			</span>
+			<Text render={<span />} size="2" fontWeight="medium">
+				{row.original.url}
+			</Text>
 		),
 	},
 	{
@@ -202,14 +79,12 @@ const columns: Array<DataTableColumnDef<Deployment>> = [
 		accessorKey: "owner",
 		header: "Owner",
 		cell: ({ row }) => (
-			<>
-				<Stack gap={2} align="center" orientation="horizontal" wrap="nowrap">
-					<Avatar name={row.original.owner} size={5} />
-					<Text size="2" color="muted" render={<span />} wrap="truncate">
-						{row.original.owner}
-					</Text>
-				</Stack>
-			</>
+			<Stack gap={2} align="center" orientation="horizontal" wrap="nowrap">
+				<Avatar name={row.original.owner} size={5} />
+				<Text size="2" color="muted" render={<span />} wrap="truncate">
+					{row.original.owner}
+				</Text>
+			</Stack>
 		),
 	},
 	{
@@ -247,26 +122,12 @@ const meta = {
 		rowSelection: true,
 	},
 	argTypes: {
-		columns: { table: { disable: true } },
-		data: { table: { disable: true } },
 		emptyLabel: { control: "text" },
-		filterColumnId: {
-			control: "select",
-			options: ["url", "owner", "environment", "status"],
-		},
-		filters: { table: { disable: true } },
+		filterColumnId: { control: "select", options: ["url", "owner", "environment", "status"] },
 		filterPlaceholder: { control: "text" },
-		getColumnLabel: { table: { disable: true } },
-		getRowActions: { table: { disable: true } },
-		getRowCanExpand: { table: { disable: true } },
-		getRowId: { table: { disable: true } },
-		initialColumnVisibility: { control: "object" },
-		renderExpandedRow: { table: { disable: true } },
-		renderToolbar: { table: { disable: true } },
-		showExpandColumn: { table: { disable: true } },
-		style: { table: { disable: true } },
-		toolbarEndSlot: { table: { disable: true } },
-		xstyle: { table: { disable: true } },
+	},
+	parameters: {
+		controls: { include: ["emptyLabel", "filterColumnId", "filterPlaceholder", "rowSelection"] },
 	},
 } satisfies Meta<typeof DataTable>;
 
@@ -277,45 +138,31 @@ export const Playground: Story = {
 	render: (args: Partial<DataTableProps<Deployment>>) => <DeploymentTable {...args} />,
 };
 
-type ActionIdentityRow = {
-	id: string;
-	name: string;
-};
-
-const actionIdentityRows: ActionIdentityRow[] = [{ id: "row-1", name: "First record" }];
-
-const actionIdentityColumns: Array<DataTableColumnDef<ActionIdentityRow>> = [
-	{
-		accessorKey: "name",
-		header: "Name",
-	},
-];
-
+type ActionIdentityRow = { id: string; name: string };
 const actionIdentityLabels = {
 	archive: "Archive record",
 	copy: "Copy record",
 	delete: "Delete record",
 	view: "View record",
 } as const;
-
 type ActionIdentityId = keyof typeof actionIdentityLabels;
 type ActionIdentityState = {
 	actionOrder: ActionIdentityId[];
 	disabledAction: ActionIdentityId | null;
 };
 
+/** An external store so action changes re-render the table while a row action menu stays open. */
 function createActionIdentityStore() {
 	let state: ActionIdentityState = {
 		actionOrder: ["view", "archive", "delete"],
 		disabledAction: null,
 	};
 	const listeners = new Set<() => void>();
-
 	return {
 		getSnapshot: () => state,
-		setState(nextState: ActionIdentityState) {
-			state = nextState;
-			listeners.forEach((listener) => listener());
+		setState(nextState: Partial<ActionIdentityState>) {
+			state = { ...state, ...nextState };
+			for (const listener of listeners) listener();
 		},
 		subscribe(listener: () => void) {
 			listeners.add(listener);
@@ -324,86 +171,59 @@ function createActionIdentityStore() {
 	};
 }
 
-export const ActionIdentity: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
-	render: () => <ActionIdentityFixture />,
-};
-
 function ActionIdentityFixture() {
-	const [actionStore] = useState(createActionIdentityStore);
+	const [store] = useState(createActionIdentityStore);
 	const { actionOrder } = useSyncExternalStore(
-		actionStore.subscribe,
-		actionStore.getSnapshot,
-		actionStore.getSnapshot,
+		store.subscribe,
+		store.getSnapshot,
+		store.getSnapshot,
 	);
 	const [selectedAction, setSelectedAction] = useState<string | null>(null);
-	const getActionIdentityActions = useCallback(
+	const getRowActions = useCallback(
 		(row: DataTableRow<ActionIdentityRow>) =>
-			actionStore.getSnapshot().actionOrder.map((id) => ({
+			store.getSnapshot().actionOrder.map((id) => ({
 				id,
 				label: actionIdentityLabels[id],
-				disabled: actionStore.getSnapshot().disabledAction === id,
+				disabled: store.getSnapshot().disabledAction === id,
 				onSelect: () => setSelectedAction(`${id}:${row.original.id}`),
 			})),
-		[actionStore],
+		[store],
 	);
-
-	function updateActionOrder(nextActionOrder: ActionIdentityId[]) {
+	const setOrder = (order: ActionIdentityId[]) => {
 		setSelectedAction(null);
-		actionStore.setState({ ...actionStore.getSnapshot(), actionOrder: nextActionOrder });
-	}
-
-	function updateDisabledAction(nextDisabledAction: ActionIdentityId) {
-		actionStore.setState({
-			...actionStore.getSnapshot(),
-			disabledAction: nextDisabledAction,
-		});
-	}
+		store.setState({ actionOrder: order });
+	};
+	const controls: Array<[string, () => void]> = [
+		["Reorder actions", () => setOrder(["archive", "delete", "view"])],
+		[
+			"Insert action",
+			() => {
+				if (!actionOrder.includes("copy")) setOrder(["view", "archive", "copy", "delete"]);
+			},
+		],
+		["Remove action", () => setOrder(actionOrder.filter((id) => id !== "copy"))],
+		["Disable delete action", () => store.setState({ disabledAction: "delete" })],
+	];
 
 	return (
 		<Stack gap={3} data-testid="data-table-action-identity-fixture">
 			<Stack gap={2} orientation="horizontal" wrap="wrap">
-				<Button
-					onClick={(event) => {
-						event.stopPropagation();
-						updateActionOrder(["archive", "delete", "view"]);
-					}}
-				>
-					Reorder actions
-				</Button>
-				<Button
-					onClick={(event) => {
-						event.stopPropagation();
-						if (!actionOrder.includes("copy")) {
-							updateActionOrder(["view", "archive", "copy", "delete"]);
-						}
-					}}
-				>
-					Insert action
-				</Button>
-				<Button
-					onClick={(event) => {
-						event.stopPropagation();
-						updateActionOrder(actionOrder.filter((id) => id !== "copy"));
-					}}
-				>
-					Remove action
-				</Button>
-				<Button
-					onClick={(event) => {
-						event.stopPropagation();
-						updateDisabledAction("delete");
-					}}
-				>
-					Disable delete action
-				</Button>
+				{controls.map(([label, onClick]) => (
+					<Button
+						key={label}
+						onClick={(event) => {
+							event.stopPropagation();
+							onClick();
+						}}
+					>
+						{label}
+					</Button>
+				))}
 			</Stack>
 			<DataTable
-				columns={actionIdentityColumns}
-				data={actionIdentityRows}
-				getRowActions={getActionIdentityActions}
+				columns={[{ accessorKey: "name", header: "Name" }]}
+				data={[{ id: "row-1", name: "First record" }]}
+				getRowActions={getRowActions}
 				getRowId={(row) => row.id}
 			/>
 			<Text role="status">{selectedAction ?? "No action selected"}</Text>
@@ -411,90 +231,61 @@ function ActionIdentityFixture() {
 	);
 }
 
-export const Composition: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
-	render: () => (
-		<Stack gap={5} xstyle={storyParts.composition}>
-			<PageHeader
-				breadcrumbs={
-					<Breadcrumbs.Root size="sm">
-						<Breadcrumbs.Link href="#">Repositories</Breadcrumbs.Link>
-						<Breadcrumbs.Separator />
-						<Breadcrumbs.Current>base-stylex-lab</Breadcrumbs.Current>
-					</Breadcrumbs.Root>
-				}
-				title="Deployments"
-				description="Monitor production and preview releases across environments."
-				actions={
-					<>
-						<DeploymentCommandPalette />
-						<Button size="sm">Create deployment</Button>
-					</>
-				}
-			/>
-			<DeploymentTable
-				filterColumnId="url"
-				filterPlaceholder="Search by URL…"
-				initialColumnVisibility={{ updated: true }}
-				rowSelection
-			/>
-		</Stack>
-	),
-};
-
-export const ToolbarComposition: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
-	render: () => <ToolbarCompositionFixture />,
-};
-
 function ToolbarCompositionFixture() {
 	const [status, setStatus] = useState("No toolbar action yet");
+	const renderToolbar = (controls: DataTableToolbarControls) => {
+		const filter = (columnId: string) =>
+			controls.filters.find((item) => item.columnId === columnId)?.control;
+		return (
+			<>
+				{controls.search}
+				{filter("environment")}
+				<Button
+					data-testid="data-table-toolbar-custom-action"
+					onClick={() => setStatus("Refreshed deployments")}
+				>
+					Refresh data
+				</Button>
+				{filter("status")}
+				{controls.columnVisibility}
+				{controls.endSlot}
+			</>
+		);
+	};
 
 	return (
 		<Stack gap={3} data-testid="data-table-toolbar-composition-fixture">
 			<DeploymentTable
 				filterColumnId="url"
 				filterPlaceholder="Search by URL…"
-				renderToolbar={(controls) => (
-					<ToolbarCompositionContent
-						controls={controls}
-						onRefresh={() => setStatus("Refreshed deployments")}
-					/>
-				)}
-				rowSelection
+				renderToolbar={renderToolbar}
 			/>
 			<Text role="status">{status}</Text>
 		</Stack>
 	);
 }
 
-function ToolbarCompositionContent({
-	controls,
-	onRefresh,
-}: {
-	controls: DataTableToolbarControls;
-	onRefresh: () => void;
-}) {
-	const environmentFilter = controls.filters.find(({ columnId }) => columnId === "environment");
-	const statusFilter = controls.filters.find(({ columnId }) => columnId === "status");
+export const ActionIdentity: Story = {
+	parameters: { controls: { disable: true } },
+	render: () => (
+		<Specimens>
+			<Specimen label="Row actions keep identity and focus while actions change" fill>
+				<ActionIdentityFixture />
+			</Specimen>
+		</Specimens>
+	),
+};
 
-	return (
-		<>
-			{controls.search}
-			{environmentFilter?.control}
-			<Button data-testid="data-table-toolbar-custom-action" onClick={onRefresh}>
-				Refresh data
-			</Button>
-			{statusFilter?.control}
-			{controls.columnVisibility}
-			{controls.endSlot}
-		</>
-	);
-}
+export const ToolbarComposition: Story = {
+	parameters: { controls: { disable: true } },
+	render: () => (
+		<Specimens>
+			<Specimen label="Reordered toolbar controls with custom content" fill>
+				<ToolbarCompositionFixture />
+			</Specimen>
+		</Specimens>
+	),
+};
 
 function DeploymentTable(args: Partial<DataTableProps<Deployment>>) {
 	return (
@@ -505,27 +296,11 @@ function DeploymentTable(args: Partial<DataTableProps<Deployment>>) {
 			filters={filters}
 			getRowId={(deployment) => deployment.id}
 			initialColumnVisibility={args.initialColumnVisibility ?? { updated: true }}
-			showExpandColumn={true}
 			renderExpandedRow={(row) => (
-				<Stack gap={1}>
-					<Text size="2" color="muted">
-						Deployment <Code>{row.original.id}</Code> was last updated by{" "}
-						<Text size="2" fontWeight="medium" render={<span />}>
-							{row.original.owner}
-						</Text>
-						.
-					</Text>
-					<Text size="1" color="muted">
-						Target:{" "}
-						<Text size="1" fontWeight="medium" render={<span />}>
-							{row.original.environment}
-						</Text>{" "}
-						∙ Hostname:{" "}
-						<Text size="1" fontWeight="medium" render={<span />}>
-							{row.original.url}
-						</Text>{" "}
-					</Text>
-				</Stack>
+				<Text size="2" color="muted">
+					Deployment <Code>{row.original.id}</Code> was last updated by {row.original.owner} on{" "}
+					{row.original.environment} ({row.original.url}).
+				</Text>
 			)}
 			getRowActions={(row) => [
 				{ id: "view", label: "View deployment", icon: <IconBrowserPointer size="1em" /> },
@@ -552,100 +327,17 @@ function DeploymentTable(args: Partial<DataTableProps<Deployment>>) {
 	);
 }
 
-function DeploymentCommandPalette() {
-	return (
-		<CommandPalette.Root
-			shortcut
-			trigger={
-				<CommandPalette.Trigger size="sm" xstyle={x.paddingInlineEnd(tokens["--space-2"])}>
-					Actions
-				</CommandPalette.Trigger>
-			}
-			items={commandGroups}
-			itemToStringValue={commandToStringValue}
-		>
-			<CommandPalette.Input placeholder="Search deployments and actions…" />
-			<CommandPalette.List>
-				{(group: DeploymentCommandGroup) => (
-					<CommandPalette.Group key={group.id} items={group.items}>
-						<CommandPalette.GroupLabel>{group.label}</CommandPalette.GroupLabel>
-						<CommandPalette.Items>
-							{(command: DeploymentCommand) => (
-								<CommandPalette.Item
-									key={command.id}
-									value={command}
-									startSlot={command.icon}
-									description={command.description}
-									shortcut={command.shortcut}
-									endSlot={
-										!command.shortcut ? <IconChevronRight size="1em" aria-hidden /> : undefined
-									}
-								>
-									{command.title}
-								</CommandPalette.Item>
-							)}
-						</CommandPalette.Items>
-					</CommandPalette.Group>
-				)}
-			</CommandPalette.List>
-			<CommandPalette.Empty />
-			<CommandPalette.Footer>
-				<Stack align="center" gap={2} orientation="horizontal">
-					<Kbd size="sm">↑↓</Kbd>
-					Navigate
-				</Stack>
-				<Stack align="center" gap={2} orientation="horizontal">
-					<Kbd size="sm">↵</Kbd>
-					Select
-				</Stack>
-			</CommandPalette.Footer>
-		</CommandPalette.Root>
-	);
-}
-
-function commandToStringValue(item: DeploymentCommand | DeploymentCommandGroup) {
-	if ("title" in item) {
-		return item.title;
-	}
-	return item.label;
-}
+const statusBadges = {
+	Failed: { hue: "error", variant: undefined, icon: <IconCircleXFill size="1em" aria-hidden /> },
+	Building: { hue: "accent", variant: "elevated", icon: <Loader /> },
+	Deployed: { hue: "success", variant: undefined, icon: <Icon.Dot aria-hidden /> },
+} as const;
 
 function StatusBadge({ status }: { status: Deployment["status"] }) {
-	if (status === "Failed") {
-		return (
-			<Badge hue="error" startSlot={<IconCircleXFill size="1em" aria-hidden />}>
-				Failed
-			</Badge>
-		);
-	}
-
-	if (status === "Building") {
-		return (
-			<Badge hue="accent" variant="elevated" startSlot={<Loader />}>
-				Building
-			</Badge>
-		);
-	}
-
+	const { hue, variant, icon } = statusBadges[status];
 	return (
-		<Badge hue="success" startSlot={<Icon.Dot aria-hidden />}>
-			Deployed
+		<Badge hue={hue} variant={variant} startSlot={icon}>
+			{status}
 		</Badge>
 	);
 }
-
-const storyParts = stylex.create({
-	composition: {
-		maxWidth: "72rem",
-		width: "100%",
-	},
-	urlCell: {
-		gap: tokens["--space-1"],
-		alignItems: "center",
-		display: "inline-flex",
-		minWidth: 0,
-	},
-	url: {
-		fontWeight: tokens["--font-weight-medium"],
-	},
-});

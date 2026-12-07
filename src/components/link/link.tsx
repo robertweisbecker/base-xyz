@@ -1,11 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
-import { type ComponentProps } from "react";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { IconArrowUpRight } from "fyicons";
+import type { ComponentProps } from "react";
+import { rootProps, type BaseStyleProps } from "@/styles/props/base";
+import type { MarginProps } from "@/styles/props/spacing.stylex";
 import { tokens } from "@/theme/tokens.stylex";
 import { focusRing } from "@/styles/recipes/focus";
 import { attrJoin } from "@/utils/attr-join";
-import { externalLinkIndicator, resolveExternalLinkProps } from "./link-utils";
 
 export type LinkColor = keyof typeof linkColors;
 
@@ -16,36 +16,33 @@ export type LinkProps = Omit<ComponentProps<"a">, "style" | keyof MarginProps> &
 		color?: LinkColor;
 	};
 
+export const externalLinkIndicator = <IconArrowUpRight aria-hidden size="1em" />;
+
+/** External links open in a new tab and always carry `noopener noreferrer`. */
+export function externalLinkProps(external: boolean, rel?: string, target?: string) {
+	if (!external) return { rel, target };
+	const tokens = new Set(`${rel ?? ""} noopener noreferrer`.trim().split(/\s+/));
+	return { rel: [...tokens].join(" "), target: "_blank" };
+}
+
 export function Link({
-	ref,
 	children,
 	className,
 	external = false,
 	rel,
-	style,
 	target,
 	color = "accent",
-	xstyle,
 	...props
 }: LinkProps) {
-	const resolvedLinkProps = resolveExternalLinkProps({ external, rel, target });
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(
-		linkStyles.root,
-		linkColors[color],
-		focusRing.offset,
-		...marginStyles,
-		xstyle,
-	);
-
 	return (
 		<a
-			ref={ref}
-			className={attrJoin(sx.className, "xyz-link", className)}
-			style={mergeStyle(sx.style, style)}
-			rel={resolvedLinkProps.rel}
-			target={resolvedLinkProps.target}
-			{...rest}
+			{...externalLinkProps(external, rel, target)}
+			{...rootProps(
+				{ ...props, className: attrJoin("xyz-link", className) },
+				linkStyles.root,
+				linkColors[color],
+				focusRing.offset,
+			)}
 		>
 			{children}
 			{external ? externalLinkIndicator : null}

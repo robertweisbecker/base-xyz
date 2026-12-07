@@ -1,10 +1,9 @@
 import { IconArrowRight, IconBlueprint, IconCopy, IconFolderOpen } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import * as stylex from "@stylexjs/stylex";
 import { Avatar } from "@/components/avatar/avatar";
 import { Badge } from "@/components/badge/badge";
-import { Box, Stack } from "@/components/layout/layout";
-import { Separator } from "@/components/separator/separator";
+import { Box } from "@/components/layout/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Text } from "@/components/text/text";
 import { Item, type ItemDescriptionLayout, type ItemProps, type ItemVariant } from "./item";
 
@@ -55,28 +54,16 @@ const meta = {
 		variant: "default",
 	},
 	argTypes: {
-		_endSlot: {
-			control: "select",
-			options: Object.keys(endSlotOptions),
-		},
-		_startSlot: {
-			control: "select",
-			options: Object.keys(startSlotOptions),
-		},
+		_endSlot: { control: "select", options: Object.keys(endSlotOptions) },
+		_startSlot: { control: "select", options: Object.keys(startSlotOptions) },
 		description: { control: "text" },
-		descriptionLayout: {
-			control: "inline-radio",
-			options: descriptionLayouts,
-		},
-		endSlot: { control: false },
+		descriptionLayout: { control: "inline-radio", options: descriptionLayouts },
 		label: { control: "text" },
 		variant: { control: "inline-radio", options: itemVariants },
-		render: { control: false },
-		startSlot: { control: false },
 	},
 	decorators: [
 		(Story) => (
-			<Box xstyle={storyStyles.frame}>
+			<Box maxWidth="28rem">
 				<Story />
 			</Box>
 		),
@@ -111,16 +98,11 @@ export const Playground: Story = {
 };
 
 export const Layouts: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={6}>
+		<Specimens>
 			{descriptionLayouts.map((layout) => (
-				<Stack key={layout} gap={2}>
-					<Text color="muted" size="1">
-						{layout}
-					</Text>
+				<Specimen key={layout} label={layout} fill>
 					<Item
 						description={
 							layout === "inline-wrap"
@@ -136,38 +118,17 @@ export const Layouts: Story = {
 						label="Item label"
 						startSlot={<IconBlueprint aria-hidden size="1.25em" />}
 					/>
-				</Stack>
+				</Specimen>
 			))}
-		</Stack>
+		</Specimens>
 	),
 };
 
 export const Examples: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={6}>
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Settings row
-				</Text>
-				<Item
-					description="Invite teammates and manage workspace roles."
-					endSlot={
-						<Badge hue="accent" size="sm" variant="subtle">
-							Admin
-						</Badge>
-					}
-					label="Members"
-					startSlot={<IconFolderOpen aria-hidden size="1.25em" />}
-				/>
-			</Stack>
-			<Separator />
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Avatar media
-				</Text>
+		<Specimens>
+			<Specimen label="Avatar media" fill>
 				<Item
 					description="Last active 2 hours ago"
 					descriptionLayout="inline"
@@ -175,12 +136,8 @@ export const Examples: Story = {
 					label="Ada Lovelace"
 					startSlot={<Avatar initials="AL" name="Ada Lovelace" shape="rounded" size={8} />}
 				/>
-			</Stack>
-			<Separator />
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Link row
-				</Text>
+			</Specimen>
+			<Specimen label="Link row" fill>
 				<Item
 					description="Overview of your account and recent activity."
 					label="Dashboard"
@@ -188,32 +145,17 @@ export const Examples: Story = {
 					startSlot={<IconBlueprint aria-hidden size="1.25em" />}
 					endSlot={<IconArrowRight aria-hidden size="1em" />}
 				/>
-			</Stack>
-			<Separator />
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Label only
-				</Text>
+			</Specimen>
+			<Specimen label="Label only" fill>
 				<Item label="Notifications" endSlot={<IconCopy aria-hidden size="1em" />} />
-			</Stack>
-			<Separator />
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Inline wrap
-				</Text>
+			</Specimen>
+			<Specimen label="Embedded" fill>
 				<Item
-					description="Use when a short meta string should sit beside the label and continue onto the next line if needed."
-					descriptionLayout="inline-wrap"
+					variant="embedded"
 					label="Workspace storage"
-					startSlot={<IconFolderOpen aria-hidden size="1.25em" />}
+					description="Row chrome owned elsewhere"
 				/>
-			</Stack>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-const storyStyles = stylex.create({
-	frame: {
-		maxWidth: "28rem",
-	},
-});

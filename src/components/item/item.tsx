@@ -4,10 +4,8 @@ import type { ReactNode } from "react";
 import { media } from "@/styles/constants.stylex";
 import { typescaleStyles, textStyles } from "@/components/text/text.stylex";
 import { focusRing } from "@/styles/recipes/focus";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type RootStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
 /**
  * How the description sits relative to the label.
@@ -20,23 +18,15 @@ export type ItemDescriptionLayout = "stack" | "inline" | "inline-wrap";
 export type ItemAlign = "start" | "center" | "end" | "baseline";
 export type ItemVariant = "default" | "embedded";
 
-export type ItemProps = Omit<
-	useRender.ComponentProps<"div">,
-	"children" | "className" | "render" | "style" | keyof MarginProps
-> &
-	MarginProps &
-	BaseStyleProps & {
+export type ItemProps = Omit<useRender.ComponentProps<"div">, "children" | keyof RootStyleProps> &
+	RootStyleProps & {
 		align?: ItemAlign;
-		className?: string;
-		/** Supporting text beside or beneath the label. */
 		description?: ReactNode;
 		/** Placement of `description` relative to `label`. Defaults to `stack`. */
 		descriptionLayout?: ItemDescriptionLayout;
 		/** Trailing visual such as a badge, kbd, icon, or short text. */
 		endSlot?: ReactNode;
-		/** Primary text for the row. */
 		label: ReactNode;
-		render?: useRender.RenderProp;
 		/** Leading visual such as an icon, indicator, or avatar. */
 		startSlot?: ReactNode;
 		/** `embedded` removes padding and inherits colors when another component owns the row chrome and state. */
@@ -46,41 +36,24 @@ export type ItemProps = Omit<
 export function Item({
 	ref,
 	align = "start",
-	className,
 	description,
 	descriptionLayout = "stack",
 	endSlot,
 	label,
 	render,
 	startSlot,
-	style,
-	xstyle,
 	variant = "default",
 	...props
 }: ItemProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const hasDescription =
-		description !== undefined &&
-		description !== null &&
-		description !== false &&
-		description !== "";
-	const sx = stylex.props(
-		itemParts.root,
-		itemVariantStyles[variant],
-		focusRing.offset,
-		...marginStyles,
-		xstyle,
-	);
+	const hasDescription = description != null && description !== false && description !== "";
 
-	return useRender<{ align: ItemAlign }, HTMLElement>({
+	return useRender({
 		defaultTagName: "div",
 		ref,
 		render,
 		state: { align },
 		props: {
-			...rest,
-			className: attrJoin(sx.className, className),
-			style: mergeStyle(sx.style, style),
+			...rootProps(props, itemParts.root, itemVariantStyles[variant], focusRing.offset),
 			children: (
 				<>
 					{startSlot ? (

@@ -2,7 +2,7 @@ import { PreviewCard as BaseLinkPreview } from "@base-ui/react/preview-card";
 import * as stylex from "@stylexjs/stylex";
 import { type ComponentProps } from "react";
 import { focusRing } from "@/styles/recipes/focus";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
+import { rootProps, type BaseStyleProps } from "@/styles/props/base";
 import type { MarginProps } from "@/styles/props/spacing.stylex";
 import {
 	popupMotionStyles,
@@ -26,160 +26,68 @@ export type LinkPreviewPopupProps = StyledProps<BaseLinkPreview.Popup.Props> & {
 	positionerProps?: LinkPreviewPositionerProps;
 };
 
-export function Trigger({
-	ref,
-	className,
-	style,
-	xstyle,
-	delay = 100,
-	...props
-}: StyledProps<BaseLinkPreview.Trigger.Props>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		linkPreviewParts.trigger,
-		focusRing.offset,
-		xstyle,
-	);
-
+export function Trigger({ delay = 100, ...props }: StyledProps<BaseLinkPreview.Trigger.Props>) {
 	return (
 		<BaseLinkPreview.Trigger
-			ref={ref}
 			delay={delay}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
-}
-
-function Positioner({
-	ref,
-	className,
-	style,
-	xstyle,
-	sideOffset = 8,
-	...props
-}: LinkPreviewPositionerProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(popupPositionerStyles, xstyle);
-
-	return (
-		<BaseLinkPreview.Positioner
-			ref={ref}
-			sideOffset={sideOffset}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
+			{...rootProps(props, linkPreviewParts.trigger, focusRing.offset)}
 		/>
 	);
 }
 
 export function Popup({
-	ref,
 	backdropProps,
-	children,
-	className,
 	portalProps,
 	positionerProps,
-	style,
-	xstyle,
 	...props
 }: LinkPreviewPopupProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		linkPreviewParts.popup,
-		popupMotionStyles.anchoredPopup,
-		xstyle,
-	);
+	const backdrop = backdropProps && rootProps(backdropProps);
 
 	return (
 		<BaseLinkPreview.Portal {...portalProps}>
-			{backdropProps ? <Backdrop {...backdropProps} /> : null}
-			<Positioner {...positionerProps} alignOffset={positionerProps?.alignOffset ?? -12}>
+			{backdrop ? (
+				<BaseLinkPreview.Backdrop {...backdrop} className={backdrop.className || undefined} />
+			) : null}
+			<BaseLinkPreview.Positioner
+				sideOffset={8}
+				{...rootProps(
+					{ ...positionerProps, alignOffset: positionerProps?.alignOffset ?? -12 },
+					popupPositionerStyles,
+				)}
+			>
 				<BaseLinkPreview.Popup
-					ref={ref}
-					className={attrJoin(sxClassName, className)}
-					style={mergeStyle(sxStyle, style)}
-					{...props}
-				>
-					{children}
-				</BaseLinkPreview.Popup>
-			</Positioner>
+					{...rootProps(props, linkPreviewParts.popup, popupMotionStyles.anchoredPopup)}
+				/>
+			</BaseLinkPreview.Positioner>
 		</BaseLinkPreview.Portal>
 	);
 }
 
-export function Viewport({ ref, className, style, xstyle, ...props }: LinkPreviewViewportProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(popupViewportStyles, xstyle);
-
+export function Viewport({ className, ...props }: LinkPreviewViewportProps) {
 	return (
 		<BaseLinkPreview.Viewport
-			ref={ref}
-			className={attrJoin(sxClassName, "xyz-popup-viewport", className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
+			{...rootProps(
+				{ ...props, className: attrJoin("xyz-popup-viewport", className) },
+				popupViewportStyles,
+			)}
 		/>
 	);
 }
 
-function Backdrop({ ref, className, style, xstyle, ...props }: LinkPreviewBackdropProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(xstyle);
-
-	return (
-		<BaseLinkPreview.Backdrop
-			ref={ref}
-			className={attrJoin(sxClassName, className) || undefined}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Content(props: StyledProps<ComponentProps<"div">>) {
+	return <div {...rootProps(props, linkPreviewParts.content)} />;
 }
 
-export function Content({
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<ComponentProps<"div">>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(linkPreviewParts.content, xstyle);
-
-	return (
-		<div
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Title({ className, style, xstyle, ...props }: StyledProps<ComponentProps<"h3">>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(linkPreviewParts.title, xstyle);
-
-	return (
-		<h3
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Title(props: StyledProps<ComponentProps<"h3">>) {
+	return <h3 {...rootProps(props, linkPreviewParts.title)} />;
 }
 
 export function Description({
 	color = "muted",
 	size = "1",
-	className,
-	style,
-	xstyle,
 	...props
-}: Omit<ComponentProps<typeof Text>, "className" | "style" | "xstyle" | keyof MarginProps> &
-	BaseStyleProps & { className?: string }) {
-	return (
-		<Text
-			{...props}
-			size={size}
-			color={color}
-			className={className}
-			style={style}
-			xstyle={xstyle}
-		/>
-	);
+}: Omit<ComponentProps<typeof Text>, keyof MarginProps>) {
+	return <Text {...props} size={size} color={color} />;
 }
 
 export const Root = BaseLinkPreview.Root;

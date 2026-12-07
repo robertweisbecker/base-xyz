@@ -1,29 +1,20 @@
 import * as stylex from "@stylexjs/stylex";
-import { createContext, useContext, useId, type ComponentProps, type ReactNode } from "react";
+import { createContext, use, useId, type ComponentProps, type ReactNode } from "react";
 import { Checkbox, type CheckboxProps } from "@/components/checkbox/checkbox";
-import { VisuallyHidden } from "@/components/visually-hidden/visually-hidden";
 import { ScrollArea } from "@/components/scroll-area/scroll-area";
 import {
 	fontWeightStyles,
 	textTabularStyles,
 	typescaleStyles,
 } from "@/components/text/text.stylex";
+import { VisuallyHidden } from "@/components/visually-hidden/visually-hidden";
 import { media } from "@/styles/constants.stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type BaseStyleProps, type RootStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
-type StyledProps<T> = Omit<T, "className" | "style" | "xstyle"> &
-	BaseStyleProps & {
-		className?: string;
-	};
+type StyledProps<T> = Omit<T, "className" | "style"> & BaseStyleProps & { className?: string };
 
-type RootStyledProps<T> = Omit<T, "className" | "style" | "xstyle" | keyof MarginProps> &
-	MarginProps &
-	StyledProps<T>;
-
-export type TableRootProps = RootStyledProps<ComponentProps<"div">>;
+export type TableRootProps = Omit<ComponentProps<"div">, keyof RootStyleProps> & RootStyleProps;
 export type TableContainerProps = StyledProps<ComponentProps<"div">>;
 
 export type TableContentProps = StyledProps<ComponentProps<"table">> & {
@@ -78,349 +69,120 @@ export type TableEmptyProps = Omit<TableRowProps, "checked"> & {
 	colSpan: number;
 };
 
-type TableLevel = "root" | "container" | "content";
-type TableSection = "header" | "body" | "footer";
+/** The section a Row belongs to; only body rows get hover and checked presentation. */
+const SectionContext = createContext<"header" | "body" | "footer" | null>(null);
 
-const TableLevelContext = createContext<TableLevel | null>(null);
-const TableSectionContext = createContext<TableSection | null>(null);
-const TableRowContext = createContext<TableSection | null>(null);
-
-function invariantDev(condition: boolean, message: string) {
-	if (import.meta.env.DEV && !condition) {
-		throw new Error(message);
-	}
+function Root(props: TableRootProps) {
+	return <div {...rootProps(props, tableParts.root, typescaleStyles["2"])} />;
 }
 
-export function Root({ ref, className, style, xstyle, children, ...props }: TableRootProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(tableParts.root, typescaleStyles["2"], marginStyles, xstyle);
+function Container({ xstyle, children, ...props }: TableContainerProps) {
+	return (
+		<ScrollArea
+			label="Scrollable table"
+			orientation="horizontal"
+			size="content"
+			xstyle={[tableParts.container, xstyle]}
+			{...props}
+		>
+			{children}
+		</ScrollArea>
+	);
+}
+
+function Content({ caption, children, ...props }: TableContentProps) {
+	return (
+		<table {...rootProps(props, tableParts.content)}>
+			{caption != null ? <caption {...stylex.props(tableParts.caption)}>{caption}</caption> : null}
+			{children}
+		</table>
+	);
+}
+
+function Header(props: TableHeaderProps) {
+	return (
+		<SectionContext value="header">
+			<thead {...rootProps(props)} />
+		</SectionContext>
+	);
+}
+
+function Body(props: TableBodyProps) {
+	return (
+		<SectionContext value="body">
+			<tbody {...rootProps(props)} />
+		</SectionContext>
+	);
+}
+
+function Footer(props: TableFooterProps) {
+	return (
+		<SectionContext value="footer">
+			<tfoot {...rootProps(props)} />
+		</SectionContext>
+	);
+}
+
+function Row({ checked = false, ...props }: TableRowProps) {
+	const body = use(SectionContext) === "body";
 
 	return (
-		<TableLevelContext.Provider value="root">
-			<TableSectionContext.Provider value={null}>
-				<TableRowContext.Provider value={null}>
-					<div
-						ref={ref}
-						className={attrJoin(sx.className, className)}
-						style={mergeStyle(sx.style, style)}
-						{...rest}
-					>
-						{children}
-					</div>
-				</TableRowContext.Provider>
-			</TableSectionContext.Provider>
-		</TableLevelContext.Provider>
+		<tr
+			{...rootProps(props, body && tableParts.bodyRow, body && checked && tableParts.checkedRow)}
+			data-checked={body && checked ? "" : undefined}
+		/>
 	);
 }
 
-export function Container({
-	ref,
-	className,
-	style,
-	xstyle,
-	children,
-	...props
-}: TableContainerProps) {
-	const level = useContext(TableLevelContext);
-	const row = useContext(TableRowContext);
-	invariantDev(
-		level === "root" && row == null,
-		"Table.Container must be rendered inside Table.Root.",
-	);
-
-	return (
-		<TableLevelContext.Provider value="container">
-			<ScrollArea
-				ref={ref}
-				label="Scrollable table"
-				orientation="horizontal"
-				size="content"
-				className={className}
-				style={style}
-				xstyle={[tableParts.container, xstyle]}
-				{...props}
-			>
-				{children}
-			</ScrollArea>
-		</TableLevelContext.Provider>
-	);
-}
-
-export function Content({
-	ref,
-	caption,
-	className,
-	style,
-	xstyle,
-	children,
-	...props
-}: TableContentProps) {
-	const level = useContext(TableLevelContext);
-	const section = useContext(TableSectionContext);
-	const row = useContext(TableRowContext);
-	invariantDev(
-		(level === "root" || level === "container") && section == null && row == null,
-		"Table.Content must be rendered inside Table.Root or Table.Container.",
-	);
-	const sx = stylex.props(tableParts.content, xstyle);
-
-	return (
-		<TableLevelContext.Provider value="content">
-			<table
-				ref={ref}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...props}
-			>
-				{caption != null ? (
-					<caption {...stylex.props(tableParts.caption)}>{caption}</caption>
-				) : null}
-				{children}
-			</table>
-		</TableLevelContext.Provider>
-	);
-}
-
-export function Header({ ref, className, style, xstyle, children, ...props }: TableHeaderProps) {
-	const level = useContext(TableLevelContext);
-	const activeSection = useContext(TableSectionContext);
-	const row = useContext(TableRowContext);
-	invariantDev(
-		level === "content" && activeSection == null && row == null,
-		"Table.Header must be rendered inside Table.Content.",
-	);
-	const sx = stylex.props(xstyle);
-
-	return (
-		<TableSectionContext.Provider value="header">
-			<thead
-				ref={ref}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...props}
-			>
-				{children}
-			</thead>
-		</TableSectionContext.Provider>
-	);
-}
-
-export function Body({ ref, className, style, xstyle, children, ...props }: TableBodyProps) {
-	const level = useContext(TableLevelContext);
-	const activeSection = useContext(TableSectionContext);
-	const row = useContext(TableRowContext);
-	invariantDev(
-		level === "content" && activeSection == null && row == null,
-		"Table.Body must be rendered inside Table.Content.",
-	);
-	const sx = stylex.props(xstyle);
-
-	return (
-		<TableSectionContext.Provider value="body">
-			<tbody
-				ref={ref}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...props}
-			>
-				{children}
-			</tbody>
-		</TableSectionContext.Provider>
-	);
-}
-
-export function Footer({ ref, className, style, xstyle, children, ...props }: TableFooterProps) {
-	const level = useContext(TableLevelContext);
-	const activeSection = useContext(TableSectionContext);
-	const row = useContext(TableRowContext);
-	invariantDev(
-		level === "content" && activeSection == null && row == null,
-		"Table.Footer must be rendered inside Table.Content.",
-	);
-	const sx = stylex.props(xstyle);
-
-	return (
-		<TableSectionContext.Provider value="footer">
-			<tfoot
-				ref={ref}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...props}
-			>
-				{children}
-			</tfoot>
-		</TableSectionContext.Provider>
-	);
-}
-
-export function Row({
-	ref,
-	checked = false,
-	className,
-	style,
-	xstyle,
-	children,
-	...props
-}: TableRowProps) {
-	const section = useContext(TableSectionContext);
-	const activeRow = useContext(TableRowContext);
-	invariantDev(
-		section != null && activeRow == null,
-		"Table.Row must be rendered inside Table.Header, Table.Body, or Table.Footer.",
-	);
-	invariantDev(
-		!checked || section === "body",
-		"Table.Row checked is only valid inside Table.Body.",
-	);
-
-	const sx = stylex.props(
-		section === "body" && tableParts.bodyRow,
-		section === "body" && checked && tableParts.checkedRow,
-		xstyle,
-	);
-
-	return (
-		<TableRowContext.Provider value={section ?? "body"}>
-			<tr
-				{...props}
-				ref={ref}
-				data-checked={section === "body" && checked ? "" : undefined}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-			>
-				{children}
-			</tr>
-		</TableRowContext.Provider>
-	);
-}
-
-function useHeaderRow(message: string) {
-	const row = useContext(TableRowContext);
-	invariantDev(row === "header", message);
-}
-
-function useDataRow(message: string) {
-	const row = useContext(TableRowContext);
-	invariantDev(row === "body" || row === "footer", message);
-}
-
-export function HeaderCell({
-	ref,
-	className,
-	numeric = false,
-	scope,
-	style,
-	xstyle,
-	children,
-	...props
-}: TableHeaderCellProps) {
-	useHeaderRow("Table.HeaderCell must be rendered inside a header Table.Row.");
-	const sx = stylex.props(
-		tableParts.headerCell,
-		typescaleStyles["1"],
-		fontWeightStyles.medium,
-		numeric && tableParts.numeric,
-		numeric && textTabularStyles.tabular,
-		xstyle,
-	);
-
+function HeaderCell({ numeric = false, scope = "col", ...props }: TableHeaderCellProps) {
 	return (
 		<th
-			{...props}
-			ref={ref}
-			scope={scope ?? "col"}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		>
-			{children}
-		</th>
+			{...rootProps(
+				props,
+				tableParts.headerCell,
+				typescaleStyles["1"],
+				fontWeightStyles.medium,
+				numeric && tableParts.numeric,
+				numeric && textTabularStyles.tabular,
+			)}
+			scope={scope}
+		/>
 	);
 }
 
-export function Cell({
-	ref,
-	className,
-	numeric = false,
-	style,
-	xstyle,
-	children,
-	...props
-}: TableCellProps) {
-	useDataRow("Table.Cell must be rendered inside a body or footer Table.Row.");
-	const sx = stylex.props(
-		tableParts.cell,
-		numeric && tableParts.numeric,
-		numeric && textTabularStyles.tabular,
-		xstyle,
-	);
-
+function Cell({ numeric = false, ...props }: TableCellProps) {
 	return (
 		<td
-			{...props}
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		>
-			{children}
-		</td>
+			{...rootProps(
+				props,
+				tableParts.cell,
+				numeric && tableParts.numeric,
+				numeric && textTabularStyles.tabular,
+			)}
+		/>
 	);
 }
 
-export function HeaderAction({
-	ref,
-	className,
-	scope,
-	style,
-	xstyle,
-	children,
-	...props
-}: TableHeaderActionProps) {
-	useHeaderRow("Table.HeaderAction must be rendered inside a header Table.Row.");
-	const sx = stylex.props(
-		tableParts.headerCell,
-		typescaleStyles["1"],
-		fontWeightStyles.medium,
-		tableParts.actionCell,
-		xstyle,
-	);
-
+function HeaderAction({ scope = "col", ...props }: TableHeaderActionProps) {
 	return (
 		<th
-			{...props}
-			ref={ref}
-			scope={scope ?? "col"}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		>
-			{children}
-		</th>
+			{...rootProps(
+				props,
+				tableParts.headerCell,
+				typescaleStyles["1"],
+				fontWeightStyles.medium,
+				tableParts.actionCell,
+			)}
+			scope={scope}
+		/>
 	);
 }
 
-export function CellAction({
-	ref,
-	className,
-	style,
-	xstyle,
-	children,
-	...props
-}: TableCellActionProps) {
-	useDataRow("Table.CellAction must be rendered inside a body or footer Table.Row.");
-	const sx = stylex.props(tableParts.cell, tableParts.actionCell, xstyle);
-
-	return (
-		<td
-			{...props}
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		>
-			{children}
-		</td>
-	);
+function CellAction(props: TableCellActionProps) {
+	return <td {...rootProps(props, tableParts.cell, tableParts.actionCell)} />;
 }
 
-function CheckboxContent({
+function splitCheckboxProps<P extends TableCheckboxControlProps>({
 	checked,
 	defaultChecked,
 	disabled,
@@ -431,145 +193,56 @@ function CheckboxContent({
 	readOnly,
 	required,
 	value,
-}: TableCheckboxControlProps) {
+	...rest
+}: P) {
+	const control = {
+		checked,
+		defaultChecked,
+		disabled,
+		indeterminate,
+		name,
+		onCheckedChange,
+		readOnly,
+		required,
+		value,
+	};
+	return { label, control, rest };
+}
+
+function CheckboxContent({ label, control }: ReturnType<typeof splitCheckboxProps>) {
 	const labelId = useId();
+
 	return (
 		<span {...stylex.props(tableParts.checkboxFrame)}>
-			<Checkbox
-				data-component="checkbox"
-				checked={checked}
-				defaultChecked={defaultChecked}
-				disabled={disabled}
-				indeterminate={indeterminate}
-				aria-labelledby={labelId}
-				name={name}
-				onCheckedChange={onCheckedChange}
-				readOnly={readOnly}
-				required={required}
-				value={value}
-				size="md"
-			/>
+			<Checkbox data-component="checkbox" {...control} aria-labelledby={labelId} size="md" />
 			<VisuallyHidden id={labelId}>{label}</VisuallyHidden>
 		</span>
 	);
 }
 
-export function HeaderCheckbox({
-	ref,
-	className,
-	checked,
-	defaultChecked,
-	disabled,
-	indeterminate,
-	label,
-	name,
-	onCheckedChange,
-	readOnly,
-	required,
-	scope,
-	style,
-	xstyle,
-	value,
-	...props
-}: TableHeaderCheckboxProps) {
-	useHeaderRow("Table.HeaderCheckbox must be rendered inside a header Table.Row.");
-	const sx = stylex.props(tableParts.headerCell, tableParts.checkboxCell, xstyle);
+function HeaderCheckbox({ scope = "col", ...props }: TableHeaderCheckboxProps) {
+	const checkbox = splitCheckboxProps(props);
 
 	return (
-		<th
-			{...props}
-			ref={ref}
-			scope={scope ?? "col"}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		>
-			<CheckboxContent
-				checked={checked}
-				defaultChecked={defaultChecked}
-				disabled={disabled}
-				indeterminate={indeterminate}
-				label={label}
-				name={name}
-				onCheckedChange={onCheckedChange}
-				readOnly={readOnly}
-				required={required}
-				value={value}
-			/>
+		<th {...rootProps(checkbox.rest, tableParts.headerCell, tableParts.checkboxCell)} scope={scope}>
+			<CheckboxContent {...checkbox} />
 		</th>
 	);
 }
 
-export function CellCheckbox({
-	ref,
-	className,
-	checked,
-	defaultChecked,
-	disabled,
-	indeterminate,
-	label,
-	name,
-	onCheckedChange,
-	readOnly,
-	required,
-	style,
-	xstyle,
-	value,
-	...props
-}: TableCellCheckboxProps) {
-	useDataRow("Table.CellCheckbox must be rendered inside a body or footer Table.Row.");
-	const sx = stylex.props(tableParts.cell, tableParts.checkboxCell, xstyle);
+function CellCheckbox(props: TableCellCheckboxProps) {
+	const checkbox = splitCheckboxProps(props);
 
 	return (
-		<td
-			{...props}
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		>
-			<CheckboxContent
-				checked={checked}
-				defaultChecked={defaultChecked}
-				disabled={disabled}
-				indeterminate={indeterminate}
-				label={label}
-				name={name}
-				onCheckedChange={onCheckedChange}
-				readOnly={readOnly}
-				required={required}
-				value={value}
-			/>
+		<td {...rootProps(checkbox.rest, tableParts.cell, tableParts.checkboxCell)}>
+			<CheckboxContent {...checkbox} />
 		</td>
 	);
 }
 
-export function Empty({
-	ref,
-	className,
-	colSpan,
-	style,
-	xstyle,
-	children,
-	...props
-}: TableEmptyProps) {
-	const section = useContext(TableSectionContext);
-	const row = useContext(TableRowContext);
-	invariantDev(
-		section === "body" && row == null,
-		"Table.Empty must be rendered directly inside Table.Body.",
-	);
-	invariantDev(
-		Number.isInteger(colSpan) && colSpan > 0,
-		"Table.Empty colSpan must be a positive integer.",
-	);
-	const sx = stylex.props(xstyle);
-
+function Empty({ colSpan, children, ...props }: TableEmptyProps) {
 	return (
-		<tr
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		>
+		<tr {...rootProps(props)}>
 			<td colSpan={colSpan} {...stylex.props(tableParts.cell, tableParts.emptyCell)}>
 				{children}
 			</td>

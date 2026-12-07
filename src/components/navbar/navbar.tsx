@@ -1,51 +1,29 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
 import { zIndex } from "@/styles/constants.stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
+import { rootProps, type BaseStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
-
-type StyledHeaderProps = Omit<
-	ComponentProps<"header">,
-	"children" | "className" | "style" | "xstyle"
-> &
-	BaseStyleProps & {
-		className?: string;
-	};
 
 export type NavbarPosition = "absolute" | "fixed" | "sticky";
 
-export type NavbarProps = StyledHeaderProps & {
-	end?: ReactNode;
-	position?: NavbarPosition;
-	start?: ReactNode;
-};
+export type NavbarProps = Omit<ComponentProps<"header">, "children" | "className" | "style"> &
+	BaseStyleProps & {
+		className?: string;
+		end?: ReactNode;
+		position?: NavbarPosition;
+		start?: ReactNode;
+	};
 
-export function Navbar({
-	ref,
-	className,
-	end,
-	position = "fixed",
-	start,
-	style,
-	xstyle,
-	...props
-}: NavbarProps) {
-	const fillsInlineEdge = position === "absolute" || position === "fixed";
-	const sx = stylex.props(
-		styles.root,
-		positionStyles.anchor,
-		fillsInlineEdge && positionStyles.inlineEdges,
-		positionStyles[position],
-		xstyle,
-	);
-
+export function Navbar({ end, position = "fixed", start, ...props }: NavbarProps) {
 	return (
 		<header
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
+			{...rootProps(
+				props,
+				styles.root,
+				positionStyles.anchor,
+				(position === "absolute" || position === "fixed") && positionStyles.inlineEdges,
+				positionStyles[position],
+			)}
 		>
 			{start == null ? null : <div {...stylex.props(styles.section)}>{start}</div>}
 			{end == null ? null : <div {...stylex.props(styles.section, styles.end)}>{end}</div>}

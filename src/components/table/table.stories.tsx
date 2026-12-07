@@ -1,12 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import * as stylex from "@stylexjs/stylex";
 import { useState, type ReactNode } from "react";
-import { Badge } from "@/components/badge/badge";
 import { Icon, IconButton } from "@/components";
-import { Box, Stack } from "@/components/layout/layout";
+import { Badge } from "@/components/badge/badge";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Text } from "@/components/text/text";
 import { VisuallyHidden } from "@/components/visually-hidden/visually-hidden";
 import { Table } from "./table";
+
+type ExampleProps = {
+	caption?: ReactNode;
+	checked?: boolean;
+	empty?: boolean;
+	groupedHeaders?: boolean;
+	numeric?: boolean;
+	showFooter?: boolean;
+};
 
 type PlaygroundArgs = {
 	_caption: string;
@@ -25,18 +33,6 @@ const meta = {
 		_numeric: false,
 		_showFooter: true,
 	},
-	argTypes: {
-		_caption: { control: "text" },
-		_checked: { control: "boolean" },
-		_empty: { control: "boolean" },
-		_numeric: { control: "boolean" },
-		_showFooter: { control: "boolean" },
-	},
-	parameters: {
-		controls: {
-			include: ["_caption", "_checked", "_empty", "_numeric", "_showFooter"],
-		},
-	},
 } satisfies Meta<PlaygroundArgs>;
 
 export default meta;
@@ -44,8 +40,8 @@ type Story = StoryObj<PlaygroundArgs>;
 
 export const Playground: Story = {
 	render: ({ _caption, _checked, _empty, _numeric, _showFooter }) => (
-		<ControlledTable
-			key={_checked ? "checked" : "unchecked"}
+		<ExampleTable
+			key={String(_checked)}
 			caption={<VisuallyHidden>{_caption}</VisuallyHidden>}
 			checked={_checked}
 			empty={_empty}
@@ -55,208 +51,116 @@ export const Playground: Story = {
 	),
 };
 
+const states: [string, ExampleProps][] = [
+	["Normal rows", {}],
+	["One checked row", { checked: true }],
+	["Empty table", { empty: true }],
+	[
+		"Visible rich caption",
+		{
+			caption: (
+				<Text render={<span />} size="1" color="muted">
+					Deployment destinations
+				</Text>
+			),
+		},
+	],
+	["Grouped headers", { groupedHeaders: true }],
+	["Semantic footer", { showFooter: true }],
+];
+
 export const States: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={6}>
-			<Example label="Normal rows" checkedRows={[]} />
-			<Example label="One checked row" checkedRows={["app"]} />
-			<Example label="Empty table" empty />
-			<Example
-				label="Visible rich caption"
-				caption={
-					<Text render={<span />} size="1" color="muted">
-						Deployment destinations
-					</Text>
-				}
-			/>
-			<Example groupedHeaders label="Grouped headers" />
-			<Example label="Semantic footer" showFooter />
-		</Stack>
+		<Specimens>
+			{states.map(([label, props]) => (
+				<Specimen key={label} label={label} fill>
+					<ExampleTable caption={<VisuallyHidden>{label}</VisuallyHidden>} {...props} />
+				</Specimen>
+			))}
+		</Specimens>
 	),
 };
 
+const wideColumns = ["URL", "Status", "Environment", "Branch", "Owner", "Region"];
+const wideRows = [
+	["app.example.com", "Ready", "Production", "main", "Maya Chen", "Washington, D.C., USA"],
+	[
+		"feature-auth.example.com",
+		"Building",
+		"Preview",
+		"feature/authentication",
+		"Ari Patel",
+		"Frankfurt, Germany",
+	],
+];
+
 export const Overflow: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Box maxWidth="42rem" width="100%">
-			<Stack gap={6}>
-				<Stack gap={2}>
-					<Text size="1" color="muted">
-						Without scrolling
-					</Text>
-					<Table.Root>
+		<Specimens>
+			<Specimen label="With horizontal scrolling" fill>
+				<Table.Root style={{ maxWidth: "42rem" }}>
+					<Table.Container>
 						<Table.Content
-							caption={<VisuallyHidden>Recent deployments without scrolling</VisuallyHidden>}
+							caption={
+								<VisuallyHidden>Recent deployments with horizontal scrolling</VisuallyHidden>
+							}
+							style={{ minWidth: "64rem" }}
 						>
 							<Table.Header>
 								<Table.Row>
-									<Table.HeaderCell>URL</Table.HeaderCell>
-									<Table.HeaderCell>Status</Table.HeaderCell>
-									<Table.HeaderCell>Environment</Table.HeaderCell>
+									{wideColumns.map((column) => (
+										<Table.HeaderCell key={column}>{column}</Table.HeaderCell>
+									))}
+									<Table.HeaderCell numeric>Updated</Table.HeaderCell>
 								</Table.Row>
 							</Table.Header>
 							<Table.Body>
-								<Table.Row>
-									<Table.Cell>app.example.com</Table.Cell>
-									<Table.Cell>Ready</Table.Cell>
-									<Table.Cell>Production</Table.Cell>
-								</Table.Row>
-								<Table.Row>
-									<Table.Cell>preview.example.com</Table.Cell>
-									<Table.Cell>Building</Table.Cell>
-									<Table.Cell>Preview</Table.Cell>
-								</Table.Row>
-							</Table.Body>
-						</Table.Content>
-					</Table.Root>
-				</Stack>
-
-				<Stack gap={2}>
-					<Text size="1" color="muted">
-						With horizontal scrolling
-					</Text>
-					<Table.Root>
-						<Table.Container>
-							<Table.Content
-								caption={
-									<VisuallyHidden>Recent deployments with horizontal scrolling</VisuallyHidden>
-								}
-								xstyle={storyParts.wideTable}
-							>
-								<Table.Header>
-									<Table.Row>
-										<Table.HeaderCell>URL</Table.HeaderCell>
-										<Table.HeaderCell>Status</Table.HeaderCell>
-										<Table.HeaderCell>Environment</Table.HeaderCell>
-										<Table.HeaderCell>Branch</Table.HeaderCell>
-										<Table.HeaderCell>Owner</Table.HeaderCell>
-										<Table.HeaderCell>Region</Table.HeaderCell>
-										<Table.HeaderCell numeric>Updated</Table.HeaderCell>
-									</Table.Row>
-								</Table.Header>
-								<Table.Body>
-									<Table.Row>
-										<Table.Cell>app.example.com</Table.Cell>
-										<Table.Cell>Ready</Table.Cell>
-										<Table.Cell>Production</Table.Cell>
-										<Table.Cell>main</Table.Cell>
-										<Table.Cell>Maya Chen</Table.Cell>
-										<Table.Cell>Washington, D.C., USA</Table.Cell>
+								{wideRows.map((row) => (
+									<Table.Row key={row[0]}>
+										{row.map((cell) => (
+											<Table.Cell key={cell}>{cell}</Table.Cell>
+										))}
 										<Table.Cell numeric>2 minutes ago</Table.Cell>
 									</Table.Row>
-									<Table.Row>
-										<Table.Cell>feature-auth.example.com</Table.Cell>
-										<Table.Cell>Building</Table.Cell>
-										<Table.Cell>Preview</Table.Cell>
-										<Table.Cell>feature/authentication</Table.Cell>
-										<Table.Cell>Ari Patel</Table.Cell>
-										<Table.Cell>Frankfurt, Germany</Table.Cell>
-										<Table.Cell numeric>12 minutes ago</Table.Cell>
-									</Table.Row>
-								</Table.Body>
-							</Table.Content>
-						</Table.Container>
-					</Table.Root>
-				</Stack>
-			</Stack>
-		</Box>
+								))}
+							</Table.Body>
+						</Table.Content>
+					</Table.Container>
+				</Table.Root>
+			</Specimen>
+		</Specimens>
 	),
 };
 
-function ControlledTable({
-	caption,
-	checked: initialChecked,
-	empty = false,
-	numeric = false,
-	showFooter = false,
-}: {
-	caption: ReactNode;
-	checked: boolean;
-	empty?: boolean;
-	numeric?: boolean;
-	showFooter?: boolean;
-}) {
-	const [checkedRows, setCheckedRows] = useState<string[]>(initialChecked ? ["app"] : []);
+const rows = [
+	{ id: "app", url: "app.example.com", status: "Ready" },
+	{ id: "preview", url: "preview.example.com", status: "Building" },
+];
 
-	return (
-		<ManualTable
-			caption={caption}
-			checkedRows={checkedRows}
-			empty={empty}
-			numeric={numeric}
-			onCheckedRowsChange={setCheckedRows}
-			showFooter={showFooter}
-		/>
-	);
-}
-
-function Example({
+function ExampleTable({
 	caption,
-	checkedRows = [],
-	empty = false,
-	groupedHeaders = false,
-	label,
-	showFooter = false,
-}: {
-	caption?: ReactNode;
-	checkedRows?: string[];
-	empty?: boolean;
-	groupedHeaders?: boolean;
-	label: string;
-	showFooter?: boolean;
-}) {
-	return (
-		<Stack gap={2}>
-			<Text size="1" color="muted">
-				{label}
-			</Text>
-			<ManualTable
-				caption={caption ?? <VisuallyHidden>{label}</VisuallyHidden>}
-				checkedRows={checkedRows}
-				empty={empty}
-				groupedHeaders={groupedHeaders}
-				showFooter={showFooter}
-			/>
-		</Stack>
-	);
-}
-
-function ManualTable({
-	caption,
-	checkedRows,
+	checked = false,
 	empty = false,
 	groupedHeaders = false,
 	numeric = false,
-	onCheckedRowsChange,
 	showFooter = false,
-}: {
-	caption: ReactNode;
-	checkedRows: string[];
-	empty?: boolean;
-	groupedHeaders?: boolean;
-	numeric?: boolean;
-	onCheckedRowsChange?: (rows: string[]) => void;
-	showFooter?: boolean;
-}) {
-	const rows = [
-		{ id: "app", url: "app.example.com", status: "Ready" },
-		{ id: "preview", url: "preview.example.com", status: "Building" },
-	];
+}: ExampleProps) {
+	const [checkedRows, setCheckedRows] = useState<string[]>(checked ? ["app"] : []);
 	const displayedRows = empty ? [] : rows;
 	const allChecked =
 		displayedRows.length > 0 && displayedRows.every((row) => checkedRows.includes(row.id));
-	const someChecked = displayedRows.some((row) => checkedRows.includes(row.id)) && !allChecked;
-	const updateRow = (id: string, checked: boolean) => {
-		const nextRows = checked
-			? [...new Set([...checkedRows, id])]
-			: checkedRows.filter((rowId) => rowId !== id);
-		onCheckedRowsChange?.(nextRows);
-	};
+	const selectAll = (
+		<Table.HeaderCheckbox
+			rowSpan={groupedHeaders ? 2 : undefined}
+			checked={allChecked}
+			disabled={displayedRows.length === 0}
+			indeterminate={!allChecked && displayedRows.some((row) => checkedRows.includes(row.id))}
+			label="Select all deployments"
+			onCheckedChange={(next) => setCheckedRows(next ? displayedRows.map((row) => row.id) : [])}
+		/>
+	);
 
 	return (
 		<Table.Root>
@@ -266,16 +170,7 @@ function ManualTable({
 						{groupedHeaders ? (
 							<>
 								<Table.Row>
-									<Table.HeaderCheckbox
-										rowSpan={2}
-										checked={allChecked}
-										disabled={displayedRows.length === 0}
-										indeterminate={someChecked}
-										label="Select all deployments"
-										onCheckedChange={(checked) =>
-											onCheckedRowsChange?.(checked ? displayedRows.map((row) => row.id) : [])
-										}
-									/>
+									{selectAll}
 									<Table.HeaderCell colSpan={2} scope="colgroup">
 										Deployment details
 									</Table.HeaderCell>
@@ -288,15 +183,7 @@ function ManualTable({
 							</>
 						) : (
 							<Table.Row>
-								<Table.HeaderCheckbox
-									checked={allChecked}
-									disabled={displayedRows.length === 0}
-									indeterminate={someChecked}
-									label="Select all deployments"
-									onCheckedChange={(checked) =>
-										onCheckedRowsChange?.(checked ? displayedRows.map((row) => row.id) : [])
-									}
-								/>
+								{selectAll}
 								<Table.HeaderCell>Name</Table.HeaderCell>
 								<Table.HeaderCell numeric={numeric}>Status</Table.HeaderCell>
 								<Table.HeaderAction>
@@ -308,31 +195,34 @@ function ManualTable({
 					<Table.Body>
 						{displayedRows.length === 0 ? (
 							<Table.Empty colSpan={4}>No deployments.</Table.Empty>
-						) : (
-							displayedRows.map((row) => (
-								<Table.Row key={row.id} checked={checkedRows.includes(row.id)}>
-									<Table.CellCheckbox
-										checked={checkedRows.includes(row.id)}
-										label={`Select ${row.url}`}
-										onCheckedChange={(checked) => updateRow(row.id, checked)}
+						) : null}
+						{displayedRows.map((row) => (
+							<Table.Row key={row.id} checked={checkedRows.includes(row.id)}>
+								<Table.CellCheckbox
+									checked={checkedRows.includes(row.id)}
+									label={`Select ${row.url}`}
+									onCheckedChange={(next) =>
+										setCheckedRows((current) =>
+											next ? [...current, row.id] : current.filter((id) => id !== row.id),
+										)
+									}
+								/>
+								<Table.Cell>{row.url}</Table.Cell>
+								<Table.Cell numeric={numeric}>
+									<Badge variant="subtle" hue={row.status === "Ready" ? "accent" : "neutral"}>
+										{row.status}
+									</Badge>
+								</Table.Cell>
+								<Table.CellAction>
+									<IconButton
+										icon={<Icon.More aria-hidden />}
+										label={`Open actions for ${row.url}`}
+										tooltip={false}
+										variant="ghost"
 									/>
-									<Table.Cell>{row.url}</Table.Cell>
-									<Table.Cell numeric={numeric}>
-										<Badge variant="subtle" hue={row.status === "Ready" ? "accent" : "neutral"}>
-											{row.status}
-										</Badge>
-									</Table.Cell>
-									<Table.CellAction>
-										<IconButton
-											icon={<Icon.More aria-hidden />}
-											label={`Open actions for ${row.url}`}
-											tooltip={false}
-											variant="ghost"
-										/>
-									</Table.CellAction>
-								</Table.Row>
-							))
-						)}
+								</Table.CellAction>
+							</Table.Row>
+						))}
 					</Table.Body>
 					{showFooter ? (
 						<Table.Footer>
@@ -346,9 +236,3 @@ function ManualTable({
 		</Table.Root>
 	);
 }
-
-const storyParts = stylex.create({
-	wideTable: {
-		minWidth: "64rem",
-	},
-});
