@@ -101,10 +101,13 @@ dynamic StyleX declarations own the relevant logical edges. This bounds the
 root's margin contribution to at most four generated inline custom-property
 values and avoids large repeated property maps or a generic dynamic-prop engine.
 
-One internal `extractMarginProps<T extends MarginProps>(props)` adapter both:
+One internal `rootProps(props, ...styles)` adapter in `src/styles/props/base.ts`:
 
-- removes the seven custom props from the DOM-bound remainder; and
-- returns the four resolved logical-edge styles in precedence order.
+- removes `className`, `style`, `xstyle`, and the seven margin props from the DOM-bound remainder;
+- applies the component styles, then the four resolved logical-edge margin styles, then `xstyle`; and
+- merges the consumer `className` and native `style` last.
+
+Owners that forward margins elsewhere use the lower-level `extractMarginProps`.
 
 An eligible root resolves margins once, either locally or by forwarding raw
 margin props to its owning component, as DataTable does to Table.Root. The
