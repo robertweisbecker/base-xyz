@@ -39,22 +39,6 @@ const meta = {
 		},
 		size: { control: "select", options: [undefined, "1", "2", "3", "4", "5", "6", "7", "8", "9"] },
 	},
-	parameters: {
-		controls: {
-			include: [
-				"_value",
-				"defaultEditing",
-				"disabled",
-				"confirmOnBlur",
-				"confirmOnEnter",
-				"showActions",
-				"color",
-				"fontFamily",
-				"fontWeight",
-				"size",
-			],
-		},
-	},
 } satisfies Meta<Args>;
 
 export default meta;

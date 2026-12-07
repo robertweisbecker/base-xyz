@@ -50,7 +50,88 @@ export const Playground: Story = {
 
 export const Contract: Story = {
 	parameters: { controls: { disable: true } },
-	render: () => <ContractFixture />,
+	render: function Render() {
+		const renderRef = useRef<HTMLElement>(null);
+		const providerRef = useRef<HTMLElement>(null);
+		const [providerClicks, setProviderClicks] = useState(0);
+		const [renderClicks, setRenderClicks] = useState(0);
+		const [refsMerged, setRefsMerged] = useState(false);
+
+		useLayoutEffect(() => {
+			setRefsMerged(renderRef.current !== null && renderRef.current === providerRef.current);
+		}, []);
+
+		return (
+			<Stack gap={4}>
+				<ThemeSnapshot testId="outer-theme-context" />
+				<ThemeProvider
+					ref={providerRef}
+					data-testid="custom-theme-host"
+					mode="light"
+					onClick={() => setProviderClicks((count) => count + 1)}
+					render={
+						<main
+							ref={renderRef}
+							aria-label="Custom theme host"
+							onClick={() => setRenderClicks((count) => count + 1)}
+						/>
+					}
+					style={verificationStyles.callerOverride}
+					theme="mp"
+				>
+					<Stack align="center" data-testid="custom-theme-content" gap={2} orientation="horizontal">
+						<span data-testid="custom-accent" {...stylex.props(verificationStyles.swatch)} />
+						<Box bg="errorS1" data-testid="custom-error-s1" render={<span />} />
+						<span
+							data-testid="warning-reference"
+							{...stylex.props(verificationStyles.warningReference)}
+						/>
+						<ThemeSnapshot />
+						<span data-testid="merged-refs" data-value={String(refsMerged)}>
+							{String(refsMerged)}
+						</span>
+						<span
+							data-testid="merged-events"
+							data-provider-clicks={providerClicks}
+							data-render-clicks={renderClicks}
+						>
+							{`${renderClicks}:${providerClicks}`}
+						</span>
+						<PortalFixture />
+						<ThemeProvider
+							data-testid="nested-default-host"
+							render={<section aria-label="Nested default theme" />}
+							theme="default"
+						>
+							<span
+								data-testid="nested-default-accent"
+								{...stylex.props(verificationStyles.swatch)}
+							/>
+							<Box bg="errorS1" data-testid="nested-default-error-s1" render={<span />} />
+							<ThemeSnapshot />
+						</ThemeProvider>
+					</Stack>
+				</ThemeProvider>
+
+				<ThemeProvider data-testid="fallback-theme-host">
+					<Stack
+						align="center"
+						data-testid="fallback-theme-content"
+						gap={2}
+						orientation="horizontal"
+					>
+						<span data-testid="fallback-accent" {...stylex.props(verificationStyles.swatch)} />
+						<ThemeSnapshot />
+					</Stack>
+				</ThemeProvider>
+
+				<ThemeProvider data-testid="default-light-theme-host" mode="light" theme="default">
+					<span data-testid="default-light-accent" {...stylex.props(verificationStyles.swatch)} />
+					<Box bg="errorS1" data-testid="default-light-error-s1" render={<span />} />
+				</ThemeProvider>
+			</Stack>
+		);
+	},
 };
 
 const rampSteps = ["S1", "C1", "P1", "P2", "T1"] as const;
@@ -91,17 +172,13 @@ export const StatusRamps: Story = {
 
 export const MultipleRoots: Story = {
 	parameters: { controls: { disable: true } },
-	render: () => <MultipleRootsFixture />,
-};
-
-function MultipleRootsFixture() {
-	return (
+	render: () => (
 		<Stack gap={4}>
 			<IndependentRoot label="First" />
 			<IndependentRoot label="Second" />
 		</Stack>
-	);
-}
+	),
+};
 
 /** A separate React root whose root-level provider registers its own document theme. */
 function IndependentRoot({ label }: { label: "First" | "Second" }) {
@@ -131,84 +208,6 @@ function IndependentRoot({ label }: { label: "First" | "Second" }) {
 				Unmount {name} root
 			</button>
 		</>
-	);
-}
-
-function ContractFixture() {
-	const renderRef = useRef<HTMLElement>(null);
-	const providerRef = useRef<HTMLElement>(null);
-	const [providerClicks, setProviderClicks] = useState(0);
-	const [renderClicks, setRenderClicks] = useState(0);
-	const [refsMerged, setRefsMerged] = useState(false);
-
-	useLayoutEffect(() => {
-		setRefsMerged(renderRef.current !== null && renderRef.current === providerRef.current);
-	}, []);
-
-	return (
-		<Stack gap={4}>
-			<ThemeSnapshot testId="outer-theme-context" />
-			<ThemeProvider
-				ref={providerRef}
-				data-testid="custom-theme-host"
-				mode="light"
-				onClick={() => setProviderClicks((count) => count + 1)}
-				render={
-					<main
-						ref={renderRef}
-						aria-label="Custom theme host"
-						onClick={() => setRenderClicks((count) => count + 1)}
-					/>
-				}
-				style={verificationStyles.callerOverride}
-				theme="mp"
-			>
-				<Stack align="center" data-testid="custom-theme-content" gap={2} orientation="horizontal">
-					<span data-testid="custom-accent" {...stylex.props(verificationStyles.swatch)} />
-					<Box bg="errorS1" data-testid="custom-error-s1" render={<span />} />
-					<span
-						data-testid="warning-reference"
-						{...stylex.props(verificationStyles.warningReference)}
-					/>
-					<ThemeSnapshot />
-					<span data-testid="merged-refs" data-value={String(refsMerged)}>
-						{String(refsMerged)}
-					</span>
-					<span
-						data-testid="merged-events"
-						data-provider-clicks={providerClicks}
-						data-render-clicks={renderClicks}
-					>
-						{`${renderClicks}:${providerClicks}`}
-					</span>
-					<PortalFixture />
-					<ThemeProvider
-						data-testid="nested-default-host"
-						render={<section aria-label="Nested default theme" />}
-						theme="default"
-					>
-						<span
-							data-testid="nested-default-accent"
-							{...stylex.props(verificationStyles.swatch)}
-						/>
-						<Box bg="errorS1" data-testid="nested-default-error-s1" render={<span />} />
-						<ThemeSnapshot />
-					</ThemeProvider>
-				</Stack>
-			</ThemeProvider>
-
-			<ThemeProvider data-testid="fallback-theme-host">
-				<Stack align="center" data-testid="fallback-theme-content" gap={2} orientation="horizontal">
-					<span data-testid="fallback-accent" {...stylex.props(verificationStyles.swatch)} />
-					<ThemeSnapshot />
-				</Stack>
-			</ThemeProvider>
-
-			<ThemeProvider data-testid="default-light-theme-host" mode="light" theme="default">
-				<span data-testid="default-light-accent" {...stylex.props(verificationStyles.swatch)} />
-				<Box bg="errorS1" data-testid="default-light-error-s1" render={<span />} />
-			</ThemeProvider>
-		</Stack>
 	);
 }
 

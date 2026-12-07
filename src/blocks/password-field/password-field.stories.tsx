@@ -44,22 +44,6 @@ function Example({
 	);
 }
 
-function ControlledExample() {
-	const [value, setValue] = useState("correct horse battery staple");
-	const [visible, setVisible] = useState(false);
-	return (
-		<Example
-			data-testid="controlled-password"
-			label="API password"
-			description="The value and visibility state are controlled by the caller."
-			value={value}
-			onValueChange={setValue}
-			visible={visible}
-			onVisibleChange={setVisible}
-		/>
-	);
-}
-
 const states: [string, ComponentProps<typeof Example>][] = [
 	[
 		"Sign in",
@@ -110,21 +94,31 @@ const states: [string, ComponentProps<typeof Example>][] = [
 ];
 
 export const Examples: Story = {
-	render: () => (
-		<Specimens>
-			{states.slice(0, 2).map(([label, props]) => (
+	render: function Render() {
+		const [value, setValue] = useState("correct horse battery staple");
+		const [visible, setVisible] = useState(false);
+		const specimens = (start: number, end?: number) =>
+			states.slice(start, end).map(([label, props]) => (
 				<Specimen key={label} label={label} fill>
 					<Example {...props} />
 				</Specimen>
-			))}
-			<Specimen label="Controlled value and visibility" fill>
-				<ControlledExample />
-			</Specimen>
-			{states.slice(2).map(([label, props]) => (
-				<Specimen key={label} label={label} fill>
-					<Example {...props} />
+			));
+		return (
+			<Specimens>
+				{specimens(0, 2)}
+				<Specimen label="Controlled value and visibility" fill>
+					<Example
+						data-testid="controlled-password"
+						label="API password"
+						description="The value and visibility state are controlled by the caller."
+						value={value}
+						onValueChange={setValue}
+						visible={visible}
+						onVisibleChange={setVisible}
+					/>
 				</Specimen>
-			))}
-		</Specimens>
-	),
+				{specimens(2)}
+			</Specimens>
+		);
+	},
 };

@@ -2,36 +2,17 @@ import { IconArrowRight, IconPlus } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { CodeBlock, Collapsible } from "@/components";
-
 import { WorkflowProgress as Timeline, type WorkflowProgressStatus } from "./workflow-progress";
 import { Specimen, Specimens } from "@/components/storybook/specimen";
 
 const meta = {
 	title: "Blocks/Workflow progress",
 	component: Timeline.Root,
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 } satisfies Meta<typeof Timeline.Root>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-function Details({ children }: { children: ReactNode }) {
-	return (
-		<Collapsible.Root>
-			<Collapsible.Trigger size="xs" variant="link">
-				Show details
-				<Collapsible.Icon />
-			</Collapsible.Trigger>
-			<Collapsible.Panel>
-				<Collapsible.Content>
-					<CodeBlock>{children}</CodeBlock>
-				</Collapsible.Content>
-			</Collapsible.Panel>
-		</Collapsible.Root>
-	);
-}
 
 function Activity({
 	status,
@@ -50,7 +31,7 @@ function Activity({
 	icon?: ReactNode;
 	meta?: string;
 	startSlot?: ReactNode;
-	details?: ReactNode;
+	details?: string;
 }) {
 	return (
 		<Timeline.Item status={status}>
@@ -64,7 +45,19 @@ function Activity({
 						<Timeline.Status endSlot={endSlot} icon={icon} startSlot={startSlot} />
 					</Timeline.Metadata>
 				</Timeline.Header>
-				{details ? <Details>{details}</Details> : null}
+				{details ? (
+					<Collapsible.Root>
+						<Collapsible.Trigger size="xs" variant="link">
+							Show details
+							<Collapsible.Icon />
+						</Collapsible.Trigger>
+						<Collapsible.Panel>
+							<Collapsible.Content>
+								<CodeBlock>{details}</CodeBlock>
+							</Collapsible.Content>
+						</Collapsible.Panel>
+					</Collapsible.Root>
+				) : null}
 			</Timeline.Content>
 		</Timeline.Item>
 	);

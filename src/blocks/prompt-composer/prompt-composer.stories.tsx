@@ -22,19 +22,11 @@ type ComposerDemoProps = Pick<PromptComposerRootProps, "clearOnSubmit" | "defaul
 const meta = {
 	title: "Blocks/AI/Prompt composer",
 	component: PromptComposer.Root,
-	args: {
-		onSubmit: () => {},
-	},
-	argTypes: {
-		onSubmit: { control: false },
-	},
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 } satisfies Meta<typeof PromptComposer.Root>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj;
 
 export const Examples: Story = {
 	render: () => (
@@ -79,7 +71,7 @@ function ComposerSurface({
 	submitting = false,
 	onStop,
 }: {
-	children?: React.ReactNode;
+	children?: ReactNode;
 	actions?: ReactNode;
 	submitting?: boolean;
 	onStop?: () => void;

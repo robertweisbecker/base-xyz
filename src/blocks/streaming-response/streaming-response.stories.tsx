@@ -109,49 +109,47 @@ export const Examples: Story = {
 };
 
 export const ReplacementReset: Story = {
-	render: () => <ReplacementResetFixture />,
+	render: function Render() {
+		const [response, setResponse] = useState(
+			"The initial response contains enough words to expose stale reveal state",
+		);
+		const [streamKey, setStreamKey] = useState(0);
+		const [completionCount, setCompletionCount] = useState(0);
+
+		return (
+			<Specimens>
+				<Specimen label="Streaming response replacement test" fill>
+					<StreamingResponse.Root aria-label="Streaming replacement response" status="streaming">
+						<StreamingResponse.Status />
+						<StreamingResponse.Content
+							data-testid="streaming-replacement-content"
+							onStreamingComplete={() => setCompletionCount((count) => count + 1)}
+							streamKey={streamKey}
+						>
+							{response}
+						</StreamingResponse.Content>
+						<Text data-testid="streaming-completion-count" data-value={completionCount}>
+							{completionCount}
+						</Text>
+						<Stack gap={3} orientation="horizontal">
+							<Button
+								type="button"
+								data-testid="streaming-replace"
+								onClick={() => setResponse("The replacement response is ready")}
+							>
+								Replace response
+							</Button>
+							<Button
+								type="button"
+								data-testid="streaming-retry"
+								onClick={() => setStreamKey((key) => key + 1)}
+							>
+								Retry same response
+							</Button>
+						</Stack>
+					</StreamingResponse.Root>
+				</Specimen>
+			</Specimens>
+		);
+	},
 };
-
-function ReplacementResetFixture() {
-	const [response, setResponse] = useState(
-		"The initial response contains enough words to expose stale reveal state",
-	);
-	const [streamKey, setStreamKey] = useState(0);
-	const [completionCount, setCompletionCount] = useState(0);
-
-	return (
-		<Specimens>
-			<Specimen label="Streaming response replacement test" fill>
-				<StreamingResponse.Root aria-label="Streaming replacement response" status="streaming">
-					<StreamingResponse.Status />
-					<StreamingResponse.Content
-						data-testid="streaming-replacement-content"
-						onStreamingComplete={() => setCompletionCount((count) => count + 1)}
-						streamKey={streamKey}
-					>
-						{response}
-					</StreamingResponse.Content>
-					<Text data-testid="streaming-completion-count" data-value={completionCount}>
-						{completionCount}
-					</Text>
-					<Stack gap={3} orientation="horizontal">
-						<Button
-							type="button"
-							data-testid="streaming-replace"
-							onClick={() => setResponse("The replacement response is ready")}
-						>
-							Replace response
-						</Button>
-						<Button
-							type="button"
-							data-testid="streaming-retry"
-							onClick={() => setStreamKey((key) => key + 1)}
-						>
-							Retry same response
-						</Button>
-					</Stack>
-				</StreamingResponse.Root>
-			</Specimen>
-		</Specimens>
-	);
-}

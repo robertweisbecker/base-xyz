@@ -100,61 +100,59 @@ export const Examples: Story = {
 };
 
 export const NormalizationRegression: Story = {
-	render: () => <NormalizationRegressionFixture />,
-};
+	render: function Render() {
+		const [dynamicGroups, setDynamicGroups] =
+			useState<readonly ModelSelectorGroup[]>(regressionModelGroups);
+		const [dynamicEvents, setDynamicEvents] = useState<RegressionEvent[]>([]);
 
-function NormalizationRegressionFixture() {
-	const [dynamicGroups, setDynamicGroups] =
-		useState<readonly ModelSelectorGroup[]>(regressionModelGroups);
-	const [dynamicEvents, setDynamicEvents] = useState<RegressionEvent[]>([]);
+		function removeSelectedModel() {
+			setDynamicGroups((groups) =>
+				groups.map((group) => ({
+					...group,
+					options: group.options.filter((option) => option.value !== "model-beta"),
+				})),
+			);
+		}
 
-	function removeSelectedModel() {
-		setDynamicGroups((groups) =>
-			groups.map((group) => ({
-				...group,
-				options: group.options.filter((option) => option.value !== "model-beta"),
-			})),
+		return (
+			<Specimens>
+				<NormalizationCase
+					label="Controlled invalid model"
+					statusTestId="controlled-status"
+					triggerTestId="controlled-trigger"
+					value={{ model: "removed-model", effort: "Medium", speed: "Default" }}
+				/>
+				<NormalizationCase
+					label="Uncontrolled invalid default"
+					statusTestId="uncontrolled-status"
+					triggerTestId="uncontrolled-trigger"
+					defaultValue={{ model: "removed-model", effort: "Medium", speed: "Default" }}
+				/>
+				<Specimen label="Dynamic model removal">
+					<Button data-testid="dynamic-remove-model" onClick={removeSelectedModel}>
+						Remove selected model
+					</Button>
+					<ModelSelector.Root
+						groups={dynamicGroups}
+						effortOptions={regressionEffortOptions}
+						speedOptions={regressionSpeedOptions}
+						defaultValue={{ model: "model-beta", effort: "Medium", speed: "Default" }}
+						onValueChange={(value, details) =>
+							setDynamicEvents((events) => [...events, { value, reason: details.reason }])
+						}
+					>
+						<ModelSelector.Trigger
+							aria-label="Dynamic model removal selector"
+							data-testid="dynamic-trigger"
+						/>
+						<ModelSelector.Popup />
+					</ModelSelector.Root>
+					<RegressionStatus testId="dynamic-status" events={dynamicEvents} />
+				</Specimen>
+			</Specimens>
 		);
-	}
-
-	return (
-		<Specimens>
-			<NormalizationCase
-				label="Controlled invalid model"
-				statusTestId="controlled-status"
-				triggerTestId="controlled-trigger"
-				value={{ model: "removed-model", effort: "Medium", speed: "Default" }}
-			/>
-			<NormalizationCase
-				label="Uncontrolled invalid default"
-				statusTestId="uncontrolled-status"
-				triggerTestId="uncontrolled-trigger"
-				defaultValue={{ model: "removed-model", effort: "Medium", speed: "Default" }}
-			/>
-			<Specimen label="Dynamic model removal">
-				<Button data-testid="dynamic-remove-model" onClick={removeSelectedModel}>
-					Remove selected model
-				</Button>
-				<ModelSelector.Root
-					groups={dynamicGroups}
-					effortOptions={regressionEffortOptions}
-					speedOptions={regressionSpeedOptions}
-					defaultValue={{ model: "model-beta", effort: "Medium", speed: "Default" }}
-					onValueChange={(value, details) =>
-						setDynamicEvents((events) => [...events, { value, reason: details.reason }])
-					}
-				>
-					<ModelSelector.Trigger
-						aria-label="Dynamic model removal selector"
-						data-testid="dynamic-trigger"
-					/>
-					<ModelSelector.Popup />
-				</ModelSelector.Root>
-				<RegressionStatus testId="dynamic-status" events={dynamicEvents} />
-			</Specimen>
-		</Specimens>
-	);
-}
+	},
+};
 
 function NormalizationCase({
 	defaultValue,

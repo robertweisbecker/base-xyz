@@ -8,9 +8,7 @@ import { PageHeader } from "./page-header";
 const meta = {
 	title: "Blocks/Page header",
 	component: PageHeader,
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 } satisfies Meta<typeof PageHeader>;
 
 export default meta;

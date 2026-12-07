@@ -87,7 +87,86 @@ export const Playground: Story = {
 /** Model-first adaptation: common models stay at the root while provider overflow, effort, and speed morph into focused levels. */
 export const ModelSelector: Story = {
 	parameters: { controls: { disable: true } },
-	render: () => <ModelSelectorExample />,
+	render: function Render() {
+		const [value, setValue] = useState<ModelSelectorValue>(exampleDefaultValue);
+		const model = models.find((option) => option.value === value.model) ?? models[0];
+		const radios = (key: keyof ModelSelectorValue, options: readonly SelectorOption[]) => (
+			<MorphingMenu.RadioGroup
+				value={value[key]}
+				onValueChange={(next: string) => setValue((current) => ({ ...current, [key]: next }))}
+			>
+				{options.map((option) => (
+					<MorphingMenu.RadioItem
+						key={option.value}
+						value={option.value}
+						xstyle={selectorStyles.row}
+					>
+						<SelectorRow icon={option.icon} label={option.label} />
+					</MorphingMenu.RadioItem>
+				))}
+			</MorphingMenu.RadioGroup>
+		);
+
+		return (
+			<MorphingMenu.Root
+				defaultOpen
+				menuWidth="17rem"
+				rootRowCount={5}
+				trigger={
+					<>
+						<span aria-hidden {...stylex.props(selectorStyles.triggerIcon)}>
+							{model.icon}
+						</span>
+						<span {...stylex.props(selectorStyles.triggerCopy)}>
+							<span {...stylex.props(selectorStyles.triggerLabel)}>{model.label}</span>
+							<span {...stylex.props(selectorStyles.triggerMeta)}>{value.effort}</span>
+						</span>
+					</>
+				}
+				triggerLabel={`Choose model, current ${model.label}, ${value.effort} effort`}
+				triggerXstyle={selectorStyles.trigger}
+			>
+				{radios("model", openAIGroup.options)}
+				<SelectorSubmenu
+					icon={<IconStack size="1em" />}
+					label="More models"
+					value={
+						claudeGroup.options.some((option) => option.value === value.model)
+							? "Selected"
+							: undefined
+					}
+				>
+					{radios("model", claudeGroup.options)}
+				</SelectorSubmenu>
+				<SelectorSubmenu
+					icon={<IconSliders size="1em" />}
+					label="Tune response"
+					value={`${value.effort} · ${value.speed}`}
+				>
+					<SelectorSubmenu icon={effortIcon(value.effort)} label="Effort" value={value.effort}>
+						{radios(
+							"effort",
+							exampleEffortOptions.map((effort) => ({
+								value: effort,
+								label: effort,
+								icon: effortIcon(effort),
+							})),
+						)}
+					</SelectorSubmenu>
+					<SelectorSubmenu icon={<IconBolt size="1em" />} label="Speed" value={value.speed}>
+						{radios(
+							"speed",
+							exampleSpeedOptions.map((speed) => ({
+								value: speed,
+								label: speed,
+								icon: <IconBolt size="1em" />,
+							})),
+						)}
+					</SelectorSubmenu>
+				</SelectorSubmenu>
+			</MorphingMenu.Root>
+		);
+	},
 };
 
 type RowProps = { icon: ReactNode; label: string };
@@ -145,84 +224,6 @@ const effortIcons = new Map<string, ReactNode>([
 	["Max", <IconGaugeMax key="max" size="1em" />],
 ]);
 const effortIcon = (effort: string) => effortIcons.get(effort) ?? <IconGaugeSimple size="1em" />;
-
-/** Model-first composition: frequent models stay at the root; overflow and tuning morph into child levels. */
-function ModelSelectorExample() {
-	const [value, setValue] = useState<ModelSelectorValue>(exampleDefaultValue);
-	const model = models.find((option) => option.value === value.model) ?? models[0];
-	const radios = (key: keyof ModelSelectorValue, options: readonly SelectorOption[]) => (
-		<MorphingMenu.RadioGroup
-			value={value[key]}
-			onValueChange={(next: string) => setValue((current) => ({ ...current, [key]: next }))}
-		>
-			{options.map((option) => (
-				<MorphingMenu.RadioItem key={option.value} value={option.value} xstyle={selectorStyles.row}>
-					<SelectorRow icon={option.icon} label={option.label} />
-				</MorphingMenu.RadioItem>
-			))}
-		</MorphingMenu.RadioGroup>
-	);
-
-	return (
-		<MorphingMenu.Root
-			defaultOpen
-			menuWidth="17rem"
-			rootRowCount={5}
-			trigger={
-				<>
-					<span aria-hidden {...stylex.props(selectorStyles.triggerIcon)}>
-						{model.icon}
-					</span>
-					<span {...stylex.props(selectorStyles.triggerCopy)}>
-						<span {...stylex.props(selectorStyles.triggerLabel)}>{model.label}</span>
-						<span {...stylex.props(selectorStyles.triggerMeta)}>{value.effort}</span>
-					</span>
-				</>
-			}
-			triggerLabel={`Choose model, current ${model.label}, ${value.effort} effort`}
-			triggerXstyle={selectorStyles.trigger}
-		>
-			{radios("model", openAIGroup.options)}
-			<SelectorSubmenu
-				icon={<IconStack size="1em" />}
-				label="More models"
-				value={
-					claudeGroup.options.some((option) => option.value === value.model)
-						? "Selected"
-						: undefined
-				}
-			>
-				{radios("model", claudeGroup.options)}
-			</SelectorSubmenu>
-			<SelectorSubmenu
-				icon={<IconSliders size="1em" />}
-				label="Tune response"
-				value={`${value.effort} · ${value.speed}`}
-			>
-				<SelectorSubmenu icon={effortIcon(value.effort)} label="Effort" value={value.effort}>
-					{radios(
-						"effort",
-						exampleEffortOptions.map((effort) => ({
-							value: effort,
-							label: effort,
-							icon: effortIcon(effort),
-						})),
-					)}
-				</SelectorSubmenu>
-				<SelectorSubmenu icon={<IconBolt size="1em" />} label="Speed" value={value.speed}>
-					{radios(
-						"speed",
-						exampleSpeedOptions.map((speed) => ({
-							value: speed,
-							label: speed,
-							icon: <IconBolt size="1em" />,
-						})),
-					)}
-				</SelectorSubmenu>
-			</SelectorSubmenu>
-		</MorphingMenu.Root>
-	);
-}
 
 type SelectorOption = { value: string; label: string; icon: ReactNode };
 type SelectorRowProps = RowProps & { back?: boolean; submenu?: boolean; value?: string };

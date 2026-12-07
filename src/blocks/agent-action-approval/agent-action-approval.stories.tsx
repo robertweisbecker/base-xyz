@@ -1,5 +1,6 @@
 import { IconChatRoundEllipsis, IconGitPullRequest } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ReactNode } from "react";
 import {
 	Badge,
 	Code,
@@ -19,13 +20,24 @@ import { Specimen, Specimens } from "@/components/storybook/specimen";
 const meta = {
 	title: "Blocks/AI/Agent action approval",
 	component: AgentActionApproval.Root,
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 } satisfies Meta<typeof AgentActionApproval.Root>;
 
 export default meta;
 type Story = StoryObj;
+
+function Details({ rows }: { rows: Record<string, ReactNode> }) {
+	return (
+		<AgentActionApproval.Details>
+			{Object.entries(rows).map(([label, value]) => (
+				<AgentActionApproval.Detail key={label}>
+					<AgentActionApproval.DetailLabel>{label}</AgentActionApproval.DetailLabel>
+					<AgentActionApproval.DetailValue>{value}</AgentActionApproval.DetailValue>
+				</AgentActionApproval.Detail>
+			))}
+		</AgentActionApproval.Details>
+	);
+}
 
 export const Examples: Story = {
 	render: () => (
@@ -51,20 +63,9 @@ export const Examples: Story = {
 							</AgentActionApproval.SummaryContent>
 						</AgentActionApproval.Summary>
 
-						<AgentActionApproval.Details>
-							<AgentActionApproval.Detail>
-								<AgentActionApproval.DetailLabel>Workspace</AgentActionApproval.DetailLabel>
-								<AgentActionApproval.DetailValue>Acme Design</AgentActionApproval.DetailValue>
-							</AgentActionApproval.Detail>
-							<AgentActionApproval.Detail>
-								<AgentActionApproval.DetailLabel>Channel</AgentActionApproval.DetailLabel>
-								<AgentActionApproval.DetailValue>#design-systems</AgentActionApproval.DetailValue>
-							</AgentActionApproval.Detail>
-							<AgentActionApproval.Detail>
-								<AgentActionApproval.DetailLabel>Identity</AgentActionApproval.DetailLabel>
-								<AgentActionApproval.DetailValue>You</AgentActionApproval.DetailValue>
-							</AgentActionApproval.Detail>
-						</AgentActionApproval.Details>
+						<Details
+							rows={{ Workspace: "Acme Design", Channel: "#design-systems", Identity: "You" }}
+						/>
 						<Collapsible.Root>
 							<Collapsible.Trigger size="xs" variant="link">
 								Details
@@ -123,28 +124,17 @@ export const Examples: Story = {
 							</AgentActionApproval.SummaryContent>
 						</AgentActionApproval.Summary>
 						<Separator />
-						<AgentActionApproval.Details>
-							<AgentActionApproval.Detail>
-								<AgentActionApproval.DetailLabel>Repository</AgentActionApproval.DetailLabel>
-								<AgentActionApproval.DetailValue>
-									<Code>acme/design-system</Code>
-								</AgentActionApproval.DetailValue>
-							</AgentActionApproval.Detail>
-							<AgentActionApproval.Detail>
-								<AgentActionApproval.DetailLabel>Branch</AgentActionApproval.DetailLabel>
-								<AgentActionApproval.DetailValue>
-									<Code>codex/add-progress-blocks</Code>
-								</AgentActionApproval.DetailValue>
-							</AgentActionApproval.Detail>
-							<AgentActionApproval.Detail>
-								<AgentActionApproval.DetailLabel>Visibility</AgentActionApproval.DetailLabel>
-								<AgentActionApproval.DetailValue>
+						<Details
+							rows={{
+								Repository: <Code>acme/design-system</Code>,
+								Branch: <Code>codex/add-progress-blocks</Code>,
+								Visibility: (
 									<Badge variant="subtle" size="sm">
 										Draft
 									</Badge>
-								</AgentActionApproval.DetailValue>
-							</AgentActionApproval.Detail>
-						</AgentActionApproval.Details>
+								),
+							}}
+						/>
 					</AgentActionApproval.Content>
 					<AgentActionApproval.Footer>
 						<AgentActionApproval.Actions>

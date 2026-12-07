@@ -22,25 +22,7 @@ const meta = {
 	argTypes: {
 		min: { control: "number" },
 		max: { control: "number" },
-		prefix: { control: "text" },
 		inputMode: { control: "inline-radio", options: ["decimal", "numeric", "text"] },
-	},
-	parameters: {
-		controls: {
-			include: [
-				"label",
-				"description",
-				"defaultValue",
-				"min",
-				"max",
-				"required",
-				"disabled",
-				"readOnly",
-				"error",
-				"prefix",
-				"inputMode",
-			],
-		},
 	},
 } satisfies Meta<MathExpressionFieldProps>;
 

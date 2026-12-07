@@ -26,17 +26,11 @@ const tokenFormattingExamples = [
 const meta = {
 	title: "Blocks/AI/Context popover",
 	component: ContextPopover,
-	args: {
-		total: 258_000,
-		usage: 207_000,
-	},
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 } satisfies Meta<typeof ContextPopover>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj;
 
 export const Examples: Story = {
 	render: () => (

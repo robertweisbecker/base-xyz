@@ -193,14 +193,7 @@ function PopupContent({ label }: { label: string }) {
 						)}
 					</BaseCombobox.List>
 
-					<BaseCombobox.Clear
-						style={{
-							position: "absolute",
-							right: 12,
-							top: 6,
-							zIndex: 1,
-						}}
-					>
+					<BaseCombobox.Clear style={{ position: "absolute", right: 12, top: 6, zIndex: 1 }}>
 						<Text render={<span />} size="1">
 							Clear
 						</Text>
