@@ -2,8 +2,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CopyButton as BlockCopyButton } from "@/blocks";
 import { Stack } from "@/components/layout/layout";
 import { Specimen, Specimens } from "@/components/storybook/specimen";
-
 import { CopyButton } from "./copy-button";
+
+const sizes = ["xs", "sm", "md", "lg"] as const;
+const variants = ["primary", "subtle", "secondary", "neutral", "ghost", "error"] as const;
 
 const meta = {
 	title: "Components/Copy button",
@@ -21,13 +23,9 @@ const meta = {
 		value: { control: "text" },
 		children: { control: "text" },
 		tooltip: { control: "text" },
-		size: { control: "inline-radio", options: ["xs", "sm", "md", "lg"] },
-		variant: {
-			control: "select",
-			options: ["primary", "subtle", "secondary", "neutral", "ghost", "error"],
-		},
+		size: { control: "inline-radio", options: sizes },
+		variant: { control: "select", options: variants },
 		shape: { control: "inline-radio", options: ["default", "pill", "square", "circle"] },
-		disabled: { control: "boolean" },
 	},
 	parameters: {
 		controls: { include: ["value", "children", "tooltip", "size", "variant", "shape", "disabled"] },
@@ -55,7 +53,7 @@ export const Examples: Story = {
 			</Specimen>
 			<Specimen label="Sizes">
 				<Stack {...row}>
-					{(["xs", "sm", "md", "lg"] as const).map((size) => (
+					{sizes.map((size) => (
 						<CopyButton key={size} size={size} value={size}>
 							{size}
 						</CopyButton>
@@ -64,13 +62,11 @@ export const Examples: Story = {
 			</Specimen>
 			<Specimen label="Variants">
 				<Stack {...row}>
-					{(["primary", "subtle", "secondary", "neutral", "ghost", "error"] as const).map(
-						(variant) => (
-							<CopyButton key={variant} value={variant} variant={variant}>
-								{variant}
-							</CopyButton>
-						),
-					)}
+					{variants.map((variant) => (
+						<CopyButton key={variant} value={variant} variant={variant}>
+							{variant}
+						</CopyButton>
+					))}
 				</Stack>
 			</Specimen>
 			<Specimen label="Shapes">

@@ -115,40 +115,40 @@ export const ScrollBehavior: Story = {
 	),
 };
 
-function NonModalExample() {
-	const [count, setCount] = useState(0);
-	return (
-		<Specimens>
-			<Specimen label="The page stays interactive while a non-modal dialog is open">
-				<Stack orientation="horizontal" gap={3} wrap="wrap" align="center">
-					<Button variant="neutral" onClick={() => setCount((value) => value + 1)}>
-						Outside action · {count}
-					</Button>
-					<Dialog.Root defaultOpen modal={false} disablePointerDismissal>
-						<Dialog.Trigger render={<Button />}>Open inspector</Dialog.Trigger>
-						<Dialog.Popup
-							backdropProps={false}
-							viewportProps={{ xstyle: x.pointerEvents.none }}
-							xstyle={x.pointerEvents.auto}
-						>
-							<Dialog.Header>
-								<Dialog.Title>Selection inspector</Dialog.Title>
-								<Dialog.Description>A non-modal dialog for supporting controls.</Dialog.Description>
-							</Dialog.Header>
-							<Dialog.Footer>
-								<Dialog.Close render={<Button variant="neutral" />}>Close inspector</Dialog.Close>
-							</Dialog.Footer>
-						</Dialog.Popup>
-					</Dialog.Root>
-				</Stack>
-			</Specimen>
-		</Specimens>
-	);
-}
-
 export const NonModal: Story = {
 	parameters: { controls: { disable: true } },
-	render: () => <NonModalExample />,
+	render: function Render() {
+		const [count, setCount] = useState(0);
+		return (
+			<Specimens>
+				<Specimen label="The page stays interactive while a non-modal dialog is open">
+					<Stack orientation="horizontal" gap={3} wrap="wrap" align="center">
+						<Button variant="neutral" onClick={() => setCount((value) => value + 1)}>
+							Outside action · {count}
+						</Button>
+						<Dialog.Root defaultOpen modal={false} disablePointerDismissal>
+							<Dialog.Trigger render={<Button />}>Open inspector</Dialog.Trigger>
+							<Dialog.Popup
+								backdropProps={false}
+								viewportProps={{ xstyle: x.pointerEvents.none }}
+								xstyle={x.pointerEvents.auto}
+							>
+								<Dialog.Header>
+									<Dialog.Title>Selection inspector</Dialog.Title>
+									<Dialog.Description>
+										A non-modal dialog for supporting controls.
+									</Dialog.Description>
+								</Dialog.Header>
+								<Dialog.Footer>
+									<Dialog.Close render={<Button variant="neutral" />}>Close inspector</Dialog.Close>
+								</Dialog.Footer>
+							</Dialog.Popup>
+						</Dialog.Root>
+					</Stack>
+				</Specimen>
+			</Specimens>
+		);
+	},
 };
 
 export const Nested: Story = {
@@ -185,75 +185,73 @@ export const Nested: Story = {
 	),
 };
 
-function CloseConfirmationDialog() {
-	const [open, setOpen] = useState(true);
-	const [confirming, setConfirming] = useState(false);
-	const [draft, setDraft] = useState("");
-	const close = () => {
-		setConfirming(false);
-		setDraft("");
-		setOpen(false);
-	};
-
-	return (
-		<Dialog.Root
-			open={open}
-			onOpenChange={(nextOpen) => {
-				if (nextOpen) setOpen(true);
-				else if (draft) setConfirming(true);
-				else close();
-			}}
-		>
-			<Dialog.Trigger render={<Button />}>Compose note</Dialog.Trigger>
-			<Dialog.Popup>
-				<Dialog.Header>
-					<Dialog.Title>New note</Dialog.Title>
-					<Dialog.Description>Type something, then try to close this dialog.</Dialog.Description>
-				</Dialog.Header>
-				<form
-					onSubmit={(event) => {
-						event.preventDefault();
-						close();
-					}}
-				>
-					<Dialog.Body>
-						<Field.Root>
-							<Label>Note</Label>
-							<Textarea
-								value={draft}
-								onChange={(event) => setDraft(event.target.value)}
-								placeholder="Capture a thought…"
-								rows={5}
-							/>
-						</Field.Root>
-					</Dialog.Body>
-					<Dialog.Footer>
-						<Dialog.Close render={<Button variant="neutral" />}>Cancel</Dialog.Close>
-						<Button type="submit">Save note</Button>
-					</Dialog.Footer>
-				</form>
-			</Dialog.Popup>
-			<AlertDialog.Root open={confirming} onOpenChange={setConfirming}>
-				<AlertDialog.Popup>
-					<AlertDialog.Header>
-						<AlertDialog.Title>Discard this note?</AlertDialog.Title>
-						<AlertDialog.Description>Your unsaved changes will be lost.</AlertDialog.Description>
-					</AlertDialog.Header>
-					<AlertDialog.Footer>
-						<AlertDialog.Close render={<Button variant="neutral" />}>
-							Keep editing
-						</AlertDialog.Close>
-						<Button variant="error" onClick={close}>
-							Discard note
-						</Button>
-					</AlertDialog.Footer>
-				</AlertDialog.Popup>
-			</AlertDialog.Root>
-		</Dialog.Root>
-	);
-}
-
 export const CloseToConfirm: Story = {
 	parameters: { controls: { disable: true } },
-	render: () => <CloseConfirmationDialog />,
+	render: function Render() {
+		const [open, setOpen] = useState(true);
+		const [confirming, setConfirming] = useState(false);
+		const [draft, setDraft] = useState("");
+		const close = () => {
+			setConfirming(false);
+			setDraft("");
+			setOpen(false);
+		};
+
+		return (
+			<Dialog.Root
+				open={open}
+				onOpenChange={(nextOpen) => {
+					if (nextOpen) setOpen(true);
+					else if (draft) setConfirming(true);
+					else close();
+				}}
+			>
+				<Dialog.Trigger render={<Button />}>Compose note</Dialog.Trigger>
+				<Dialog.Popup>
+					<Dialog.Header>
+						<Dialog.Title>New note</Dialog.Title>
+						<Dialog.Description>Type something, then try to close this dialog.</Dialog.Description>
+					</Dialog.Header>
+					<form
+						onSubmit={(event) => {
+							event.preventDefault();
+							close();
+						}}
+					>
+						<Dialog.Body>
+							<Field.Root>
+								<Label>Note</Label>
+								<Textarea
+									value={draft}
+									onChange={(event) => setDraft(event.target.value)}
+									placeholder="Capture a thought…"
+									rows={5}
+								/>
+							</Field.Root>
+						</Dialog.Body>
+						<Dialog.Footer>
+							<Dialog.Close render={<Button variant="neutral" />}>Cancel</Dialog.Close>
+							<Button type="submit">Save note</Button>
+						</Dialog.Footer>
+					</form>
+				</Dialog.Popup>
+				<AlertDialog.Root open={confirming} onOpenChange={setConfirming}>
+					<AlertDialog.Popup>
+						<AlertDialog.Header>
+							<AlertDialog.Title>Discard this note?</AlertDialog.Title>
+							<AlertDialog.Description>Your unsaved changes will be lost.</AlertDialog.Description>
+						</AlertDialog.Header>
+						<AlertDialog.Footer>
+							<AlertDialog.Close render={<Button variant="neutral" />}>
+								Keep editing
+							</AlertDialog.Close>
+							<Button variant="error" onClick={close}>
+								Discard note
+							</Button>
+						</AlertDialog.Footer>
+					</AlertDialog.Popup>
+				</AlertDialog.Root>
+			</Dialog.Root>
+		);
+	},
 };

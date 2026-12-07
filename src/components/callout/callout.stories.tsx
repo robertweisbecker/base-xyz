@@ -30,6 +30,8 @@ const actionOptions = {
 	),
 };
 
+const hues = ["accent", "error", "warning", "success", "neutral"] as const;
+
 const meta = {
 	title: "Components/Callout",
 	component: Callout,
@@ -44,7 +46,7 @@ const meta = {
 	argTypes: {
 		action: { control: "select", mapping: actionOptions, options: Object.keys(actionOptions) },
 		description: { control: "text" },
-		hue: { control: "inline-radio", options: ["accent", "error", "warning", "success", "neutral"] },
+		hue: { control: "inline-radio", options: hues },
 		icon: { control: "select", mapping: iconOptions, options: Object.keys(iconOptions) },
 		title: { control: "text" },
 		variant: { control: "inline-radio", options: ["default", "banner"] },
@@ -86,8 +88,6 @@ const examplesByHue = {
 		title: "Maintenance scheduled",
 	},
 } as const satisfies Record<CalloutHue, { description: string; icon: ReactNode; title: string }>;
-
-const hues = ["accent", "error", "warning", "success", "neutral"] as const;
 
 export const Variants: Story = {
 	parameters: { controls: { disable: true } },

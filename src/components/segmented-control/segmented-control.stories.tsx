@@ -26,64 +26,40 @@ type SegmentedControlPlaygroundArgs = {
 	startSlot: ReactNode;
 };
 
+const playgroundArgs = {
+	_itemDisabled: false,
+	defaultValue: "week",
+	disabled: false,
+	endSlot: undefined,
+	readOnly: false,
+	required: false,
+	size: "md",
+	startSlot: undefined,
+} satisfies SegmentedControlPlaygroundArgs;
+
 const meta = {
 	title: "Components/Segmented control",
 	component: SegmentedControl.Root,
-	args: {
-		_itemDisabled: false,
-		defaultValue: "week",
-		disabled: false,
-		endSlot: undefined,
-		readOnly: false,
-		required: false,
-		size: "md",
-		startSlot: undefined,
-	},
+	args: playgroundArgs,
 	argTypes: {
 		defaultValue: { control: "inline-radio", options: ["day", "week", "month"] },
 		endSlot: { control: "select", mapping: iconOptions, options: Object.keys(iconOptions) },
 		size: { control: "inline-radio", options: ["sm", "md", "lg"] },
 		startSlot: { control: "select", mapping: iconOptions, options: Object.keys(iconOptions) },
 	},
-	parameters: {
-		controls: {
-			include: [
-				"_itemDisabled",
-				"defaultValue",
-				"disabled",
-				"endSlot",
-				"readOnly",
-				"required",
-				"size",
-				"startSlot",
-			],
-		},
-	},
+	parameters: { controls: { include: Object.keys(playgroundArgs) } },
 } satisfies Meta<SegmentedControlPlaygroundArgs>;
 
 export default meta;
 type Story = StoryObj<SegmentedControlPlaygroundArgs>;
 
 export const Playground: Story = {
-	render: ({
-		_itemDisabled,
-		defaultValue,
-		disabled,
-		endSlot,
-		readOnly,
-		required,
-		size,
-		startSlot,
-	}) => (
+	render: ({ _itemDisabled, endSlot, startSlot, ...args }) => (
 		<SegmentedControl.Root
-			key={`${defaultValue}-${disabled}-${readOnly}-${required}-${size}`}
+			key={Object.values(args).join("-")}
 			aria-label="View range"
 			data-testid="playground-segmented-control"
-			defaultValue={defaultValue}
-			disabled={disabled}
-			readOnly={readOnly}
-			required={required}
-			size={size}
+			{...args}
 		>
 			<SegmentedControl.Item endSlot={endSlot} startSlot={startSlot} value="day">
 				Day

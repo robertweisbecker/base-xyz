@@ -12,40 +12,28 @@ import { Text } from "@/components/text/text";
 import { Textarea } from "@/components/textarea/textarea";
 import { TextField, type TextFieldProps } from "./text-field";
 
+const playgroundArgs = {
+	"aria-label": "Workspace name",
+	placeholder: "e.g. Acme Studio",
+	defaultValue: "",
+	disabled: false,
+	"aria-invalid": false,
+	readOnly: false,
+	required: false,
+	size: "md",
+	type: "text",
+} satisfies TextFieldProps;
+
 const meta = {
 	title: "Components/Text field",
 	component: TextField,
-	args: {
-		"aria-label": "Workspace name",
-		placeholder: "e.g. Acme Studio",
-		defaultValue: "",
-		disabled: false,
-		"aria-invalid": false,
-		readOnly: false,
-		required: false,
-		size: "md",
-		type: "text",
-	},
+	args: playgroundArgs,
 	argTypes: {
 		"aria-invalid": { control: "boolean" },
 		size: { control: "inline-radio", options: ["sm", "md", "lg"] },
 		type: { control: "select", options: ["text", "email", "password", "search", "url"] },
 	},
-	parameters: {
-		controls: {
-			include: [
-				"aria-label",
-				"placeholder",
-				"defaultValue",
-				"disabled",
-				"aria-invalid",
-				"readOnly",
-				"required",
-				"size",
-				"type",
-			],
-		},
-	},
+	parameters: { controls: { include: Object.keys(playgroundArgs) } },
 } satisfies Meta<typeof TextField>;
 
 export default meta;

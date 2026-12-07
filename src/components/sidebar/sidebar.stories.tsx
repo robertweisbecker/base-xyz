@@ -90,45 +90,40 @@ export const ChildPopovers: Story = {
 	),
 };
 
-function ExternalTrigger() {
-	const [collapsed, setCollapsed] = useState(false);
-
-	return (
-		<Shell
-			label="External trigger navigation"
-			collapsed={collapsed}
-			onCollapsedChange={setCollapsed}
-		>
-			<Sidebar.Trigger />
-			<Text color="muted" size="1">
-				This trigger lives outside the panel while sharing the same Sidebar state.
-			</Text>
-		</Shell>
-	);
-}
-
 export const Examples: Story = {
 	...fixed,
-	render: () => (
-		<Specimens>
-			{(
-				[
-					["Icon rail", "icon"],
-					["Off-canvas", "offcanvas"],
-				] as const
-			).map(([label, collapseMode]) => (
-				<Specimen key={label} label={label}>
-					<Shell label={`${label} navigation`} collapseMode={collapseMode} defaultCollapsed />
+	render: function Render() {
+		const [collapsed, setCollapsed] = useState(false);
+		return (
+			<Specimens>
+				{(
+					[
+						["Icon rail", "icon"],
+						["Off-canvas", "offcanvas"],
+					] as const
+				).map(([label, collapseMode]) => (
+					<Specimen key={label} label={label}>
+						<Shell label={`${label} navigation`} collapseMode={collapseMode} defaultCollapsed />
+					</Specimen>
+				))}
+				<Specimen label="Side end">
+					<Shell label="Secondary" side="end" />
 				</Specimen>
-			))}
-			<Specimen label="Side end">
-				<Shell label="Secondary" side="end" />
-			</Specimen>
-			<Specimen label="External trigger">
-				<ExternalTrigger />
-			</Specimen>
-		</Specimens>
-	),
+				<Specimen label="External trigger">
+					<Shell
+						label="External trigger navigation"
+						collapsed={collapsed}
+						onCollapsedChange={setCollapsed}
+					>
+						<Sidebar.Trigger />
+						<Text color="muted" size="1">
+							This trigger lives outside the panel while sharing the same Sidebar state.
+						</Text>
+					</Shell>
+				</Specimen>
+			</Specimens>
+		);
+	},
 };
 
 function PrimaryNavigation({ includeChildren }: { includeChildren: boolean }) {

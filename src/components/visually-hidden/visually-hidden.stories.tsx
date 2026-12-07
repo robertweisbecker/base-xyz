@@ -6,18 +6,9 @@ import { VisuallyHidden } from "./visually-hidden";
 const meta = {
 	title: "Components/Layout/Visually hidden",
 	component: VisuallyHidden,
-	args: {
-		children: "Opens account details in a new panel.",
-	},
-	argTypes: {
-		children: { control: "text" },
-		render: { control: false },
-	},
-	parameters: {
-		controls: {
-			include: ["children"],
-		},
-	},
+	args: { children: "Opens account details in a new panel." },
+	argTypes: { children: { control: "text" } },
+	parameters: { controls: { include: ["children"] } },
 } satisfies Meta<typeof VisuallyHidden>;
 
 export default meta;

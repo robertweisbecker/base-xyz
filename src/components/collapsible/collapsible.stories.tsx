@@ -29,9 +29,6 @@ const meta = {
 		_variant: "default",
 	},
 	argTypes: {
-		defaultOpen: { control: "boolean" },
-		disabled: { control: "boolean" },
-		_hiddenUntilFound: { control: "boolean" },
 		_iconSide: { control: "inline-radio", options: ["start", "end"] },
 		_size: { control: "select", options: ["xs", "sm", "md", "lg"] },
 		_variant: { control: "select", options: ["default", "link"] },

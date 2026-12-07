@@ -46,7 +46,6 @@ const meta = {
 			control: "text",
 			description: "Shared label column width for wide horizontal layout only.",
 		},
-		_showActions: { control: "boolean" },
 	},
 } satisfies Meta<PlaygroundArgs>;
 
@@ -77,13 +76,11 @@ export const Playground: Story = {
 	),
 };
 
-const orientations = ["horizontal", "grid", "vertical"] as const;
-
 export const Orientations: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
 		<Specimens>
-			{orientations.map((orientation) => (
+			{(["horizontal", "grid", "vertical"] as const).map((orientation) => (
 				<Specimen key={orientation} label={orientation} fill>
 					<div
 						data-testid={`description-${orientation}`}
@@ -131,15 +128,10 @@ export const Sizes: Story = {
 	),
 };
 
-const overrideItems = (prefix: string) =>
-	["one", "two"].map((name) => (
-		<DescriptionList.Item key={name}>
-			<DescriptionList.Label>
-				{prefix} {name}
-			</DescriptionList.Label>
-			<DescriptionList.Value>Value {name}</DescriptionList.Value>
-		</DescriptionList.Item>
-	));
+const overrides = [
+	["xstyle override", "xstyle", "Override", undefined],
+	["Native style wins over xstyle", "native", "Native", { rowGap: "2px" }],
+] as const;
 
 export const Examples: Story = {
 	parameters: { controls: { disable: true } },
@@ -181,23 +173,24 @@ export const Examples: Story = {
 					</DescriptionList.Item>
 				</DescriptionList.Root>
 			</Specimen>
-			<Specimen label="xstyle override" fill>
-				<DescriptionList.Root
-					data-testid="description-xstyle-override"
-					xstyle={storyStyles.override}
-				>
-					{overrideItems("Override")}
-				</DescriptionList.Root>
-			</Specimen>
-			<Specimen label="Native style wins over xstyle" fill>
-				<DescriptionList.Root
-					data-testid="description-native-override"
-					xstyle={storyStyles.override}
-					style={{ rowGap: "2px" }}
-				>
-					{overrideItems("Native")}
-				</DescriptionList.Root>
-			</Specimen>
+			{overrides.map(([label, id, prefix, style]) => (
+				<Specimen key={id} label={label} fill>
+					<DescriptionList.Root
+						data-testid={`description-${id}-override`}
+						xstyle={storyStyles.override}
+						style={style}
+					>
+						{["one", "two"].map((name) => (
+							<DescriptionList.Item key={name}>
+								<DescriptionList.Label>
+									{prefix} {name}
+								</DescriptionList.Label>
+								<DescriptionList.Value>Value {name}</DescriptionList.Value>
+							</DescriptionList.Item>
+						))}
+					</DescriptionList.Root>
+				</Specimen>
+			))}
 		</Specimens>
 	),
 };

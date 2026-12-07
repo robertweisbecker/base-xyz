@@ -63,12 +63,11 @@ function Item(props: BoxProps) {
 export const Playground: Story = {};
 
 export const ResponsiveSpanStyle: Story = {
-	args: { columns: 12, gap: 3 },
 	parameters: { controls: { disable: true } },
-	render: (args) => (
+	render: () => (
 		<Specimens>
 			<Specimen label="Predeclared responsive span and a static Atom span" fill>
-				<Grid {...args}>
+				<Grid columns={12} gap={3}>
 					<Card.Root xstyle={styles.responsiveSpan}>
 						<Card.Content>
 							<Card.Title>Predeclared responsive span</Card.Title>

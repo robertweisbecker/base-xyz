@@ -7,11 +7,9 @@ import { popupMotionStyles } from "@/components/popover/popover.stylex";
 import { Text } from "@/components/text/text";
 import { LinkPreview } from "./link-preview";
 
-type PopupSide = "top" | "right" | "bottom" | "left";
-type PopupAlign = "start" | "center" | "end";
 type StoryArgs = {
-	_side: PopupSide;
-	_align: PopupAlign;
+	_side: "top" | "right" | "bottom" | "left";
+	_align: "start" | "center" | "end";
 	_delay: number;
 };
 
@@ -31,15 +29,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<StoryArgs>;
-
-function PreviewContent({ title, description }: PreviewPayload) {
-	return (
-		<LinkPreview.Content>
-			<LinkPreview.Title>{title}</LinkPreview.Title>
-			<LinkPreview.Description>{description}</LinkPreview.Description>
-		</LinkPreview.Content>
-	);
-}
 
 export const Playground: Story = {
 	render: ({ _side, _align, _delay }) => (
@@ -80,11 +69,7 @@ export const Playground: Story = {
 	),
 };
 
-type PreviewPayload = {
-	title: string;
-	description: string;
-};
-
+type PreviewPayload = { title: string; description: string };
 const sharedPreview = createLinkPreviewHandle<PreviewPayload>();
 const previews: Array<PreviewPayload & { href: string }> = [
 	{
@@ -133,7 +118,12 @@ export const SharedPreviews: Story = {
 						xstyle={popupMotionStyles.movingPopup}
 					>
 						<LinkPreview.Viewport>
-							{payload ? <PreviewContent {...payload} /> : null}
+							{payload ? (
+								<LinkPreview.Content>
+									<LinkPreview.Title>{payload.title}</LinkPreview.Title>
+									<LinkPreview.Description>{payload.description}</LinkPreview.Description>
+								</LinkPreview.Content>
+							) : null}
 						</LinkPreview.Viewport>
 					</LinkPreview.Popup>
 				)}

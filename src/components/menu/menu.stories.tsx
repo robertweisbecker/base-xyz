@@ -24,11 +24,11 @@ import {
 	type MenuRootProps,
 } from "./menu";
 
-type Side = "top" | "right" | "bottom" | "left";
-type Align = "start" | "center" | "end";
+const sides = ["top", "right", "bottom", "left"] as const;
+const aligns = ["start", "center", "end"] as const;
 type MenuStoryArgs = {
-	_side: Side;
-	_align: Align;
+	_side: (typeof sides)[number];
+	_align: (typeof aligns)[number];
 	defaultOpen: boolean;
 	_showShortcuts: boolean;
 	_showSelectionItems: boolean;
@@ -50,8 +50,8 @@ const meta = {
 		size: "md",
 	},
 	argTypes: {
-		_side: { control: "inline-radio", options: ["top", "right", "bottom", "left"] },
-		_align: { control: "inline-radio", options: ["start", "center", "end"] },
+		_side: { control: "inline-radio", options: sides },
+		_align: { control: "inline-radio", options: aligns },
 		_itemVariant: { control: "select", options: ["default", "primary", "error"] },
 		size: { control: "inline-radio", options: ["sm", "md", "lg"] },
 	},
@@ -75,11 +75,14 @@ function ExampleMenu({
 	);
 }
 
-function Row({ icon, label, ...props }: MenuItemProps & { icon?: ReactNode; label: string }) {
+type RowProps = MenuItemProps & { icon?: ReactNode; label: string; shortcut?: ReactNode };
+
+function Row({ icon, label, shortcut, ...props }: RowProps) {
 	return (
 		<Menu.Item {...props}>
 			{icon ? <Menu.ItemIcon>{icon}</Menu.ItemIcon> : null}
 			<Menu.ItemLabel>{label}</Menu.ItemLabel>
+			{shortcut ? <Menu.ItemShortcut>{shortcut}</Menu.ItemShortcut> : null}
 		</Menu.Item>
 	);
 }
@@ -93,24 +96,20 @@ export const Playground: Story = {
 			<Menu.Popup positionerProps={{ side: args._side, align: args._align }}>
 				{(
 					[
-						["New file", IconFilePlus, "⌘N"],
-						["Duplicate", IconDuplicateSticky, "⌘D"],
+						["New file", IconFilePlus, "⌘N", false],
+						["Duplicate", IconDuplicateSticky, "⌘D", false],
+						["Move to archive", IconArchive, undefined, args._disabledItem],
 					] as const
-				).map(([label, Glyph, shortcut]) => (
-					<Menu.Item key={label} variant={args._itemVariant}>
-						<Menu.ItemIcon>
-							<Glyph size="1em" />
-						</Menu.ItemIcon>
-						<Menu.ItemLabel>{label}</Menu.ItemLabel>
-						{args._showShortcuts ? <Menu.ItemShortcut>{shortcut}</Menu.ItemShortcut> : null}
-					</Menu.Item>
+				).map(([label, Glyph, shortcut, disabled]) => (
+					<Row
+						key={label}
+						disabled={disabled}
+						icon={<Glyph size="1em" />}
+						label={label}
+						shortcut={args._showShortcuts && shortcut}
+						variant={args._itemVariant}
+					/>
 				))}
-				<Row
-					disabled={args._disabledItem}
-					icon={<IconArchive size="1em" />}
-					label="Move to archive"
-					variant={args._itemVariant}
-				/>
 				{args._showSelectionItems ? <SelectionItems /> : null}
 			</Menu.Popup>
 		</Menu.Root>
@@ -219,10 +218,10 @@ export const Positioning: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
 		<Specimens>
-			{(["top", "right", "bottom", "left"] as const).map((side) => (
+			{sides.map((side) => (
 				<Specimen key={side} label={side}>
 					<Stack orientation="horizontal" gap={3} wrap="wrap" align="center">
-						{(["start", "center", "end"] as const).map((align) => (
+						{aligns.map((align) => (
 							<Menu.Root key={align}>
 								<Menu.Trigger
 									render={<Button endSlot={<Menu.TriggerIcon />} size="sm" variant="neutral" />}

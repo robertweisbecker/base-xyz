@@ -12,7 +12,6 @@ import { InputGroup, type InputGroupRootProps } from "./input-group";
 const meta = {
 	title: "Components/Input group",
 	component: InputGroup.Root,
-	args: { size: "md", variant: "standard" },
 	argTypes: {
 		size: { control: "inline-radio", options: ["sm", "md", "lg"] },
 		variant: { control: "inline-radio", options: ["standard", "elevated", "subtle"] },
@@ -82,13 +81,6 @@ export const Alignments: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
 		<Specimens>
-			<Specimen label="Start and end addons">
-				<InputGroup.Root>
-					<InputGroup.Input aria-label="Inline start and end" placeholder="Search…" />
-					<InputGroup.Addon>{search}</InputGroup.Addon>
-					<InputGroup.Addon position="end">⌘ K</InputGroup.Addon>
-				</InputGroup.Root>
-			</Specimen>
 			<Specimen label="Header and footer actions" fill>
 				<InputGroup.Root variant="elevated">
 					<InputGroup.Header>

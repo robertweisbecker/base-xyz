@@ -42,17 +42,19 @@ type ItemStoryArgs = ItemProps & {
 	_endSlot: keyof typeof endSlotOptions;
 };
 
+const playgroundArgs = {
+	_endSlot: "Badge",
+	_startSlot: "Blueprint",
+	description: "Organize files, tasks, and collaborators in one place.",
+	descriptionLayout: "stack",
+	label: "Projects",
+	variant: "default",
+} satisfies ItemStoryArgs;
+
 const meta = {
 	title: "Components/Item",
 	component: Item,
-	args: {
-		_endSlot: "Badge",
-		_startSlot: "Blueprint",
-		description: "Organize files, tasks, and collaborators in one place.",
-		descriptionLayout: "stack",
-		label: "Projects",
-		variant: "default",
-	},
+	args: playgroundArgs,
 	argTypes: {
 		_endSlot: { control: "select", options: Object.keys(endSlotOptions) },
 		_startSlot: { control: "select", options: Object.keys(startSlotOptions) },
@@ -69,9 +71,7 @@ const meta = {
 		),
 	],
 	parameters: {
-		controls: {
-			include: ["label", "description", "descriptionLayout", "variant", "_startSlot", "_endSlot"],
-		},
+		controls: { include: Object.keys(playgroundArgs) },
 		docs: {
 			description: {
 				component:
@@ -85,15 +85,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {
-	render: ({ _endSlot, _startSlot, description, descriptionLayout, label, variant }) => (
-		<Item
-			description={description}
-			descriptionLayout={descriptionLayout}
-			endSlot={endSlotOptions[_endSlot]}
-			label={label}
-			startSlot={startSlotOptions[_startSlot]}
-			variant={variant}
-		/>
+	render: ({ _endSlot, _startSlot, ...args }) => (
+		<Item {...args} endSlot={endSlotOptions[_endSlot]} startSlot={startSlotOptions[_startSlot]} />
 	),
 };
 

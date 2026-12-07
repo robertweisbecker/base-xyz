@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import x from "@stylexjs/atoms";
-import { useEffect, useState } from "react";
+import { type ComponentProps, useEffect, useState } from "react";
 import { Button } from "@/components/button/button";
 import { Box, Stack } from "@/components/layout/layout";
 import { Specimen, Specimens } from "@/components/storybook/specimen";
@@ -8,15 +8,11 @@ import { Progress } from "./progress";
 
 function Example({
 	label,
-	value,
 	valueText,
-}: {
-	label: string;
-	value: number | null;
-	valueText?: string;
-}) {
+	...props
+}: ComponentProps<typeof Progress.Root> & { label: string; valueText?: string }) {
 	return (
-		<Progress.Root aria-valuetext={value === null ? label : undefined} value={value}>
+		<Progress.Root aria-valuetext={props.value === null ? label : undefined} {...props}>
 			<Progress.Label>{label}</Progress.Label>
 			<Progress.Value>{valueText === undefined ? undefined : () => valueText}</Progress.Value>
 			<Progress.Track>
@@ -78,15 +74,7 @@ const meta = {
 			</Box>
 		),
 	],
-	render: (args) => (
-		<Progress.Root {...args}>
-			<Progress.Label>Indexing project</Progress.Label>
-			<Progress.Value />
-			<Progress.Track>
-				<Progress.Indicator />
-			</Progress.Track>
-		</Progress.Root>
-	),
+	render: (args) => <Example label="Indexing project" {...args} />,
 } satisfies Meta<typeof Progress.Root>;
 
 export default meta;

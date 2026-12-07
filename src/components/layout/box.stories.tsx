@@ -29,7 +29,6 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 export const Examples: Story = {
-	args: { bg: undefined, p: undefined, radius: undefined, shadow: undefined },
 	parameters: { controls: { disable: true } },
 	render: () => (
 		<Specimens>

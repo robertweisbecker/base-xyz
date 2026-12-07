@@ -6,38 +6,23 @@ import { Switch, type SwitchProps } from "./switch";
 
 type SwitchStoryArgs = SwitchProps & { _label: string; _description: string; _invalid: boolean };
 
+const playgroundArgs = {
+	_label: "Weekly summary",
+	_description: "Receive a short digest every Friday.",
+	_invalid: false,
+	defaultChecked: true,
+	disabled: false,
+	readOnly: false,
+	required: false,
+	size: "md",
+} satisfies SwitchStoryArgs;
+
 const meta = {
 	title: "Components/Switch",
 	component: Switch,
-	args: {
-		_label: "Weekly summary",
-		_description: "Receive a short digest every Friday.",
-		_invalid: false,
-		defaultChecked: true,
-		disabled: false,
-		readOnly: false,
-		required: false,
-		size: "md",
-	},
-	argTypes: {
-		"aria-invalid": { control: "boolean" },
-		size: { control: "inline-radio", options: ["sm", "md", "lg"] },
-	},
-	parameters: {
-		controls: {
-			include: [
-				"_label",
-				"_description",
-				"_invalid",
-				"aria-invalid",
-				"defaultChecked",
-				"disabled",
-				"readOnly",
-				"required",
-				"size",
-			],
-		},
-	},
+	args: playgroundArgs,
+	argTypes: { size: { control: "inline-radio", options: ["sm", "md", "lg"] } },
+	parameters: { controls: { include: Object.keys(playgroundArgs) } },
 } satisfies Meta<SwitchStoryArgs>;
 
 export default meta;

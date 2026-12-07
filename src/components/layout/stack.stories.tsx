@@ -14,7 +14,6 @@ const meta = {
 			options: ["start", "center", "end", "space-between", "space-around", "space-evenly"],
 		},
 		orientation: { control: "inline-radio", options: ["vertical", "horizontal"] },
-		reverse: { control: "boolean" },
 		wrap: { control: "select", options: ["nowrap", "wrap", "wrap-reverse"] },
 	},
 	render: (args) => <Items {...args} />,

@@ -6,6 +6,8 @@ import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Icon } from "../icons";
 import { Badge } from "./badge";
 
+const variants = ["subtle", "elevated", "solid"] as const;
+const hues = ["neutral", "accent", "error", "warning", "success"] as const;
 const iconOptions = {
 	None: undefined,
 	Check: <IconCircleCheckFill size="1em" aria-hidden />,
@@ -28,8 +30,8 @@ const meta = {
 		variant: "subtle",
 	},
 	argTypes: {
-		variant: { control: "inline-radio", options: ["subtle", "elevated", "solid"] },
-		hue: { control: "inline-radio", options: ["neutral", "accent", "error", "warning", "success"] },
+		variant: { control: "inline-radio", options: variants },
+		hue: { control: "inline-radio", options: hues },
 		size: { control: "inline-radio", options: ["xs", "sm", "md"] },
 		shape: { control: "select", options: ["default", "pill"] },
 		startSlot: iconControl,
@@ -53,10 +55,10 @@ export const Variants: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
 		<Specimens>
-			{(["subtle", "elevated", "solid"] as const).map((variant) => (
+			{variants.map((variant) => (
 				<Specimen key={variant} label={variant}>
 					<Stack {...row}>
-						{(["neutral", "accent", "error", "warning", "success"] as const).map((hue) => (
+						{hues.map((hue) => (
 							<Badge key={hue} hue={hue} variant={variant}>
 								{hue}
 							</Badge>

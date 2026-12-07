@@ -19,23 +19,25 @@ type PlaygroundArgs = NumberFieldRootProps &
 		_error: string;
 	};
 
+const playgroundArgs = {
+	_label: "Seats",
+	_description: "Choose how many people can access this workspace.",
+	_error: "",
+	defaultValue: 8,
+	disabled: false,
+	min: 1,
+	max: 100,
+	readOnly: false,
+	required: false,
+	step: 1,
+	size: "md",
+	inputWidth: "12rem",
+} satisfies PlaygroundArgs;
+
 const meta = {
 	title: "Components/Number field",
 	component: NumberField.Root,
-	args: {
-		_label: "Seats",
-		_description: "Choose how many people can access this workspace.",
-		_error: "",
-		defaultValue: 8,
-		disabled: false,
-		min: 1,
-		max: 100,
-		readOnly: false,
-		required: false,
-		step: 1,
-		size: "md",
-		inputWidth: "12rem",
-	},
+	args: playgroundArgs,
 	argTypes: {
 		size: { control: "inline-radio", options: ["sm", "md", "lg"] },
 		inputWidth: {
@@ -43,30 +45,12 @@ const meta = {
 			description: 'Use "fill" or any CSS width such as "10ch" or "80px".',
 		},
 	},
-	parameters: {
-		controls: {
-			include: [
-				"_label",
-				"_description",
-				"_error",
-				"defaultValue",
-				"disabled",
-				"min",
-				"max",
-				"readOnly",
-				"required",
-				"step",
-				"size",
-				"inputWidth",
-			],
-		},
-	},
+	parameters: { controls: { include: Object.keys(playgroundArgs) } },
 } satisfies Meta<PlaygroundArgs>;
 
 export default meta;
 type Story = StoryObj<PlaygroundArgs>;
 
-/** Story fixture: a labeled, scrubbable number field. */
 function Seats({
 	label = "Seats",
 	field,

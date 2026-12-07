@@ -6,6 +6,9 @@ import { Text } from "./text";
 import { textStyles } from "./text.stylex";
 
 const sizeOptions = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
+const fontFamilies = ["sans", "serif", "mono"] as const;
+const fontWeights = ["regular", "medium", "semibold", "bold"] as const;
+const colors = ["default", "subtle", "muted", "accent", "error", "success", "warning"] as const;
 
 const meta = {
 	title: "Components/Text",
@@ -31,26 +34,11 @@ const meta = {
 	argTypes: {
 		children: { control: "text" },
 		size: { control: "select", options: sizeOptions },
-		fontFamily: { control: "inline-radio", options: ["sans", "serif", "mono"] },
-		fontWeight: { control: "select", options: ["regular", "medium", "semibold", "bold"] },
-		color: {
-			control: "select",
-			options: [
-				"default",
-				"subtle",
-				"muted",
-				"accent",
-				"error",
-				"success",
-				"warning",
-				"inverse",
-				"inverse-muted",
-				"inherit",
-			],
-		},
+		fontFamily: { control: "inline-radio", options: fontFamilies },
+		fontWeight: { control: "select", options: fontWeights },
+		color: { control: "select", options: [...colors, "inverse", "inverse-muted", "inherit"] },
 		textAlign: { control: "inline-radio", options: ["start", "center", "end", "justify"] },
 		wrap: { control: "inline-radio", options: ["wrap", "nowrap", "pretty", "balance"] },
-		truncate: { control: "boolean" },
 	},
 	parameters: {
 		controls: {
@@ -97,10 +85,10 @@ export const Styles: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
 		<Specimens>
-			{(["sans", "serif", "mono"] as const).map((fontFamily) => (
+			{fontFamilies.map((fontFamily) => (
 				<Specimen key={fontFamily} label={fontFamily}>
 					<Stack orientation="horizontal" gap={3} wrap="wrap" align="center">
-						{(["regular", "medium", "semibold", "bold"] as const).map((fontWeight) => (
+						{fontWeights.map((fontWeight) => (
 							<Text key={fontWeight} fontFamily={fontFamily} fontWeight={fontWeight} size="3">
 								{fontWeight}
 							</Text>
@@ -118,13 +106,11 @@ export const Colors: Story = {
 		<Specimens>
 			<Specimen label="Colors">
 				<Stack gap={3}>
-					{(["default", "subtle", "muted", "accent", "error", "success", "warning"] as const).map(
-						(color) => (
-							<Text key={color} color={color} fontWeight="medium">
-								{color}
-							</Text>
-						),
-					)}
+					{colors.map((color) => (
+						<Text key={color} color={color} fontWeight="medium">
+							{color}
+						</Text>
+					))}
 				</Stack>
 			</Specimen>
 			<Specimen label="Inverse" fill>

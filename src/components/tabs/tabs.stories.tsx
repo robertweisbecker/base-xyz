@@ -23,21 +23,21 @@ type TabsPlaygroundArgs = {
 	variant: TabsVariant;
 };
 
-type ExampleTabsProps = Partial<TabsPlaygroundArgs>;
+const playgroundArgs = {
+	activateOnFocus: false,
+	defaultValue: "overview",
+	disabled: false,
+	endSlot: undefined,
+	orientation: "horizontal",
+	size: "md",
+	startSlot: <IconFolder size="1em" aria-hidden />,
+	variant: "default",
+} satisfies TabsPlaygroundArgs;
 
 const meta = {
 	title: "Components/Tabs",
 	component: Tabs.Root,
-	args: {
-		activateOnFocus: false,
-		defaultValue: "overview",
-		disabled: false,
-		endSlot: undefined,
-		orientation: "horizontal",
-		size: "md",
-		startSlot: <IconFolder size="1em" aria-hidden />,
-		variant: "default",
-	},
+	args: playgroundArgs,
 	argTypes: {
 		defaultValue: { control: "select", options: ["overview", "projects", "account"] },
 		endSlot: { control: "select", mapping: iconOptions, options: Object.keys(iconOptions) },
@@ -46,20 +46,7 @@ const meta = {
 		startSlot: { control: "select", mapping: iconOptions, options: Object.keys(iconOptions) },
 		variant: { control: "inline-radio", options: ["default", "underline"] },
 	},
-	parameters: {
-		controls: {
-			include: [
-				"activateOnFocus",
-				"defaultValue",
-				"disabled",
-				"endSlot",
-				"orientation",
-				"size",
-				"startSlot",
-				"variant",
-			],
-		},
-	},
+	parameters: { controls: { include: Object.keys(playgroundArgs) } },
 	decorators: [
 		(Story) => (
 			<Box maxWidth="48rem" width="100%">
@@ -149,7 +136,7 @@ function ExampleTabs({
 	size = "md",
 	startSlot,
 	variant = "default",
-}: ExampleTabsProps) {
+}: Partial<TabsPlaygroundArgs>) {
 	return (
 		<Tabs.Root
 			key={`${defaultValue}-${orientation}-${size}-${variant}`}

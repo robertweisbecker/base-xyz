@@ -19,11 +19,6 @@ const meta = {
 		_description: "Receive news about features and improvements.",
 		_invalid: false,
 		defaultChecked: true,
-		disabled: false,
-		indeterminate: false,
-		readOnly: false,
-		required: false,
-		size: "md",
 	},
 	argTypes: {
 		"aria-invalid": { control: "boolean" },
@@ -138,6 +133,8 @@ const channels = [
 	["sms", "SMS", "Receive urgent alerts by text message."],
 ] as const;
 
+const permissionValues = ["view-dashboard", "manage-users", "access-reports"];
+
 export const Groups: Story = {
 	parameters: { controls: { disable: true } },
 	render: function Render() {
@@ -171,7 +168,7 @@ export const Groups: Story = {
 							aria-label="User permissions"
 							value={permissions}
 							onValueChange={setPermissions}
-							allValues={["view-dashboard", "manage-users", "access-reports"]}
+							allValues={permissionValues}
 						>
 							<Stack gap={3}>
 								<ChoiceLabel>
@@ -179,7 +176,7 @@ export const Groups: Story = {
 									User permissions
 								</ChoiceLabel>
 								<Stack gap={3} ps={6}>
-									{["view-dashboard", "manage-users", "access-reports"].map((value) => (
+									{permissionValues.map((value) => (
 										<ChoiceLabel key={value}>
 											<Checkbox value={value} />
 											{value.replace("-", " ")}

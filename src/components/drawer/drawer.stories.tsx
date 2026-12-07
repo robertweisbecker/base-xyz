@@ -178,90 +178,88 @@ export const Nested: Story = {
 	),
 };
 
-function CloseConfirmationDrawer() {
-	const [open, setOpen] = useState(false);
-	const [confirming, setConfirming] = useState(false);
-	const [draft, setDraft] = useState("");
-	const close = () => {
-		setConfirming(false);
-		setDraft("");
-		setOpen(false);
-	};
-
-	return (
-		<Drawer.Root
-			open={open}
-			onOpenChange={(nextOpen, eventDetails) => {
-				if (nextOpen) {
-					setOpen(true);
-				} else if (draft) {
-					eventDetails.cancel();
-					setConfirming(true);
-				} else {
-					close();
-				}
-			}}
-		>
-			<Drawer.Trigger render={<Button />}>Compose update</Drawer.Trigger>
-			<Drawer.Portal>
-				<Drawer.Backdrop />
-				<Drawer.Viewport>
-					<Drawer.Popup data-close-confirmation-open={confirming || undefined}>
-						<Drawer.Handle />
-						<Drawer.Content>
-							<Drawer.Header>
-								<Drawer.Title>New project update</Drawer.Title>
-								<Drawer.Description>
-									Type something, then swipe down or press Cancel.
-								</Drawer.Description>
-							</Drawer.Header>
-							<form
-								onSubmit={(event) => {
-									event.preventDefault();
-									close();
-								}}
-							>
-								<Drawer.Body>
-									<Field.Root>
-										<Label>Update</Label>
-										<Textarea
-											value={draft}
-											onChange={(event) => setDraft(event.target.value)}
-											placeholder="What changed?"
-											rows={5}
-										/>
-									</Field.Root>
-								</Drawer.Body>
-								<Drawer.Footer>
-									<Drawer.Close render={<Button variant="secondary" />}>Cancel</Drawer.Close>
-									<Button type="submit">Publish update</Button>
-								</Drawer.Footer>
-							</form>
-						</Drawer.Content>
-					</Drawer.Popup>
-				</Drawer.Viewport>
-			</Drawer.Portal>
-			<AlertDialog.Root open={confirming} onOpenChange={setConfirming}>
-				<AlertDialog.Popup>
-					<AlertDialog.Header>
-						<AlertDialog.Title>Discard this update?</AlertDialog.Title>
-						<AlertDialog.Description>Your unsaved changes will be lost.</AlertDialog.Description>
-					</AlertDialog.Header>
-					<AlertDialog.Footer>
-						<AlertDialog.Close render={<Button variant="secondary" />}>
-							Keep editing
-						</AlertDialog.Close>
-						<Button variant="error" onClick={close}>
-							Discard update
-						</Button>
-					</AlertDialog.Footer>
-				</AlertDialog.Popup>
-			</AlertDialog.Root>
-		</Drawer.Root>
-	);
-}
-
 export const CloseToConfirm: Story = {
 	parameters: { controls: { disable: true } },
-	render: () => <CloseConfirmationDrawer />,
+	render: function Render() {
+		const [open, setOpen] = useState(false);
+		const [confirming, setConfirming] = useState(false);
+		const [draft, setDraft] = useState("");
+		const close = () => {
+			setConfirming(false);
+			setDraft("");
+			setOpen(false);
+		};
+
+		return (
+			<Drawer.Root
+				open={open}
+				onOpenChange={(nextOpen, eventDetails) => {
+					if (nextOpen) {
+						setOpen(true);
+					} else if (draft) {
+						eventDetails.cancel();
+						setConfirming(true);
+					} else {
+						close();
+					}
+				}}
+			>
+				<Drawer.Trigger render={<Button />}>Compose update</Drawer.Trigger>
+				<Drawer.Portal>
+					<Drawer.Backdrop />
+					<Drawer.Viewport>
+						<Drawer.Popup data-close-confirmation-open={confirming || undefined}>
+							<Drawer.Handle />
+							<Drawer.Content>
+								<Drawer.Header>
+									<Drawer.Title>New project update</Drawer.Title>
+									<Drawer.Description>
+										Type something, then swipe down or press Cancel.
+									</Drawer.Description>
+								</Drawer.Header>
+								<form
+									onSubmit={(event) => {
+										event.preventDefault();
+										close();
+									}}
+								>
+									<Drawer.Body>
+										<Field.Root>
+											<Label>Update</Label>
+											<Textarea
+												value={draft}
+												onChange={(event) => setDraft(event.target.value)}
+												placeholder="What changed?"
+												rows={5}
+											/>
+										</Field.Root>
+									</Drawer.Body>
+									<Drawer.Footer>
+										<Drawer.Close render={<Button variant="secondary" />}>Cancel</Drawer.Close>
+										<Button type="submit">Publish update</Button>
+									</Drawer.Footer>
+								</form>
+							</Drawer.Content>
+						</Drawer.Popup>
+					</Drawer.Viewport>
+				</Drawer.Portal>
+				<AlertDialog.Root open={confirming} onOpenChange={setConfirming}>
+					<AlertDialog.Popup>
+						<AlertDialog.Header>
+							<AlertDialog.Title>Discard this update?</AlertDialog.Title>
+							<AlertDialog.Description>Your unsaved changes will be lost.</AlertDialog.Description>
+						</AlertDialog.Header>
+						<AlertDialog.Footer>
+							<AlertDialog.Close render={<Button variant="secondary" />}>
+								Keep editing
+							</AlertDialog.Close>
+							<Button variant="error" onClick={close}>
+								Discard update
+							</Button>
+						</AlertDialog.Footer>
+					</AlertDialog.Popup>
+				</AlertDialog.Root>
+			</Drawer.Root>
+		);
+	},
 };

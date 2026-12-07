@@ -5,7 +5,7 @@ import { Box } from "@/components/layout/layout";
 import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Text } from "@/components/text/text";
 import { tokens } from "@/theme/tokens.stylex";
-import { Card, type CardSize, type CardVariant } from "./card";
+import { Card, type CardRootProps } from "./card";
 
 const sizes = ["sm", "md", "lg"] as const;
 const variants = ["elevated", "outline", "muted"] as const;
@@ -32,9 +32,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {
-	render: ({ size, variant }) => (
-		<CardExample size={size ?? "md"} variant={variant ?? "elevated"} />
-	),
+	render: (args) => <CardExample {...args} />,
 };
 
 export const HorizontalLayout: Story = {
@@ -81,16 +79,16 @@ export const Sizes: Story = {
 		<Specimens>
 			{sizes.map((size) => (
 				<Specimen key={size} label={size}>
-					<CardExample size={size} variant="elevated" />
+					<CardExample size={size} />
 				</Specimen>
 			))}
 		</Specimens>
 	),
 };
 
-function CardExample({ size = "md", variant }: { size?: CardSize; variant: CardVariant }) {
+function CardExample(props: Pick<CardRootProps, "size" | "variant">) {
 	return (
-		<Card.Root size={size} variant={variant}>
+		<Card.Root {...props}>
 			<Card.Header>
 				<Card.Title>Team workspace</Card.Title>
 				<Card.Description>Invite collaborators and organize shared project files.</Card.Description>

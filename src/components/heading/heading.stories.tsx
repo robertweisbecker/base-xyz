@@ -5,6 +5,9 @@ import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Heading } from "./heading";
 
 const sizeOptions = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
+const fontFamilies = ["sans", "serif", "mono"] as const;
+const fontWeights = ["regular", "medium", "semibold", "bold"] as const;
+const colors = ["default", "subtle", "muted", "accent", "error", "success", "warning"] as const;
 
 const meta = {
 	title: "Components/Heading",
@@ -21,26 +24,11 @@ const meta = {
 	argTypes: {
 		children: { control: "text" },
 		size: { control: "select", options: sizeOptions },
-		fontFamily: { control: "inline-radio", options: ["sans", "serif", "mono"] },
-		fontWeight: { control: "select", options: ["regular", "medium", "semibold", "bold"] },
-		color: {
-			control: "select",
-			options: [
-				"default",
-				"subtle",
-				"muted",
-				"accent",
-				"error",
-				"success",
-				"warning",
-				"inverse",
-				"inverse-muted",
-				"inherit",
-			],
-		},
+		fontFamily: { control: "inline-radio", options: fontFamilies },
+		fontWeight: { control: "select", options: fontWeights },
+		color: { control: "select", options: [...colors, "inverse", "inverse-muted", "inherit"] },
 		textAlign: { control: "inline-radio", options: ["start", "center", "end", "justify"] },
 		wrap: { control: "inline-radio", options: ["wrap", "nowrap", "pretty", "balance"] },
-		truncate: { control: "boolean" },
 	},
 	parameters: {
 		controls: {
@@ -80,10 +68,10 @@ export const Styles: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
 		<Specimens>
-			{(["sans", "serif", "mono"] as const).map((fontFamily) => (
+			{fontFamilies.map((fontFamily) => (
 				<Specimen key={fontFamily} label={fontFamily}>
 					<Stack orientation="horizontal" gap={3} wrap="wrap" align="center">
-						{(["regular", "medium", "semibold", "bold"] as const).map((fontWeight) => (
+						{fontWeights.map((fontWeight) => (
 							<Heading key={fontWeight} fontFamily={fontFamily} fontWeight={fontWeight} size="4">
 								{fontWeight}
 							</Heading>
@@ -99,15 +87,13 @@ export const Colors: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
 		<Specimens>
-			{(["default", "subtle", "muted", "accent", "error", "success", "warning"] as const).map(
-				(color) => (
-					<Specimen key={color} label={color}>
-						<Heading color={color} size="4">
-							Workspace activity
-						</Heading>
-					</Specimen>
-				),
-			)}
+			{colors.map((color) => (
+				<Specimen key={color} label={color}>
+					<Heading color={color} size="4">
+						Workspace activity
+					</Heading>
+				</Specimen>
+			))}
 		</Specimens>
 	),
 };
