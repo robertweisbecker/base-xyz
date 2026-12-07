@@ -50,43 +50,71 @@ export const toggleGroupStyles = stylex.create({
 	},
 });
 
-const ZERO_INNER_END = {
-	[GHOST_NEXT_SELECTED]: ZERO_RADIUS,
-	[GHOST_UNSELECTED_NOT_LAST]: ZERO_RADIUS,
-	[NOT_GHOST_NOT_LAST]: ZERO_RADIUS,
-	default: null,
-} as const;
-const ZERO_INNER_START = {
-	[GHOST_PREV_SELECTED]: ZERO_RADIUS,
-	[GHOST_UNSELECTED_NOT_FIRST]: ZERO_RADIUS,
-	[NOT_GHOST_NOT_FIRST]: ZERO_RADIUS,
-	default: null,
-} as const;
-const JOINED_HORIZONTAL = stylex.when.ancestor(
-	"[data-join][data-orientation=horizontal]",
-	toggleGroupMarker,
-);
-const JOINED_VERTICAL = stylex.when.ancestor(
-	"[data-join][data-orientation=vertical]",
-	toggleGroupMarker,
-);
-
-/** Joined groups zero each logical corner that faces a sibling on the group axis. */
-/* eslint-disable @stylexjs/valid-styles -- nested when() conditions; the compiler supports this, the lint rule does not. */
 export const toggleJoinStyles = stylex.create({
 	root: {
-		borderEndEndRadius: { [JOINED_HORIZONTAL]: ZERO_INNER_END, [JOINED_VERTICAL]: ZERO_INNER_END },
+		borderEndEndRadius: {
+			// eslint-disable-next-line @stylexjs/valid-styles -- nested when() conditions; the compiler supports this, the lint rule does not.
+			[stylex.when.ancestor("[data-join][data-orientation=horizontal]", toggleGroupMarker)]: {
+				[GHOST_NEXT_SELECTED]: ZERO_RADIUS,
+				[GHOST_UNSELECTED_NOT_LAST]: ZERO_RADIUS,
+				[NOT_GHOST_NOT_LAST]: ZERO_RADIUS,
+				default: null,
+			},
+			// eslint-disable-next-line @stylexjs/valid-styles -- nested when() conditions; the compiler supports this, the lint rule does not.
+			[stylex.when.ancestor("[data-join][data-orientation=vertical]", toggleGroupMarker)]: {
+				[GHOST_NEXT_SELECTED]: ZERO_RADIUS,
+				[GHOST_UNSELECTED_NOT_LAST]: ZERO_RADIUS,
+				[NOT_GHOST_NOT_LAST]: ZERO_RADIUS,
+				default: null,
+			},
+		},
 		borderEndStartRadius: {
-			[JOINED_HORIZONTAL]: ZERO_INNER_START,
-			[JOINED_VERTICAL]: ZERO_INNER_END,
+			// eslint-disable-next-line @stylexjs/valid-styles -- nested when() conditions; the compiler supports this, the lint rule does not.
+			[stylex.when.ancestor("[data-join][data-orientation=horizontal]", toggleGroupMarker)]: {
+				[GHOST_PREV_SELECTED]: ZERO_RADIUS,
+				[GHOST_UNSELECTED_NOT_FIRST]: ZERO_RADIUS,
+				[NOT_GHOST_NOT_FIRST]: ZERO_RADIUS,
+				default: null,
+			},
+			// eslint-disable-next-line @stylexjs/valid-styles -- nested when() conditions; the compiler supports this, the lint rule does not.
+			[stylex.when.ancestor("[data-join][data-orientation=vertical]", toggleGroupMarker)]: {
+				[GHOST_NEXT_SELECTED]: ZERO_RADIUS,
+				[GHOST_UNSELECTED_NOT_LAST]: ZERO_RADIUS,
+				[NOT_GHOST_NOT_LAST]: ZERO_RADIUS,
+				default: null,
+			},
 		},
 		borderStartEndRadius: {
-			[JOINED_HORIZONTAL]: ZERO_INNER_END,
-			[JOINED_VERTICAL]: ZERO_INNER_START,
+			// eslint-disable-next-line @stylexjs/valid-styles -- nested when() conditions; the compiler supports this, the lint rule does not.
+			[stylex.when.ancestor("[data-join][data-orientation=horizontal]", toggleGroupMarker)]: {
+				[GHOST_NEXT_SELECTED]: ZERO_RADIUS,
+				[GHOST_UNSELECTED_NOT_LAST]: ZERO_RADIUS,
+				[NOT_GHOST_NOT_LAST]: ZERO_RADIUS,
+				default: null,
+			},
+			// eslint-disable-next-line @stylexjs/valid-styles -- nested when() conditions; the compiler supports this, the lint rule does not.
+			[stylex.when.ancestor("[data-join][data-orientation=vertical]", toggleGroupMarker)]: {
+				[GHOST_PREV_SELECTED]: ZERO_RADIUS,
+				[GHOST_UNSELECTED_NOT_FIRST]: ZERO_RADIUS,
+				[NOT_GHOST_NOT_FIRST]: ZERO_RADIUS,
+				default: null,
+			},
 		},
 		borderStartStartRadius: {
-			[JOINED_HORIZONTAL]: ZERO_INNER_START,
-			[JOINED_VERTICAL]: ZERO_INNER_START,
+			// eslint-disable-next-line @stylexjs/valid-styles -- nested when() conditions; the compiler supports this, the lint rule does not.
+			[stylex.when.ancestor("[data-join][data-orientation=horizontal]", toggleGroupMarker)]: {
+				[GHOST_PREV_SELECTED]: ZERO_RADIUS,
+				[GHOST_UNSELECTED_NOT_FIRST]: ZERO_RADIUS,
+				[NOT_GHOST_NOT_FIRST]: ZERO_RADIUS,
+				default: null,
+			},
+			// eslint-disable-next-line @stylexjs/valid-styles -- nested when() conditions; the compiler supports this, the lint rule does not.
+			[stylex.when.ancestor("[data-join][data-orientation=vertical]", toggleGroupMarker)]: {
+				[GHOST_PREV_SELECTED]: ZERO_RADIUS,
+				[GHOST_UNSELECTED_NOT_FIRST]: ZERO_RADIUS,
+				[NOT_GHOST_NOT_FIRST]: ZERO_RADIUS,
+				default: null,
+			},
 		},
 		transformOrigin: {
 			// eslint-disable-next-line @stylexjs/valid-styles -- nested when() conditions; the compiler supports this, the lint rule does not.
@@ -113,4 +141,3 @@ export const toggleJoinStyles = stylex.create({
 		},
 	},
 });
-/* eslint-enable @stylexjs/valid-styles */
