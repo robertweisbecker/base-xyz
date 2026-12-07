@@ -3,8 +3,8 @@ import * as stylex from "@stylexjs/stylex";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
-import { Text } from "@/components/text";
-import { Stack } from "@/components/layout/layout";
+import { Box, Stack } from "@/components/layout/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { tokens } from "@/theme/tokens.stylex";
 import { ThemeProvider, useTheme } from "./index";
 
@@ -53,6 +53,8 @@ export const Contract: Story = {
 	render: () => <ContractFixture />,
 };
 
+const rampSteps = ["S1", "C1", "P1", "P2", "T1"] as const;
+
 export const StatusRamps: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
@@ -61,13 +63,28 @@ export const StatusRamps: Story = {
 			data-testid="mp-light-ramps"
 			mode="light"
 			render={<section />}
-			style={statusRampStyles.collection}
 			theme="mp"
 		>
-			<Text color="muted" render={<h2 />} size="1">
-				Light
-			</Text>
-			<StatusRampSwatches />
+			<Specimens>
+				{(["error", "success", "warning"] as const).map((ramp) => (
+					<Specimen key={ramp} label={ramp}>
+						<Stack data-ramp={ramp} gap={1} orientation="horizontal">
+							{rampSteps.map((step) => (
+								<Box
+									key={step}
+									aria-label={`${ramp} ${step.toLowerCase()}`}
+									bg={`${ramp}${step}`}
+									data-step={step.toLowerCase()}
+									height={8}
+									radius="xs"
+									role="img"
+									width={8}
+								/>
+							))}
+						</Stack>
+					</Specimen>
+				))}
+			</Specimens>
 		</ThemeProvider>
 	),
 };
@@ -77,188 +94,43 @@ export const MultipleRoots: Story = {
 	render: () => <MultipleRootsFixture />,
 };
 
-function StatusRampSwatches() {
+function MultipleRootsFixture() {
 	return (
-		<>
-			<div aria-hidden {...stylex.props(statusRampStyles.ramp)}>
-				<span />
-				<Text color="muted" render={<span />} size="1">
-					s1
-				</Text>
-				<Text color="muted" render={<span />} size="1">
-					c1
-				</Text>
-				<Text color="muted" render={<span />} size="1">
-					p1
-				</Text>
-				<Text color="muted" render={<span />} size="1">
-					p2
-				</Text>
-				<Text color="muted" render={<span />} size="1">
-					t1
-				</Text>
-			</div>
-			<section data-ramp="error" {...stylex.props(statusRampStyles.ramp)}>
-				<Text render={<h3 />} size="1">
-					Error
-				</Text>
-				<span
-					aria-label="Error s1"
-					data-step="s1"
-					role="img"
-					{...stylex.props(statusRampStyles.swatch, statusRampStyles.errorS1)}
-				/>
-				<span
-					aria-label="Error c1"
-					data-step="c1"
-					role="img"
-					{...stylex.props(statusRampStyles.swatch, statusRampStyles.errorC1)}
-				/>
-				<span
-					aria-label="Error p1"
-					data-step="p1"
-					role="img"
-					{...stylex.props(statusRampStyles.swatch, statusRampStyles.errorP1)}
-				/>
-				<span
-					aria-label="Error p2"
-					data-step="p2"
-					role="img"
-					{...stylex.props(statusRampStyles.swatch, statusRampStyles.errorP2)}
-				/>
-				<span
-					aria-label="Error t1"
-					data-step="t1"
-					role="img"
-					{...stylex.props(statusRampStyles.swatch, statusRampStyles.errorT1)}
-				/>
-			</section>
-			<section data-ramp="success" {...stylex.props(statusRampStyles.ramp)}>
-				<Text render={<h3 />} size="1">
-					Success
-				</Text>
-				<span
-					aria-label="Success s1"
-					data-step="s1"
-					role="img"
-					{...stylex.props(statusRampStyles.swatch, statusRampStyles.successS1)}
-				/>
-				<span
-					aria-label="Success c1"
-					data-step="c1"
-					role="img"
-					{...stylex.props(statusRampStyles.swatch, statusRampStyles.successC1)}
-				/>
-				<span
-					aria-label="Success p1"
-					data-step="p1"
-					role="img"
-					{...stylex.props(statusRampStyles.swatch, statusRampStyles.successP1)}
-				/>
-				<span
-					aria-label="Success p2"
-					data-step="p2"
-					role="img"
-					{...stylex.props(statusRampStyles.swatch, statusRampStyles.successP2)}
-				/>
-				<span
-					aria-label="Success t1"
-					data-step="t1"
-					role="img"
-					{...stylex.props(statusRampStyles.swatch, statusRampStyles.successT1)}
-				/>
-			</section>
-			<section data-ramp="warning" {...stylex.props(statusRampStyles.ramp)}>
-				<Text render={<h3 />} size="1">
-					Warning
-				</Text>
-				<span
-					aria-label="Warning s1"
-					data-step="s1"
-					role="img"
-					{...stylex.props(statusRampStyles.swatch, statusRampStyles.warningS1)}
-				/>
-				<span
-					aria-label="Warning c1"
-					data-step="c1"
-					role="img"
-					{...stylex.props(statusRampStyles.swatch, statusRampStyles.warningC1)}
-				/>
-				<span
-					aria-label="Warning p1"
-					data-step="p1"
-					role="img"
-					{...stylex.props(statusRampStyles.swatch, statusRampStyles.warningP1)}
-				/>
-				<span
-					aria-label="Warning p2"
-					data-step="p2"
-					role="img"
-					{...stylex.props(statusRampStyles.swatch, statusRampStyles.warningP2)}
-				/>
-				<span
-					aria-label="Warning t1"
-					data-step="t1"
-					role="img"
-					{...stylex.props(statusRampStyles.swatch, statusRampStyles.warningT1)}
-				/>
-			</section>
-		</>
+		<Stack gap={4}>
+			<IndependentRoot label="First" />
+			<IndependentRoot label="Second" />
+		</Stack>
 	);
 }
 
-function MultipleRootsFixture() {
-	const firstContainerRef = useRef<HTMLDivElement>(null);
-	const secondContainerRef = useRef<HTMLDivElement>(null);
-	const rootsRef = useRef<{ first: Root | null; second: Root | null } | null>(null);
+/** A separate React root whose root-level provider registers its own document theme. */
+function IndependentRoot({ label }: { label: "First" | "Second" }) {
+	const container = useRef<HTMLDivElement>(null);
+	const root = useRef<Root | null>(null);
+	const name = label.toLowerCase();
+	const unmount = () => {
+		root.current?.unmount();
+		root.current = null;
+	};
 
 	useLayoutEffect(() => {
-		if (!firstContainerRef.current || !secondContainerRef.current) return;
-		const first = createRoot(firstContainerRef.current);
-		const second = createRoot(secondContainerRef.current);
-		rootsRef.current = { first, second };
-		first.render(
-			<ThemeProvider data-testid="first-independent-root" mode="light" theme="mp">
-				First root
+		if (!container.current) return;
+		root.current = createRoot(container.current);
+		root.current.render(
+			<ThemeProvider data-testid={`${name}-independent-root`} mode="light" theme="mp">
+				{label} root
 			</ThemeProvider>,
 		);
-		second.render(
-			<ThemeProvider data-testid="second-independent-root" mode="light" theme="mp">
-				Second root
-			</ThemeProvider>,
-		);
-		return () => {
-			rootsRef.current?.first?.unmount();
-			rootsRef.current?.second?.unmount();
-			rootsRef.current = null;
-		};
-	}, []);
+		return unmount;
+	}, [label, name]);
 
 	return (
-		<Stack gap={4}>
-			<div ref={firstContainerRef} />
-			<div ref={secondContainerRef} />
-			<button
-				data-testid="unmount-first-root"
-				type="button"
-				onClick={() => {
-					rootsRef.current?.first?.unmount();
-					if (rootsRef.current) rootsRef.current.first = null;
-				}}
-			>
-				Unmount first root
+		<>
+			<div ref={container} />
+			<button data-testid={`unmount-${name}-root`} type="button" onClick={unmount}>
+				Unmount {name} root
 			</button>
-			<button
-				data-testid="unmount-second-root"
-				type="button"
-				onClick={() => {
-					rootsRef.current?.second?.unmount();
-					if (rootsRef.current) rootsRef.current.second = null;
-				}}
-			>
-				Unmount second root
-			</button>
-		</Stack>
+		</>
 	);
 }
 
@@ -275,7 +147,7 @@ function ContractFixture() {
 
 	return (
 		<Stack gap={4}>
-			<OuterThemeSnapshot />
+			<ThemeSnapshot testId="outer-theme-context" />
 			<ThemeProvider
 				ref={providerRef}
 				data-testid="custom-theme-host"
@@ -293,7 +165,7 @@ function ContractFixture() {
 			>
 				<Stack align="center" data-testid="custom-theme-content" gap={2} orientation="horizontal">
 					<span data-testid="custom-accent" {...stylex.props(verificationStyles.swatch)} />
-					<span data-testid="custom-error-s1" {...stylex.props(statusRampStyles.errorS1)} />
+					<Box bg="errorS1" data-testid="custom-error-s1" render={<span />} />
 					<span
 						data-testid="warning-reference"
 						{...stylex.props(verificationStyles.warningReference)}
@@ -319,10 +191,7 @@ function ContractFixture() {
 							data-testid="nested-default-accent"
 							{...stylex.props(verificationStyles.swatch)}
 						/>
-						<span
-							data-testid="nested-default-error-s1"
-							{...stylex.props(statusRampStyles.errorS1)}
-						/>
+						<Box bg="errorS1" data-testid="nested-default-error-s1" render={<span />} />
 						<ThemeSnapshot />
 					</ThemeProvider>
 				</Stack>
@@ -337,7 +206,7 @@ function ContractFixture() {
 
 			<ThemeProvider data-testid="default-light-theme-host" mode="light" theme="default">
 				<span data-testid="default-light-accent" {...stylex.props(verificationStyles.swatch)} />
-				<span data-testid="default-light-error-s1" {...stylex.props(statusRampStyles.errorS1)} />
+				<Box bg="errorS1" data-testid="default-light-error-s1" render={<span />} />
 			</ThemeProvider>
 		</Stack>
 	);
@@ -367,23 +236,11 @@ function PortalFixture() {
 	);
 }
 
-function OuterThemeSnapshot() {
+function ThemeSnapshot({ testId = "theme-context" }: { testId?: string }) {
 	const { mode, resolvedMode, theme } = useTheme();
 	return (
 		<span
-			data-testid="outer-theme-context"
-			data-mode={mode}
-			data-resolved-mode={resolvedMode}
-			data-theme={theme}
-		/>
-	);
-}
-
-function ThemeSnapshot() {
-	const { mode, resolvedMode, theme } = useTheme();
-	return (
-		<span
-			data-testid="theme-context"
+			data-testid={testId}
 			data-mode={mode}
 			data-resolved-mode={resolvedMode}
 			data-theme={theme}
@@ -418,42 +275,5 @@ const verificationStyles = stylex.create({
 		display: "inline-block",
 		height: 1,
 		width: 1,
-	},
-});
-
-const statusRampStyles = stylex.create({
-	collection: {
-		padding: tokens["--space-4"],
-		borderRadius: tokens["--radius-md"],
-		gap: tokens["--space-3"],
-		backgroundColor: tokens["--surface"],
-		display: "grid",
-	},
-	successC1: { backgroundColor: tokens["--color-success-c1"] },
-	successP1: { backgroundColor: tokens["--color-success-p1"] },
-	successP2: { backgroundColor: tokens["--color-success-p2"] },
-	successS1: { backgroundColor: tokens["--color-success-s1"] },
-	successT1: { backgroundColor: tokens["--color-success-t1"] },
-	warningC1: { backgroundColor: tokens["--color-warning-c1"] },
-	warningP1: { backgroundColor: tokens["--color-warning-p1"] },
-	warningP2: { backgroundColor: tokens["--color-warning-p2"] },
-	warningS1: { backgroundColor: tokens["--color-warning-s1"] },
-	warningT1: { backgroundColor: tokens["--color-warning-t1"] },
-	ramp: {
-		gap: tokens["--space-1"],
-		alignItems: "center",
-		display: "grid",
-		gridTemplateColumns: `5rem repeat(5, ${tokens["--space-8"]})`,
-	},
-	errorC1: { backgroundColor: tokens["--color-error-c1"] },
-	errorP1: { backgroundColor: tokens["--color-error-p1"] },
-	errorP2: { backgroundColor: tokens["--color-error-p2"] },
-	errorS1: { backgroundColor: tokens["--color-error-s1"] },
-	errorT1: { backgroundColor: tokens["--color-error-t1"] },
-	swatch: {
-		borderRadius: tokens["--radius-xs"],
-		display: "block",
-		height: tokens["--space-8"],
-		width: tokens["--space-8"],
 	},
 });

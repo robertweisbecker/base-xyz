@@ -42,47 +42,37 @@ const spaceValues = {
 	10: tokens["--space-10"],
 	12: tokens["--space-12"],
 	16: tokens["--space-16"],
-	[-0.5]: `calc(0rem - ${tokens["--space-0-5"]})`,
-	[-1]: `calc(0rem - ${tokens["--space-1"]})`,
-	[-1.5]: `calc(0rem - ${tokens["--space-1-5"]})`,
-	[-2]: `calc(0rem - ${tokens["--space-2"]})`,
-	[-2.5]: `calc(0rem - ${tokens["--space-2-5"]})`,
-	[-3]: `calc(0rem - ${tokens["--space-3"]})`,
-	[-3.5]: `calc(0rem - ${tokens["--space-3-5"]})`,
-	[-4]: `calc(0rem - ${tokens["--space-4"]})`,
-	[-5]: `calc(0rem - ${tokens["--space-5"]})`,
-	[-6]: `calc(0rem - ${tokens["--space-6"]})`,
-	[-7]: `calc(0rem - ${tokens["--space-7"]})`,
-	[-8]: `calc(0rem - ${tokens["--space-8"]})`,
-	[-9]: `calc(0rem - ${tokens["--space-9"]})`,
-	[-10]: `calc(0rem - ${tokens["--space-10"]})`,
-	[-12]: `calc(0rem - ${tokens["--space-12"]})`,
-	[-16]: `calc(0rem - ${tokens["--space-16"]})`,
-};
+} satisfies Record<SpaceStep, string>;
 
+/** Numeric steps resolve to themeable tokens, negatives subtract them, and CSS strings pass through. */
 export function resolveSpacingValue(value: SpaceValue): string {
 	if (typeof value === "string") return value;
-	return spaceValues[value];
+	// SAFETY: every negative SpaceValue mirrors a SpaceStep, so the absolute value is a SpaceStep.
+	const token = spaceValues[Math.abs(value) as SpaceStep];
+	return value < 0 ? `calc(0rem - ${token})` : token;
 }
 
-const paddingEdgeStyles = stylex.create({
-	blockStart: (value: string) => ({ paddingTop: value }),
-	blockEnd: (value: string) => ({ paddingBottom: value }),
-	inlineStart: (value: string) => ({ paddingInlineStart: value }),
-	inlineEnd: (value: string) => ({ paddingInlineEnd: value }),
+const edgeStyles = stylex.create({
+	marginBlockStart: (value: string) => ({ marginBlockStart: value }),
+	marginBlockEnd: (value: string) => ({ marginBlockEnd: value }),
+	marginInlineStart: (value: string) => ({ marginInlineStart: value }),
+	marginInlineEnd: (value: string) => ({ marginInlineEnd: value }),
+	paddingTop: (value: string) => ({ paddingTop: value }),
+	paddingBottom: (value: string) => ({ paddingBottom: value }),
+	paddingInlineStart: (value: string) => ({ paddingInlineStart: value }),
+	paddingInlineEnd: (value: string) => ({ paddingInlineEnd: value }),
+	rowGap: (value: string) => ({ rowGap: value }),
+	columnGap: (value: string) => ({ columnGap: value }),
 });
 
-const gapStyles = stylex.create({
-	row: (value: string) => ({ rowGap: value }),
-	column: (value: string) => ({ columnGap: value }),
-});
-
-const marginEdgeStyles = stylex.create({
-	blockStart: (value: string) => ({ marginBlockStart: value }),
-	blockEnd: (value: string) => ({ marginBlockEnd: value }),
-	inlineStart: (value: string) => ({ marginInlineStart: value }),
-	inlineEnd: (value: string) => ({ marginInlineEnd: value }),
-});
+/** One dynamic style per defined spacing value, in the given order. */
+export function spacingStyles(
+	entries: ReadonlyArray<readonly [(value: string) => StyleXStyles, SpaceValue | undefined]>,
+): StyleXStyles[] {
+	return entries.flatMap(([style, value]) =>
+		value === undefined ? [] : [style(resolveSpacingValue(value))],
+	);
+}
 
 export type GapProps = {
 	gap?: SpaceValue;
@@ -110,20 +100,14 @@ export type MarginProps = {
 	me?: SpaceValue;
 };
 
-/** Restyle-style umbrella for components that take both margin and padding. */
-export type SpacingProps = MarginProps & PaddingProps;
-
 /** Margin styles resolved per edge: side ?? axis ?? all. */
 export function marginStyles({ m, mx, my, mt, mb, ms, me }: MarginProps): StyleXStyles[] {
-	const edges = [
-		[marginEdgeStyles.blockStart, mt ?? my ?? m],
-		[marginEdgeStyles.blockEnd, mb ?? my ?? m],
-		[marginEdgeStyles.inlineStart, ms ?? mx ?? m],
-		[marginEdgeStyles.inlineEnd, me ?? mx ?? m],
-	] as const;
-	return edges.flatMap(([edge, value]) =>
-		value === undefined ? [] : [edge(resolveSpacingValue(value))],
-	);
+	return spacingStyles([
+		[edgeStyles.marginBlockStart, mt ?? my ?? m],
+		[edgeStyles.marginBlockEnd, mb ?? my ?? m],
+		[edgeStyles.marginInlineStart, ms ?? mx ?? m],
+		[edgeStyles.marginInlineEnd, me ?? mx ?? m],
+	]);
 }
 
 export function extractMarginProps<T extends MarginProps>(props: T) {
@@ -131,38 +115,27 @@ export function extractMarginProps<T extends MarginProps>(props: T) {
 	return { marginStyles: marginStyles({ m, mx, my, mt, mb, ms, me }), rest };
 }
 
-export function resolveEdge<T>(
-	all: T | undefined,
-	axis: T | undefined,
-	side: T | undefined,
-): T | undefined {
-	return side ?? axis ?? all;
-}
-
-/** Per-edge padding resolution: side ?? axis ?? all. */
-export function resolvePadding(props: PaddingProps): StyleXStyles[] {
-	const styles: StyleXStyles[] = [];
-	const blockStart = resolveEdge(props.p, props.py, props.pt);
-	const blockEnd = resolveEdge(props.p, props.py, props.pb);
-	const inlineStart = resolveEdge(props.p, props.px, props.ps);
-	const inlineEnd = resolveEdge(props.p, props.px, props.pe);
-	if (blockStart !== undefined)
-		styles.push(paddingEdgeStyles.blockStart(resolveSpacingValue(blockStart)));
-	if (blockEnd !== undefined)
-		styles.push(paddingEdgeStyles.blockEnd(resolveSpacingValue(blockEnd)));
-	if (inlineStart !== undefined)
-		styles.push(paddingEdgeStyles.inlineStart(resolveSpacingValue(inlineStart)));
-	if (inlineEnd !== undefined)
-		styles.push(paddingEdgeStyles.inlineEnd(resolveSpacingValue(inlineEnd)));
-	return styles;
-}
-
-/** Axis gap resolution: gapY/gapX fall back to gap. */
-export function resolveGap(props: GapProps): StyleXStyles[] {
-	const styles: StyleXStyles[] = [];
-	const rowGap = props.gapY ?? props.gap;
-	const columnGap = props.gapX ?? props.gap;
-	if (rowGap !== undefined) styles.push(gapStyles.row(resolveSpacingValue(rowGap)));
-	if (columnGap !== undefined) styles.push(gapStyles.column(resolveSpacingValue(columnGap)));
-	return styles;
+/** Strip padding and gap props, resolving padding per edge (side ?? axis ?? all) and gaps per axis. */
+export function extractSpacing<P extends PaddingProps & GapProps>({
+	p,
+	px,
+	py,
+	pt,
+	pb,
+	ps,
+	pe,
+	gap,
+	gapX,
+	gapY,
+	...rest
+}: P): [StyleXStyles[], Omit<P, keyof (PaddingProps & GapProps)>] {
+	const styles = spacingStyles([
+		[edgeStyles.rowGap, gapY ?? gap],
+		[edgeStyles.columnGap, gapX ?? gap],
+		[edgeStyles.paddingTop, pt ?? py ?? p],
+		[edgeStyles.paddingBottom, pb ?? py ?? p],
+		[edgeStyles.paddingInlineStart, ps ?? px ?? p],
+		[edgeStyles.paddingInlineEnd, pe ?? px ?? p],
+	]);
+	return [styles, rest];
 }

@@ -2,47 +2,13 @@ import type { Decorator, Preview } from "@storybook/react-vite";
 import "../src/styles/index.css";
 import "./docs.css";
 import "./reduced-motion.css";
-import { ReducedMotionFrame } from "./reduced-motion-frame";
-import { StorybookDocs, StorybookTheme } from "./appearance";
+import { ReducedMotionFrame, StorybookDocs, StorybookTheme } from "./appearance";
 
-let focusAccessorGuarded = false;
-
-const guardStorybookFocusAccessor = () => {
-	if (focusAccessorGuarded || typeof HTMLElement === "undefined") return;
-
-	const focusDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "focus");
-	if (!focusDescriptor?.get || !focusDescriptor.set) return;
-
-	const focus = focusDescriptor.get.call(document.documentElement);
-	const getFocus = focusDescriptor.get;
-	const setFocus = focusDescriptor.set;
-
-	Object.defineProperty(HTMLElement.prototype, "focus", {
-		...focusDescriptor,
-		get() {
-			return this === HTMLElement.prototype ? focus : getFocus.call(this);
-		},
-		set(value) {
-			setFocus.call(this, value);
-		},
-	});
-	focusAccessorGuarded = true;
-};
-
-const withStorybookFocusCompatibility: Decorator = (Story) => {
-	// Storybook replaces focus with an accessor while running Canvas stories.
-	// React Aria reads that accessor from the prototype when Docs blocks load.
-	guardStorybookFocusAccessor();
-	return <Story />;
-};
-
-const withTheme: Decorator = (Story, context) => {
-	return (
-		<StorybookTheme appearance={context.globals.appearance}>
-			<Story />
-		</StorybookTheme>
-	);
-};
+const withTheme: Decorator = (Story, context) => (
+	<StorybookTheme appearance={context.globals.appearance}>
+		<Story />
+	</StorybookTheme>
+);
 
 const withReducedMotion: Decorator = (Story, context) => (
 	<ReducedMotionFrame reducedMotion={context.globals.reducedMotion === "reduce"}>
@@ -51,7 +17,7 @@ const withReducedMotion: Decorator = (Story, context) => (
 );
 
 const preview: Preview = {
-	decorators: [withStorybookFocusCompatibility, withTheme, withReducedMotion],
+	decorators: [withTheme, withReducedMotion],
 	globalTypes: {
 		appearance: {
 			description: "Theme",

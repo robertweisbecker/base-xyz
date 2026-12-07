@@ -14,7 +14,7 @@ export type BaseStyleProps = {
 export type RootStyleProps = BaseStyleProps & MarginProps & { className?: string };
 
 /** Exactly what `stylex.props` accepts per argument. */
-type StyleArg = StyleXArray<
+export type StyleArg = StyleXArray<
 	CompiledStyles | boolean | null | undefined | Readonly<[CompiledStyles, InlineStyles]>
 >;
 

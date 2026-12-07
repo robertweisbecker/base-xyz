@@ -4,7 +4,6 @@ import type { StyleXStyles } from "@stylexjs/stylex";
 import {
 	useContext,
 	useLayoutEffect,
-	useMemo,
 	useRef,
 	useSyncExternalStore,
 	type CSSProperties,
@@ -53,36 +52,25 @@ export function ThemeProvider({
 	const theme = themeProp ?? parentTheme?.theme ?? "default";
 	const mode = modeProp ?? parentTheme?.mode ?? "system";
 	const resolvedMode = mode === "system" ? systemMode : mode;
-	const isRootProvider = parentTheme === null;
-	const documentThemeOwner = useRef(Symbol("ThemeProvider"));
-	const themeStyle = themeStyles[theme];
-	const ownedStyleProps = stylex.props(
-		themeStyle,
-		providerStyles.root,
-		providerStyles[resolvedMode],
-	);
-	const hostStyleProps = stylex.props(
-		themeStyle,
-		providerStyles.root,
-		providerStyles[resolvedMode],
-		style,
-	);
+	const owner = useRef(Symbol("ThemeProvider"));
+	const themeSx = [themeStyles[theme], providerStyles.root, providerStyles[resolvedMode]];
+	const owned = stylex.props(themeSx);
+	const host = stylex.props(themeSx, style);
 
+	// Root providers also theme the document so body-level portals inherit them.
+	const isRoot = parentTheme === null;
 	useLayoutEffect(() => {
-		if (!isRootProvider) return;
-		return synchronizeDocumentTheme(documentThemeOwner.current, {
-			className: ownedStyleProps.className,
-			theme,
+		if (!isRoot) return;
+		const registration = {
+			className: owned.className,
 			mode,
 			resolvedMode,
-			style: ownedStyleProps.style,
-		});
-	}, [isRootProvider, mode, ownedStyleProps.className, ownedStyleProps.style, resolvedMode, theme]);
+			style: owned.style,
+			theme,
+		};
+		return registerDocumentTheme(owner.current, registration);
+	}, [isRoot, mode, owned.className, owned.style, resolvedMode, theme]);
 
-	const value = useMemo<ThemeContextValue>(
-		() => ({ mode, resolvedMode, theme }),
-		[mode, resolvedMode, theme],
-	);
 	const element = useRender<ThemeProviderState, HTMLElement>({
 		defaultTagName: "div",
 		ref,
@@ -91,34 +79,35 @@ export function ThemeProvider({
 		props: {
 			...props,
 			children,
-			className: attrJoin(hostStyleProps.className, className) || undefined,
-			style: hostStyleProps.style,
+			className: attrJoin(host.className, className) || undefined,
+			style: host.style,
 			"data-mode": mode,
 			"data-theme": theme,
 		},
 	});
 
-	return <ThemeContext.Provider value={value}>{element}</ThemeContext.Provider>;
+	return (
+		<ThemeContext.Provider value={{ mode, resolvedMode, theme }}>{element}</ThemeContext.Provider>
+	);
 }
 
+const darkQuery = "(prefers-color-scheme: dark)";
+
 function subscribeToSystemMode(onStoreChange: () => void) {
-	if (typeof window === "undefined") return () => {};
-	const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-	mediaQuery.addEventListener("change", onStoreChange);
-	return () => mediaQuery.removeEventListener("change", onStoreChange);
+	const query = window.matchMedia(darkQuery);
+	query.addEventListener("change", onStoreChange);
+	return () => query.removeEventListener("change", onStoreChange);
 }
 
 function getSystemMode(): ResolvedThemeMode {
-	return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches
-		? "dark"
-		: "light";
+	return window.matchMedia(darkQuery).matches ? "dark" : "light";
 }
 
 function getServerMode(): ResolvedThemeMode {
 	return "light";
 }
 
-type DocumentThemeRegistration = ThemeContextValue & {
+type DocumentTheme = ThemeContextValue & {
 	className: string | undefined;
 	style: CSSProperties | undefined;
 };
@@ -130,107 +119,77 @@ type OriginalDocumentTheme = {
 	theme: string | null;
 };
 
-const documentThemeRegistrations = new Map<symbol, DocumentThemeRegistration>();
-let originalDocumentTheme: OriginalDocumentTheme | null = null;
-let appliedDocumentClassNames = new Set<string>();
-let appliedDocumentStyleProperties = new Set<string>();
+/** The most recently registered root theme owns the document; the original state returns after the last. */
+const registrations = new Map<symbol, DocumentTheme>();
+let original: OriginalDocumentTheme | null = null;
+let appliedClassNames: string[] = [];
+let appliedStyles = new Map<string, string>();
 
-function synchronizeDocumentTheme(owner: symbol, registration: DocumentThemeRegistration) {
-	if (documentThemeRegistrations.size === 0) captureOriginalDocumentTheme();
-	documentThemeRegistrations.set(owner, registration);
-	applyActiveDocumentTheme();
-
+function registerDocumentTheme(owner: symbol, registration: DocumentTheme) {
+	registrations.set(owner, registration);
+	applyDocumentTheme();
 	return () => {
-		if (documentThemeRegistrations.get(owner) !== registration) return;
-		documentThemeRegistrations.delete(owner);
-		applyActiveDocumentTheme();
+		if (registrations.get(owner) !== registration) return;
+		registrations.delete(owner);
+		applyDocumentTheme();
 	};
 }
 
-function captureOriginalDocumentTheme() {
+function applyDocumentTheme() {
 	const root = document.documentElement;
-	originalDocumentTheme = {
+	const active = [...registrations.values()].at(-1);
+	original ??= {
 		classNames: new Set(root.classList),
 		mode: root.getAttribute("data-mode"),
 		styles: new Map(),
 		theme: root.getAttribute("data-theme"),
 	};
-}
-
-function applyActiveDocumentTheme() {
-	const root = document.documentElement;
-	const activeTheme = Array.from(documentThemeRegistrations.values()).at(-1);
-	if (!activeTheme || !originalDocumentTheme) {
-		restoreOriginalDocumentTheme();
-		return;
-	}
-
-	const nextClassNames = new Set(activeTheme.className?.split(/\s+/).filter(Boolean) ?? []);
-	for (const name of appliedDocumentClassNames) {
-		if (!nextClassNames.has(name) && !originalDocumentTheme.classNames.has(name))
-			root.classList.remove(name);
-	}
-	for (const name of nextClassNames) root.classList.add(name);
-	appliedDocumentClassNames = nextClassNames;
-
-	const nextStyleEntries = new Map(
-		Object.entries({ ...activeTheme.style, colorScheme: activeTheme.resolvedMode }).map(
-			([property, value]) => [toCssProperty(property), value],
-		),
+	const { classNames, styles } = original;
+	const nextClassNames = active?.className?.split(/\s+/).filter(Boolean) ?? [];
+	const nextStyles = new Map(
+		active
+			? Object.entries({ ...active.style, colorScheme: active.resolvedMode }).map(
+					([property, value]) => [toCssProperty(property), String(value)],
+				)
+			: [],
 	);
-	for (const property of appliedDocumentStyleProperties) {
-		if (!nextStyleEntries.has(property)) restoreDocumentStyle(property);
+
+	for (const name of appliedClassNames) {
+		if (!nextClassNames.includes(name) && !classNames.has(name)) root.classList.remove(name);
 	}
-	for (const [property, value] of nextStyleEntries) {
-		if (!originalDocumentTheme.styles.has(property)) {
-			originalDocumentTheme.styles.set(property, {
-				priority: root.style.getPropertyPriority(property),
-				value: root.style.getPropertyValue(property),
-			});
+	root.classList.add(...nextClassNames);
+	for (const property of appliedStyles.keys()) {
+		const saved = styles.get(property);
+		if (nextStyles.has(property)) continue;
+		if (saved?.value) root.style.setProperty(property, saved.value, saved.priority);
+		else root.style.removeProperty(property);
+	}
+	for (const [property, value] of nextStyles) {
+		if (!styles.has(property)) {
+			const priority = root.style.getPropertyPriority(property);
+			styles.set(property, { priority, value: root.style.getPropertyValue(property) });
 		}
-		if (value !== null && value !== undefined) root.style.setProperty(property, String(value));
+		root.style.setProperty(property, value);
 	}
-	appliedDocumentStyleProperties = new Set(nextStyleEntries.keys());
-	root.dataset.theme = activeTheme.theme;
-	root.dataset.mode = activeTheme.mode;
+	appliedClassNames = nextClassNames;
+	appliedStyles = nextStyles;
+
+	const theme = active?.theme ?? original.theme;
+	const mode = active?.mode ?? original.mode;
+	setAttribute(root, "data-theme", theme);
+	setAttribute(root, "data-mode", mode);
+	if (!active) original = null;
 }
 
-function restoreOriginalDocumentTheme() {
-	if (!originalDocumentTheme) return;
-	const root = document.documentElement;
-	restoreAttribute(root, "data-theme", originalDocumentTheme.theme);
-	restoreAttribute(root, "data-mode", originalDocumentTheme.mode);
-	for (const name of appliedDocumentClassNames) {
-		if (!originalDocumentTheme.classNames.has(name)) root.classList.remove(name);
-	}
-	for (const property of appliedDocumentStyleProperties) restoreDocumentStyle(property);
-	originalDocumentTheme = null;
-	appliedDocumentClassNames = new Set();
-	appliedDocumentStyleProperties = new Set();
-}
-
-function restoreDocumentStyle(property: string) {
-	if (!originalDocumentTheme) return;
-	const originalStyle = originalDocumentTheme.styles.get(property);
-	if (originalStyle?.value) {
-		document.documentElement.style.setProperty(
-			property,
-			originalStyle.value,
-			originalStyle.priority,
-		);
-	} else {
-		document.documentElement.style.removeProperty(property);
-	}
-}
-
-function restoreAttribute(element: HTMLElement, name: string, value: string | null) {
+function setAttribute(element: HTMLElement, name: string, value: string | null) {
 	if (value === null) element.removeAttribute(name);
 	else element.setAttribute(name, value);
 }
 
 function toCssProperty(property: string) {
-	if (property.startsWith("--")) return property;
-	return property.replace(/[A-Z]/g, (character) => `-${character.toLowerCase()}`);
+	return property.startsWith("--")
+		? property
+		: property.replace(/[A-Z]/g, (character) => `-${character.toLowerCase()}`);
 }
 
 const providerStyles = stylex.create({

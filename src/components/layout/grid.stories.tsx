@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import x from "@stylexjs/atoms";
 import * as stylex from "@stylexjs/stylex";
 import { breakpoints } from "@/styles/constants.stylex";
-import { tokens } from "@/theme/tokens.stylex";
 import { Card } from "@/components/card/card";
-import { Box, Grid } from "./layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
+import { Box, Grid, type BoxProps } from "./layout";
 
 const meta = {
 	title: "Components/Layout/Grid",
@@ -37,15 +37,9 @@ const meta = {
 	},
 	render: (args) => (
 		<Grid {...args}>
-			<Box columnSpan={2} p={3} xstyle={styles.item}>
-				Spans two columns
-			</Box>
-			<Box p={3} xstyle={styles.item}>
-				One column
-			</Box>
-			<Box columnSpan="full" p={3} xstyle={styles.item}>
-				Full row
-			</Box>
+			<Item columnSpan={2}>Spans two columns</Item>
+			<Item>One column</Item>
+			<Item columnSpan="full">Full row</Item>
 		</Grid>
 	),
 } satisfies Meta<typeof Grid>;
@@ -53,33 +47,43 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+function Item(props: BoxProps) {
+	return (
+		<Box
+			bg="surfaceSubtle"
+			borderColor="default"
+			borderStyle="solid"
+			p={3}
+			radius="sm"
+			{...props}
+		/>
+	);
+}
+
 export const Playground: Story = {};
 
 export const ResponsiveSpanStyle: Story = {
 	args: { columns: 12, gap: 3 },
 	parameters: { controls: { disable: true } },
 	render: (args) => (
-		<Grid {...args}>
-			<Card.Root xstyle={styles.responsiveSpan}>
-				<Card.Content>
-					<Card.Title>Predeclared responsive span</Card.Title>
-				</Card.Content>
-			</Card.Root>
-			<Card.Root xstyle={x.gridColumn["span 6 / span 6"]}>
-				<Card.Content>Atom six-column span</Card.Content>
-			</Card.Root>
-		</Grid>
+		<Specimens>
+			<Specimen label="Predeclared responsive span and a static Atom span" fill>
+				<Grid {...args}>
+					<Card.Root xstyle={styles.responsiveSpan}>
+						<Card.Content>
+							<Card.Title>Predeclared responsive span</Card.Title>
+						</Card.Content>
+					</Card.Root>
+					<Card.Root xstyle={x.gridColumn["span 6 / span 6"]}>
+						<Card.Content>Atom six-column span</Card.Content>
+					</Card.Root>
+				</Grid>
+			</Specimen>
+		</Specimens>
 	),
 };
 
 const styles = stylex.create({
-	item: {
-		borderColor: tokens["--border"],
-		borderRadius: tokens["--radius-sm"],
-		borderStyle: "solid",
-		borderWidth: 1,
-		backgroundColor: tokens["--surface-subtle"],
-	},
 	responsiveSpan: {
 		gridColumn: {
 			default: "span 12 / span 12",

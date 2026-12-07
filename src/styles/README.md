@@ -75,27 +75,19 @@ is `side ?? axis ?? all`.
 
 ### Eligible component pattern
 
-Reference implementations: `src/components/button/button.tsx` and
-`src/components/field/field.tsx`.
+Reference implementation: `src/components/code/code.tsx`.
 
 ```tsx
-export type ButtonProps = Omit<BaseButton.Props, "className" | "style" | keyof MarginProps> &
-	MarginProps &
-	BaseStyleProps;
+export type CodeProps = Omit<ComponentProps<"code">, keyof RootStyleProps> & RootStyleProps;
 
-export function Button({ className, style, xstyle, ...props }: ButtonProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(buttonParts.root, marginStyles, xstyle);
-
-	return (
-		<BaseButton
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...rest}
-		/>
-	);
+export function Code(props: CodeProps) {
+	// Component styles, then margins, then `xstyle`; consumer `className`/`style` merge last.
+	return <code {...rootProps(props, styles.root)} />;
 }
 ```
+
+Components that wrap a Base UI part pass `rootProps(rest, ...)` as that part's props, or as
+`useRender`'s `props`. `extractMarginProps` remains for owners that forward margins elsewhere.
 
 `Box`, `Stack`, and `Grid` use their own explicit private splitter for the broad
 prop surface. Do not recreate a repository-wide key registry or DOM denylist.

@@ -2,28 +2,25 @@ import { useRender } from "@base-ui/react/use-render";
 import * as stylex from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
 import type { Ref } from "react";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { resolveChildLayout, type ChildLayoutProps } from "@/styles/props/child-layout.stylex";
+import { rootProps, type BaseStyleProps, type StyleArg } from "@/styles/props/base";
+import { extractChildLayout, type ChildLayoutProps } from "@/styles/props/child-layout.stylex";
 import {
 	displayStyles,
-	resolveFlexLayout,
+	extractFlex,
 	type DisplayProps,
 	type FlexLayoutProps,
 } from "@/styles/props/flex.stylex";
-import { resolveGridLayout, type GridLayoutProps } from "@/styles/props/grid.stylex";
-import { resolvePosition, type PositionProps } from "@/styles/props/position.stylex";
-import { resolveSizing, type SizingProps } from "@/styles/props/sizing.stylex";
+import { extractGrid, type GridLayoutProps } from "@/styles/props/grid.stylex";
+import { extractPosition, type PositionProps } from "@/styles/props/position.stylex";
+import { extractSizing, type SizingProps } from "@/styles/props/sizing.stylex";
 import {
-	extractMarginProps,
-	resolveGap,
-	resolvePadding,
+	extractSpacing,
+	type GapProps,
 	type MarginProps,
 	type PaddingProps,
 } from "@/styles/props/spacing.stylex";
-import { resolveSurface, type SurfaceProps } from "@/styles/props/surface.stylex";
-import { resolveTypography, type TypographyProps } from "@/styles/props/typography.stylex";
-import { layoutBaseStyles } from "./layout.stylex";
-import { attrJoin } from "@/utils/attr-join";
+import { extractSurface, type SurfaceProps } from "@/styles/props/surface.stylex";
+import { extractTypography, type TypographyProps } from "@/styles/props/typography.stylex";
 
 export type BoxStyleProps = DisplayProps &
 	MarginProps &
@@ -50,244 +47,62 @@ export type BoxProps = LayoutElementProps & BoxStyleProps & FlexLayoutProps & Gr
 export type StackProps = LayoutElementProps & StackStyleProps;
 export type GridProps = LayoutElementProps & GridStyleProps;
 
-type BoxStylePropsWithoutMargin = Omit<BoxStyleProps, keyof MarginProps>;
-
-function splitBoxStyleProps<T extends BoxStylePropsWithoutMargin>(props: T) {
-	const {
-		display,
-		p,
-		px,
-		py,
-		pt,
-		pb,
-		ps,
-		pe,
-		width,
-		height,
-		minWidth,
-		maxWidth,
-		minHeight,
-		maxHeight,
-		position,
-		inset,
-		insetX,
-		insetY,
-		insetTop,
-		insetBottom,
-		insetStart,
-		insetEnd,
-		zIndex,
-		alignSelf,
-		justifySelf,
-		flexBasis,
-		flexGrow,
-		flexShrink,
-		order,
-		columnSpan,
-		rowSpan,
-		bg,
-		color,
-		radius,
-		shadow,
-		borderColor,
-		borderWidth,
-		borderStyle,
-		fontFamily,
-		fontSize,
-		fontWeight,
-		lineHeight,
-		textAlign,
-		...rest
-	} = props;
-
-	return {
-		styleProps: {
-			display,
-			p,
-			px,
-			py,
-			pt,
-			pb,
-			ps,
-			pe,
-			width,
-			height,
-			minWidth,
-			maxWidth,
-			minHeight,
-			maxHeight,
-			position,
-			inset,
-			insetX,
-			insetY,
-			insetTop,
-			insetBottom,
-			insetStart,
-			insetEnd,
-			zIndex,
-			alignSelf,
-			justifySelf,
-			flexBasis,
-			flexGrow,
-			flexShrink,
-			order,
-			columnSpan,
-			rowSpan,
-			bg,
-			color,
-			radius,
-			shadow,
-			borderColor,
-			borderWidth,
-			borderStyle,
-			fontFamily,
-			fontSize,
-			fontWeight,
-			lineHeight,
-			textAlign,
-		},
-		rest,
-	};
-}
-
-function resolveBoxStyles(props: BoxStylePropsWithoutMargin): StyleXStyles[] {
-	return [
-		...resolvePadding(props),
-		...resolveSizing(props),
-		...resolvePosition(props),
-		...resolveChildLayout(props),
-		...resolveSurface(props),
-		...resolveTypography(props),
-	];
-}
-
-export function Box({
-	className,
-	ref,
-	render,
-	style,
-	xstyle,
-	gap,
-	gapX,
-	gapY,
-	orientation,
-	reverse,
-	align,
-	justify,
-	wrap,
-	columns,
-	flow,
-	placeContent,
-	placeItems,
-	...props
-}: BoxProps) {
-	const { marginStyles, rest: propsWithoutMargin } = extractMarginProps(props);
-	const { styleProps, rest } = splitBoxStyleProps(propsWithoutMargin);
-	// `justify` is the intersection of the flex and grid vocabularies, so it is
-	// valid for whichever resolver the current display selects.
-	const isGrid = styleProps.display === "grid" || styleProps.display === "inline-grid";
-	const sx = stylex.props(
-		layoutBaseStyles.box,
-		styleProps.display !== undefined && displayStyles[styleProps.display],
-		...resolveGap({ gap, gapX, gapY }),
-		...(isGrid
-			? resolveGridLayout({ align, columns, flow, justify, placeContent, placeItems })
-			: resolveFlexLayout({ align, justify, orientation, reverse, wrap })),
-		...marginStyles,
-		...resolveBoxStyles(styleProps),
-		xstyle,
-	);
-
-	return useRender<{}, HTMLElement>({
+/** Private broad-layout resolver: strips every style prop and resolves it after the flow styles. */
+function useLayout(
+	base: StyleXStyles,
+	flow: StyleArg[],
+	{ display, render, ...props }: LayoutElementProps & BoxStyleProps & GapProps,
+) {
+	const [spacing, a] = extractSpacing(props);
+	const [sizing, b] = extractSizing(a);
+	const [position, c] = extractPosition(b);
+	const [child, d] = extractChildLayout(c);
+	const [surface, e] = extractSurface(d);
+	const [typography, rest] = extractTypography(e);
+	return useRender({
 		defaultTagName: "div",
-		ref,
 		render,
-		props: {
-			...rest,
-			className: attrJoin(sx.className, className),
-			style: mergeStyle(sx.style, style),
-		},
+		props: rootProps(
+			rest,
+			base,
+			display && displayStyles[display],
+			...flow,
+			...spacing,
+			...sizing,
+			...position,
+			...child,
+			...surface,
+			...typography,
+		),
 	});
+}
+
+/** Box resolves `align`/`justify` with the grid vocabulary when its display is a grid. */
+export function Box(props: BoxProps) {
+	const [flex, flexRest] = extractFlex(props);
+	const [grid, rest] = extractGrid({ ...flexRest, align: props.align, justify: props.justify });
+	const isGrid = props.display === "grid" || props.display === "inline-grid";
+	return useLayout(layoutStyles.box, isGrid ? grid : flex, rest);
 }
 
 /** `reverse` only changes visual order. Semantic and keyboard order remain in DOM order. */
-export function Stack({
-	className,
-	ref,
-	render,
-	style,
-	xstyle,
-	gap,
-	gapX,
-	gapY,
-	orientation,
-	reverse,
-	align,
-	justify,
-	wrap,
-	...props
-}: StackProps) {
-	const { marginStyles, rest: propsWithoutMargin } = extractMarginProps(props);
-	const { styleProps, rest } = splitBoxStyleProps(propsWithoutMargin);
-	const sx = stylex.props(
-		layoutBaseStyles.stack,
-		...resolveGap({ gap, gapX, gapY }),
-		...resolveFlexLayout({ orientation, reverse, align, justify, wrap }),
-		styleProps.display !== undefined && displayStyles[styleProps.display],
-		...marginStyles,
-		...resolveBoxStyles(styleProps),
-		xstyle,
-	);
-
-	return useRender<{}, HTMLElement>({
-		defaultTagName: "div",
-		ref,
-		render,
-		props: {
-			...rest,
-			className: attrJoin(sx.className, className),
-			style: mergeStyle(sx.style, style),
-		},
-	});
+export function Stack(props: StackProps) {
+	const [flex, rest] = extractFlex(props);
+	return useLayout(layoutStyles.stack, flex, rest);
 }
 
-export function Grid({
-	className,
-	ref,
-	render,
-	style,
-	xstyle,
-	gap,
-	gapX,
-	gapY,
-	columns,
-	flow,
-	align,
-	justify,
-	placeContent,
-	placeItems,
-	...props
-}: GridProps) {
-	const { marginStyles, rest: propsWithoutMargin } = extractMarginProps(props);
-	const { styleProps, rest } = splitBoxStyleProps(propsWithoutMargin);
-	const sx = stylex.props(
-		layoutBaseStyles.grid,
-		...resolveGap({ gap, gapX, gapY }),
-		...resolveGridLayout({ columns, flow, align, justify, placeContent, placeItems }),
-		styleProps.display !== undefined && displayStyles[styleProps.display],
-		...marginStyles,
-		...resolveBoxStyles(styleProps),
-		xstyle,
-	);
-
-	return useRender<{}, HTMLElement>({
-		defaultTagName: "div",
-		ref,
-		render,
-		props: {
-			...rest,
-			className: attrJoin(sx.className, className),
-			style: mergeStyle(sx.style, style),
-		},
-	});
+export function Grid(props: GridProps) {
+	const [grid, rest] = extractGrid(props);
+	return useLayout(layoutStyles.grid, grid, rest);
 }
+
+const layoutStyles = stylex.create({
+	box: { boxSizing: "border-box" },
+	stack: {
+		boxSizing: "border-box",
+		display: "flex",
+		flexDirection: "column",
+		minWidth: 0,
+	},
+	grid: { boxSizing: "border-box", display: "grid" },
+});

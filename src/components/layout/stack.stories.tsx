@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import * as stylex from "@stylexjs/stylex";
-import { tokens } from "@/theme/tokens.stylex";
-import { Box, Stack } from "./layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
+import { Box, Stack, type StackProps } from "./layout";
 
 const meta = {
 	title: "Components/Layout/Stack",
@@ -18,42 +17,43 @@ const meta = {
 		reverse: { control: "boolean" },
 		wrap: { control: "select", options: ["nowrap", "wrap", "wrap-reverse"] },
 	},
-	render: (args) => (
-		<Stack {...args}>
-			<Box p={3} xstyle={styles.item}>
-				First
-			</Box>
-			<Box p={3} xstyle={styles.item}>
-				Second
-			</Box>
-			<Box p={3} xstyle={styles.item}>
-				Third
-			</Box>
-		</Stack>
-	),
+	render: (args) => <Items {...args} />,
 } satisfies Meta<typeof Stack>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+function Items(props: StackProps) {
+	return (
+		<Stack {...props}>
+			{["First", "Second", "Third"].map((label) => (
+				<Box
+					key={label}
+					bg="surfaceSubtle"
+					borderColor="default"
+					borderStyle="solid"
+					p={3}
+					radius="sm"
+				>
+					{label}
+				</Box>
+			))}
+		</Stack>
+	);
+}
+
 export const Playground: Story = {};
 
 export const Orientation: Story = {
-	args: { gap: 4, orientation: "horizontal" },
 	parameters: { controls: { disable: true } },
+	render: () => (
+		<Specimens>
+			<Specimen label="Horizontal">
+				<Items gap={4} orientation="horizontal" />
+			</Specimen>
+			<Specimen label="Horizontal reverse">
+				<Items gap={3} orientation="horizontal" reverse />
+			</Specimen>
+		</Specimens>
+	),
 };
-
-export const Reverse: Story = {
-	args: { orientation: "horizontal", reverse: true },
-	parameters: { controls: { disable: true } },
-};
-
-const styles = stylex.create({
-	item: {
-		borderColor: tokens["--border"],
-		borderRadius: tokens["--radius-sm"],
-		borderStyle: "solid",
-		borderWidth: 1,
-		backgroundColor: tokens["--surface-subtle"],
-	},
-});

@@ -1,9 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
-import type { StyleXStyles } from "@stylexjs/stylex";
+import type { StyleArg } from "@/styles/props/base";
 import { fontFamilyStyles, fontWeightStyles } from "@/components/text/text.stylex";
 import { tokens } from "@/theme/tokens.stylex";
 
-export const fontSizeStyles = stylex.create({
+const fontSizeStyles = stylex.create({
 	xs: { fontSize: tokens["--text-xs"] },
 	sm: { fontSize: tokens["--text-sm"] },
 	md: { fontSize: tokens["--text-md"] },
@@ -15,7 +15,7 @@ export const fontSizeStyles = stylex.create({
 	"5xl": { fontSize: tokens["--text-5xl"] },
 });
 
-export const lineHeightStyles = stylex.create({
+const lineHeightStyles = stylex.create({
 	1: { lineHeight: 1 },
 	1.25: { lineHeight: 1.25 },
 	1.5: { lineHeight: 1.5 },
@@ -23,7 +23,7 @@ export const lineHeightStyles = stylex.create({
 	2: { lineHeight: 2 },
 });
 
-export const textAlignStyles = stylex.create({
+const textAlignStyles = stylex.create({
 	start: { textAlign: "start" },
 	center: { textAlign: "center" },
 	end: { textAlign: "end" },
@@ -38,12 +38,24 @@ export type TypographyProps = {
 	textAlign?: keyof typeof textAlignStyles;
 };
 
-export function resolveTypography(props: TypographyProps): StyleXStyles[] {
-	const styles: StyleXStyles[] = [];
-	if (props.fontFamily !== undefined) styles.push(fontFamilyStyles[props.fontFamily]);
-	if (props.fontSize !== undefined) styles.push(fontSizeStyles[props.fontSize]);
-	if (props.fontWeight !== undefined) styles.push(fontWeightStyles[props.fontWeight]);
-	if (props.lineHeight !== undefined) styles.push(lineHeightStyles[props.lineHeight]);
-	if (props.textAlign !== undefined) styles.push(textAlignStyles[props.textAlign]);
-	return styles;
+export function extractTypography<P extends TypographyProps>({
+	fontFamily,
+	fontSize,
+	fontWeight,
+	lineHeight,
+	textAlign,
+	...rest
+}: P): [StyleArg[], Omit<P, keyof TypographyProps>] {
+	const styles = [
+		fontFamily && fontFamilyStyles[fontFamily],
+		fontSize && fontSizeStyles[fontSize],
+		fontWeight && fontWeightStyles[fontWeight],
+		lineHeight && lineHeightStyles[lineHeight],
+		textAlign && textAlignStyles[textAlign],
+	];
+	return [styles, rest];
+}
+
+export function resolveTypography(props: TypographyProps): StyleArg[] {
+	return extractTypography(props)[0];
 }

@@ -1,7 +1,6 @@
 import { useRender } from "@base-ui/react/use-render";
-import * as stylex from "@stylexjs/stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type RootStyleProps } from "@/styles/props/base";
+import type { MarginProps } from "@/styles/props/spacing.stylex";
 import { resolveTypography, type TypographyProps } from "@/styles/props/typography.stylex";
 import {
 	textColorStyles,
@@ -18,63 +17,57 @@ import type {
 	TypographySize,
 	TypographyWrap,
 } from "./text.types";
-import { attrJoin } from "@/utils/attr-join";
 
-export type TextProps = Omit<
-	useRender.ComponentProps<"p">,
+/** Props shared by Text and Heading on their default `Tag`. */
+export type TypographyRootProps<Tag extends "p" | "h2"> = Omit<
+	useRender.ComponentProps<Tag>,
 	"className" | "color" | "render" | "style" | "xstyle" | keyof MarginProps | keyof TypographyProps
 > &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
+	RootStyleProps & {
 		color?: TypographyColor;
 		fontFamily?: TypographyFontFamily;
 		fontWeight?: TypographyFontWeight;
 		textAlign?: TypographyProps["textAlign"];
 		render?: useRender.RenderProp;
 		size?: TypographySize;
-		tabular?: boolean;
 		truncate?: boolean;
 		wrap?: TypographyWrap;
 	};
 
-export function Text({
-	ref,
-	className,
-	color = "default",
-	fontFamily = "sans",
-	fontWeight = "regular",
-	textAlign,
-	render,
-	size = "2",
-	style,
-	xstyle,
-	tabular = false,
-	truncate = false,
-	wrap = "wrap",
-	...props
-}: TextProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(
-		textBaseStyles.root,
-		typescaleStyles[size],
-		textColorStyles[color],
-		textWrapStyles[wrap],
-		truncate && textTruncationStyles.truncate,
-		tabular && textTabularStyles.tabular,
-		...resolveTypography({ fontFamily, fontWeight, textAlign }),
-		...marginStyles,
-		xstyle,
-	);
+export type TextProps = TypographyRootProps<"p"> & { tabular?: boolean };
 
-	return useRender<{}, HTMLElement>({
-		defaultTagName: "p",
+/** Shared Text/Heading renderer; callers supply their tag and defaults. */
+export function useTypographyRoot(
+	defaultTagName: "p" | "h2",
+	{
 		render,
-		ref,
-		props: {
-			...rest,
-			className: attrJoin(sx.className, className),
-			style: mergeStyle(sx.style, style),
-		},
+		color = "default",
+		fontFamily = "sans",
+		fontWeight,
+		textAlign,
+		size,
+		tabular = false,
+		truncate = false,
+		wrap,
+		...props
+	}: TypographyRootProps<"p" | "h2"> & { tabular?: boolean },
+) {
+	return useRender({
+		defaultTagName,
+		render,
+		props: rootProps(
+			props,
+			textBaseStyles.root,
+			size && typescaleStyles[size],
+			textColorStyles[color],
+			wrap && textWrapStyles[wrap],
+			truncate && textTruncationStyles.truncate,
+			tabular && textTabularStyles.tabular,
+			...resolveTypography({ fontFamily, fontWeight, textAlign }),
+		),
 	});
+}
+
+export function Text({ fontWeight = "regular", size = "2", wrap = "wrap", ...props }: TextProps) {
+	return useTypographyRoot("p", { fontWeight, size, wrap, ...props });
 }

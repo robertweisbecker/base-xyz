@@ -1,9 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
-import type { StyleXStyles } from "@stylexjs/stylex";
+import type { StyleArg } from "./base";
 import { alignItemsStyles, type AlignValue } from "./flex.stylex";
 import type { GapProps } from "./spacing.stylex";
 
-export const gridTemplateColumnsStyles = stylex.create({
+const gridTemplateColumnsStyles = stylex.create({
 	1: { gridTemplateColumns: "repeat(1, minmax(0, 1fr))" },
 	2: { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
 	3: { gridTemplateColumns: "repeat(3, minmax(0, 1fr))" },
@@ -20,7 +20,7 @@ export const gridTemplateColumnsStyles = stylex.create({
 
 export type GridColumns = keyof typeof gridTemplateColumnsStyles;
 
-export const gridAutoFlowStyles = stylex.create({
+const gridAutoFlowStyles = stylex.create({
 	row: { gridAutoFlow: "row" },
 	column: { gridAutoFlow: "column" },
 	dense: { gridAutoFlow: "dense" },
@@ -30,7 +30,7 @@ export const gridAutoFlowStyles = stylex.create({
 
 export type GridFlow = keyof typeof gridAutoFlowStyles;
 
-export const justifyItemsStyles = stylex.create({
+const justifyItemsStyles = stylex.create({
 	start: { justifyItems: "start" },
 	center: { justifyItems: "center" },
 	end: { justifyItems: "end" },
@@ -74,7 +74,7 @@ export type GridSpan = keyof typeof gridColumnSpanStyles;
 
 export type JustifyItemsValue = keyof typeof justifyItemsStyles;
 
-export const placeContentStyles = stylex.create({
+const placeContentStyles = stylex.create({
 	start: { placeContent: "start" },
 	center: { placeContent: "center" },
 	end: { placeContent: "end" },
@@ -86,7 +86,7 @@ export const placeContentStyles = stylex.create({
 
 export type PlaceContentValue = keyof typeof placeContentStyles;
 
-export const placeItemsStyles = stylex.create({
+const placeItemsStyles = stylex.create({
 	start: { placeItems: "start" },
 	center: { placeItems: "center" },
 	end: { placeItems: "end" },
@@ -96,7 +96,7 @@ export const placeItemsStyles = stylex.create({
 
 export type PlaceItemsValue = keyof typeof placeItemsStyles;
 
-export type GridLayoutProps = GapProps & {
+type GridFlowProps = {
 	columns?: GridColumns;
 	flow?: GridFlow;
 	align?: AlignValue;
@@ -105,18 +105,24 @@ export type GridLayoutProps = GapProps & {
 	placeItems?: PlaceItemsValue;
 };
 
-export function resolveGridLayout(
-	props: Pick<
-		GridLayoutProps,
-		"columns" | "flow" | "align" | "justify" | "placeContent" | "placeItems"
-	>,
-): StyleXStyles[] {
-	const styles: StyleXStyles[] = [];
-	if (props.columns !== undefined) styles.push(gridTemplateColumnsStyles[props.columns]);
-	if (props.flow !== undefined) styles.push(gridAutoFlowStyles[props.flow]);
-	if (props.placeContent !== undefined) styles.push(placeContentStyles[props.placeContent]);
-	if (props.placeItems !== undefined) styles.push(placeItemsStyles[props.placeItems]);
-	if (props.align !== undefined) styles.push(alignItemsStyles[props.align]);
-	if (props.justify !== undefined) styles.push(justifyItemsStyles[props.justify]);
-	return styles;
+export type GridLayoutProps = GapProps & GridFlowProps;
+
+export function extractGrid<P extends GridFlowProps>({
+	columns,
+	flow,
+	align,
+	justify,
+	placeContent,
+	placeItems,
+	...rest
+}: P): [StyleArg[], Omit<P, keyof GridFlowProps>] {
+	const styles = [
+		columns && gridTemplateColumnsStyles[columns],
+		flow && gridAutoFlowStyles[flow],
+		placeContent && placeContentStyles[placeContent],
+		placeItems && placeItemsStyles[placeItems],
+		align && alignItemsStyles[align],
+		justify && justifyItemsStyles[justify],
+	];
+	return [styles, rest];
 }

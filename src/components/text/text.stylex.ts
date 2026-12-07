@@ -190,14 +190,8 @@ export const textWrapStyles = stylex.create({
 	},
 });
 
-export const textTruncationStyles = stylex.create({
-	truncate: {
-		textOverflow: "ellipsis",
-		whiteSpace: "nowrap",
-		maxWidth: "100%",
-		overflowX: "clip",
-	},
-});
+/** Same declarations as the `truncate` wrap; kept as a standalone boolean style. */
+export const textTruncationStyles = { truncate: textWrapStyles.truncate };
 
 export const textTabularStyles = stylex.create({
 	tabular: {

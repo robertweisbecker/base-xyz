@@ -50,188 +50,116 @@ import type { WorkflowProgressTitleProps } from "@/blocks/workflow-progress/work
 import type { SpaceStep, SpaceValue } from "@/styles/props/spacing.stylex";
 
 type Expect<Value extends true> = Value;
-type HasKey<Value, Key extends PropertyKey> = Key extends keyof Value ? true : false;
-type Not<Value extends boolean> = Value extends true ? false : true;
+/** Every listed key exists on every member of `Value`. */
+type Has<Value, Keys extends PropertyKey> = [Keys] extends [keyof Value] ? true : false;
+/** No listed key exists on any member of `Value`. */
+type Lacks<Value, Keys extends PropertyKey> = Value extends unknown
+	? [Extract<Keys, keyof Value>] extends [never]
+		? true
+		: false
+	: never;
 type Accepts<Value, Candidate> = Candidate extends Value ? true : false;
 
-export type LayoutGatewayContract = [
-	Expect<HasKey<BoxProps, "width">>,
-	Expect<HasKey<BoxProps, "p">>,
-	Expect<HasKey<BoxProps, "position">>,
-	Expect<HasKey<BoxProps, "alignSelf">>,
-];
+type BroadLayoutKeys = "width" | "position" | "insetStart" | "alignSelf";
+type StyleHatch = "style" | "xstyle";
+
+export type LayoutGatewayContract = Expect<Has<BoxProps, "width" | "p" | "position" | "alignSelf">>;
 
 export type SemanticRootContract = [
-	Expect<HasKey<ButtonProps, "m">>,
-	Expect<HasKey<ButtonProps, "ms">>,
-	Expect<HasKey<ButtonProps, "xstyle">>,
-	Expect<Not<HasKey<ButtonProps, "width">>>,
-	Expect<Not<HasKey<ButtonProps, "position">>>,
-	Expect<Not<HasKey<ButtonProps, "insetStart">>>,
-	Expect<Not<HasKey<ButtonProps, "alignSelf">>>,
-	Expect<HasKey<BadgeProps, "m">>,
-	Expect<HasKey<BadgeProps, "ms">>,
-	Expect<HasKey<BadgeProps, "xstyle">>,
-	Expect<Not<HasKey<BadgeProps, "width">>>,
-	Expect<Not<HasKey<BadgeProps, "position">>>,
-	Expect<Not<HasKey<BadgeProps, "insetStart">>>,
-	Expect<Not<HasKey<BadgeProps, "alignSelf">>>,
+	Expect<Has<ButtonProps | BadgeProps, "m" | "ms" | "xstyle">>,
+	Expect<Lacks<ButtonProps | BadgeProps, BroadLayoutKeys>>,
 ];
 
 export type CompositionContract = [
-	Expect<HasKey<CalloutProps, "m">>,
-	Expect<Not<HasKey<CalloutProps, "p">>>,
-	Expect<Not<HasKey<CalloutProps, "width">>>,
-	Expect<HasKey<EmptyStateProps, "m">>,
-	Expect<Not<HasKey<EmptyStateProps, "p">>>,
-	Expect<Not<HasKey<EmptyStateProps, "width">>>,
-	Expect<HasKey<CardRootProps, "m">>,
-	Expect<Not<HasKey<CardRootProps, "p">>>,
-	Expect<Not<HasKey<CardRootProps, "width">>>,
-	Expect<Not<HasKey<CardHeaderProps, "m">>>,
-	Expect<Not<HasKey<CardContentProps, "m">>>,
-	Expect<Not<HasKey<CardFooterProps, "m">>>,
-	Expect<Not<HasKey<CardTitleProps, "m">>>,
-	Expect<Not<HasKey<CardDescriptionProps, "m">>>,
+	Expect<Has<CalloutProps | EmptyStateProps | CardRootProps, "m">>,
+	Expect<Lacks<CalloutProps | EmptyStateProps | CardRootProps, "p" | "width">>,
+	Expect<
+		Lacks<
+			CardHeaderProps | CardContentProps | CardFooterProps | CardTitleProps | CardDescriptionProps,
+			"m"
+		>
+	>,
 ];
 
 export type TypographyContract = [
-	Expect<HasKey<TextProps, "m">>,
-	Expect<HasKey<TextProps, "size">>,
-	Expect<HasKey<TextProps, "fontWeight">>,
-	Expect<HasKey<TextProps, "textAlign">>,
-	Expect<Not<HasKey<TextProps, "fontSize">>>,
-	Expect<Not<HasKey<TextProps, "lineHeight">>>,
-	Expect<Not<HasKey<TextProps, "position">>>,
-	Expect<Not<HasKey<TextProps, "alignSelf">>>,
-	Expect<HasKey<HeadingProps, "m">>,
-	Expect<HasKey<HeadingProps, "size">>,
-	Expect<HasKey<HeadingProps, "fontWeight">>,
-	Expect<HasKey<HeadingProps, "textAlign">>,
-	Expect<Not<HasKey<HeadingProps, "fontSize">>>,
-	Expect<Not<HasKey<HeadingProps, "lineHeight">>>,
-	Expect<Not<HasKey<HeadingProps, "position">>>,
-	Expect<Not<HasKey<HeadingProps, "alignSelf">>>,
+	Expect<Has<TextProps | HeadingProps, "m" | "size" | "fontWeight" | "textAlign">>,
+	Expect<Lacks<TextProps | HeadingProps, "fontSize" | "lineHeight" | "position" | "alignSelf">>,
 ];
 
 export type FormAndControlHostContract = [
-	Expect<HasKey<FormProps, "m">>,
-	Expect<HasKey<FormProps, "xstyle">>,
-	Expect<HasKey<FieldRootProps, "m">>,
-	Expect<HasKey<FieldRootProps, "xstyle">>,
-	Expect<HasKey<FieldsetRootProps, "m">>,
-	Expect<HasKey<FieldsetRootProps, "xstyle">>,
-	Expect<Not<HasKey<FieldControlProps, "m">>>,
-	Expect<HasKey<CheckboxProps, "m">>,
-	Expect<HasKey<RadioProps, "m">>,
-	Expect<HasKey<SwitchProps, "m">>,
-	Expect<HasKey<TextFieldProps, "m">>,
-	Expect<HasKey<TextareaProps, "m">>,
-	Expect<HasKey<NumberFieldRootProps, "m">>,
-	Expect<Not<HasKey<NumberFieldControlProps, "m">>>,
-	Expect<Not<HasKey<NumberFieldScrubAreaProps, "m">>>,
+	Expect<Has<FormProps | FieldRootProps | FieldsetRootProps, "m" | "xstyle">>,
+	Expect<
+		Has<
+			| CheckboxProps
+			| RadioProps
+			| SwitchProps
+			| TextFieldProps
+			| TextareaProps
+			| NumberFieldRootProps,
+			"m"
+		>
+	>,
+	Expect<Lacks<FieldControlProps | NumberFieldControlProps | NumberFieldScrubAreaProps, "m">>,
 ];
 
-export type WidgetControllerContract = [
-	Expect<Not<HasKey<SelectRootProps<string>, "m">>>,
-	Expect<Not<HasKey<SelectRootProps<string>, "className">>>,
-	Expect<Not<HasKey<SelectRootProps<string>, "style">>>,
-	Expect<Not<HasKey<SelectRootProps<string>, "xstyle">>>,
-	Expect<Not<HasKey<SelectRootProps<string>, "invalid">>>,
-	Expect<Not<HasKey<ComboboxRootProps<string>, "m">>>,
-	Expect<Not<HasKey<ComboboxRootProps<string>, "className">>>,
-	Expect<Not<HasKey<ComboboxRootProps<string>, "style">>>,
-	Expect<Not<HasKey<ComboboxRootProps<string>, "xstyle">>>,
-	Expect<Not<HasKey<ComboboxRootProps<string>, "invalid">>>,
-];
+export type WidgetControllerContract = Expect<
+	Lacks<
+		SelectRootProps<string> | ComboboxRootProps<string>,
+		"m" | "className" | "style" | "xstyle" | "invalid"
+	>
+>;
 
-export type DelegatedMarginContract = [
-	Expect<HasKey<CodeBlockProps, "m">>,
-	Expect<HasKey<CodeBlockProps, "id">>,
-	Expect<HasKey<CodeBlockProps, "aria-label">>,
-	Expect<HasKey<CodeBlockProps, "onCopy">>,
-];
+export type DelegatedMarginContract = Expect<
+	Has<CodeBlockProps, "m" | "id" | "aria-label" | "onCopy">
+>;
 
 export type PositionedSurfaceContract = [
-	Expect<Not<HasKey<DialogPopupProps, "m">>>,
-	Expect<HasKey<DialogPopupProps, "className">>,
-	Expect<HasKey<DialogPopupProps, "style">>,
-	Expect<HasKey<DialogPopupProps, "xstyle">>,
-	Expect<Not<HasKey<PopoverPopupProps, "m">>>,
-	Expect<HasKey<PopoverPopupProps, "style">>,
-	Expect<HasKey<PopoverPopupProps, "xstyle">>,
-	Expect<Not<HasKey<TooltipPopupProps, "m">>>,
-	Expect<HasKey<TooltipPopupProps, "style">>,
-	Expect<HasKey<TooltipPopupProps, "xstyle">>,
+	Expect<Lacks<DialogPopupProps | PopoverPopupProps | TooltipPopupProps, "m">>,
+	Expect<Has<DialogPopupProps, "className">>,
+	Expect<Has<DialogPopupProps | PopoverPopupProps | TooltipPopupProps, StyleHatch>>,
 ];
 
 export type StyledSurfaceEscapeHatchContract = [
-	Expect<HasKey<DialogCloseProps, "className">>,
-	Expect<HasKey<DialogCloseProps, "style">>,
-	Expect<HasKey<DialogCloseProps, "xstyle">>,
-	Expect<HasKey<MenuItemProps, "className">>,
-	Expect<HasKey<MenuItemProps, "style">>,
-	Expect<HasKey<MenuItemProps, "xstyle">>,
-	Expect<HasKey<SelectPopupProps, "style">>,
-	Expect<HasKey<SelectPopupProps, "xstyle">>,
-	Expect<HasKey<TabsListProps, "style">>,
-	Expect<HasKey<TabsListProps, "xstyle">>,
-	Expect<HasKey<WorkflowProgressTitleProps, "style">>,
-	Expect<HasKey<WorkflowProgressTitleProps, "xstyle">>,
+	Expect<Has<DialogCloseProps | MenuItemProps, "className">>,
+	Expect<
+		Has<
+			| DialogCloseProps
+			| MenuItemProps
+			| SelectPopupProps
+			| TabsListProps
+			| WorkflowProgressTitleProps,
+			StyleHatch
+		>
+	>,
 ];
 
+type StepperPartProps =
+	| StepperListProps
+	| StepperStepProps
+	| StepperMarkerProps
+	| StepperHeadingProps
+	| StepperTitleProps
+	| StepperDescriptionProps
+	| StepperContentProps
+	| StepperPanelProps;
+
 export type StepperContract = [
-	Expect<Not<HasKey<typeof Stepper, "Previous">>>,
-	Expect<Not<HasKey<typeof Stepper, "Next">>>,
-	Expect<HasKey<StepperRootProps, "m">>,
-	Expect<HasKey<StepperRootProps, "ms">>,
-	Expect<HasKey<StepperRootProps, "style">>,
-	Expect<HasKey<StepperRootProps, "xstyle">>,
+	Expect<Lacks<typeof Stepper, "Previous" | "Next">>,
+	Expect<Has<StepperRootProps, "m" | "ms" | StyleHatch>>,
 	Expect<Accepts<StepperRootProps["defaultValue"], null>>,
 	Expect<Accepts<StepperRootProps["value"], null>>,
-	Expect<Not<HasKey<StepperRootProps, "width">>>,
-	Expect<Not<HasKey<StepperRootProps, "position">>>,
-	Expect<Not<HasKey<StepperRootProps, "p">>>,
-	Expect<HasKey<StepperListProps, "style">>,
-	Expect<HasKey<StepperListProps, "xstyle">>,
-	Expect<Not<HasKey<StepperListProps, "m">>>,
-	Expect<HasKey<StepperStepProps, "style">>,
-	Expect<HasKey<StepperStepProps, "xstyle">>,
-	Expect<Not<HasKey<StepperStepProps, "m">>>,
-	Expect<HasKey<StepperMarkerProps, "style">>,
-	Expect<HasKey<StepperMarkerProps, "xstyle">>,
-	Expect<Not<HasKey<StepperMarkerProps, "m">>>,
-	Expect<HasKey<StepperHeadingProps, "style">>,
-	Expect<HasKey<StepperHeadingProps, "xstyle">>,
-	Expect<Not<HasKey<StepperHeadingProps, "m">>>,
-	Expect<HasKey<StepperTitleProps, "style">>,
-	Expect<HasKey<StepperTitleProps, "xstyle">>,
-	Expect<Not<HasKey<StepperTitleProps, "m">>>,
-	Expect<HasKey<StepperDescriptionProps, "style">>,
-	Expect<HasKey<StepperDescriptionProps, "xstyle">>,
-	Expect<Not<HasKey<StepperDescriptionProps, "m">>>,
-	Expect<HasKey<StepperContentProps, "style">>,
-	Expect<HasKey<StepperContentProps, "xstyle">>,
-	Expect<Not<HasKey<StepperContentProps, "m">>>,
-	Expect<HasKey<StepperPanelProps, "style">>,
-	Expect<HasKey<StepperPanelProps, "xstyle">>,
-	Expect<Not<HasKey<StepperPanelProps, "m">>>,
-	Expect<Not<HasKey<StepperListProps, "width">>>,
-	Expect<Not<HasKey<StepperStepProps, "position">>>,
-	Expect<Not<HasKey<StepperContentProps, "p">>>,
+	Expect<Lacks<StepperRootProps, "width" | "position" | "p">>,
+	Expect<Has<StepperPartProps, StyleHatch>>,
+	Expect<Lacks<StepperPartProps, "m">>,
+	Expect<Lacks<StepperListProps, "width">>,
+	Expect<Lacks<StepperStepProps, "position">>,
+	Expect<Lacks<StepperContentProps, "p">>,
 ];
 
 export type SpacingValueContract = [
-	Expect<Accepts<SpaceStep, 0>>,
-	Expect<Accepts<SpaceStep, 0.5>>,
-	Expect<Accepts<SpaceStep, 2.5>>,
-	Expect<Accepts<SpaceStep, 16>>,
-	Expect<Accepts<SpaceValue, -0.5>>,
-	Expect<Accepts<SpaceValue, -2.5>>,
-	Expect<Accepts<SpaceValue, -16>>,
-	Expect<Accepts<SpaceValue, "auto">>,
-	Expect<Accepts<SpaceValue, "calc(1rem + 1vw)">>,
-	Expect<Accepts<BoxProps["p"], "1.25rem">>,
+	Expect<Accepts<SpaceStep, 0 | 0.5 | 2.5 | 16>>,
+	Expect<Accepts<SpaceValue, -0.5 | -2.5 | -16 | "auto" | "calc(1rem + 1vw)">>,
 	Expect<Accepts<SpaceValue, "clamp(0.5rem, 2vw, 2rem)">>,
+	Expect<Accepts<BoxProps["p"], "1.25rem">>,
 	Expect<Accepts<BoxProps["insetTop"], "var(--floating-offset)">>,
 ];

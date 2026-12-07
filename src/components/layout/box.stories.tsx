@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import * as stylex from "@stylexjs/stylex";
+import x from "@stylexjs/atoms";
 import { Heading } from "@/components/heading/heading";
-import { tokens } from "@/theme/tokens.stylex";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Box } from "./layout";
 
 const meta = {
@@ -28,69 +28,58 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-export const Positioning: Story = {
+export const Examples: Story = {
 	args: { bg: undefined, p: undefined, radius: undefined, shadow: undefined },
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Box height="12rem" position="relative" xstyle={styles.frame}>
-			<Box
-				bg="accent"
-				insetEnd={2}
-				insetStart={-2}
-				insetTop={4}
-				p={3}
-				position="absolute"
-				radius="lg"
-			>
-				Logical insets
-			</Box>
-		</Box>
+		<Specimens>
+			<Specimen label="Logical insets" fill>
+				<Box
+					borderColor="default"
+					borderStyle="solid"
+					height="12rem"
+					position="relative"
+					radius="md"
+				>
+					<Box
+						bg="accent"
+						insetEnd={2}
+						insetStart={-2}
+						insetTop={4}
+						p={3}
+						position="absolute"
+						radius="lg"
+					>
+						Logical insets
+					</Box>
+				</Box>
+			</Specimen>
+			<Specimen label="Polymorphic">
+				<Box
+					render={<section aria-labelledby="box-heading" />}
+					p={4}
+					borderColor="default"
+					borderStyle="solid"
+					radius="md"
+				>
+					<Heading id="box-heading" render={<h2 />} size="4">
+						Rendered as a section
+					</Heading>
+				</Box>
+			</Specimen>
+			<Specimen label="Width and precedence">
+				<Box width="40rem">
+					<Box bg="surfaceSubtle" p={2} width="calc(100% - 2rem)">
+						Custom CSS width
+					</Box>
+					<Box bg="surfaceSubtle" p={2} width="full" xstyle={x.width["12rem"]}>
+						xstyle wins over width
+					</Box>
+					<Box borderColor="default" borderStyle="solid" m={1} mx={2}>
+						Axis spacing wins
+					</Box>
+				</Box>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-export const Polymorphic: Story = {
-	args: { bg: undefined, p: undefined, radius: undefined, shadow: undefined },
-	parameters: { controls: { disable: true } },
-	render: () => (
-		<Box render={<section aria-labelledby="box-heading" />} p={4} xstyle={styles.frame}>
-			<Heading id="box-heading" render={<h2 />} size="4">
-				Rendered as a section
-			</Heading>
-		</Box>
-	),
-};
-
-export const CustomWidthAndPrecedence: Story = {
-	args: { bg: undefined, p: undefined, radius: undefined, shadow: undefined },
-	parameters: { controls: { disable: true } },
-	render: () => (
-		<Box width="40rem">
-			<Box data-testid="custom-width" bg="surfaceSubtle" p={2} width="calc(100% - 2rem)">
-				Custom CSS width
-			</Box>
-			<Box
-				data-testid="style-wins"
-				bg="surfaceSubtle"
-				p={2}
-				xstyle={styles.precedenceWidth}
-				width="full"
-			>
-				Final style wins
-			</Box>
-			<Box data-testid="mixed-spacing" m={1} mx={2} xstyle={styles.itemOutline}>
-				Axis spacing wins
-			</Box>
-		</Box>
-	),
-};
-
-const styles = stylex.create({
-	frame: {
-		borderColor: tokens["--border"],
-		borderRadius: tokens["--radius-md"],
-		borderStyle: "solid",
-		borderWidth: 1,
-	},
-	precedenceWidth: { width: "12rem" },
-	itemOutline: { borderColor: tokens["--border"], borderStyle: "solid", borderWidth: 1 },
-});
