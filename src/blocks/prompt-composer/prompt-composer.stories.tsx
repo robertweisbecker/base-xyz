@@ -2,7 +2,8 @@ import { IconGlobe, IconLink, IconPaperclip } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as stylex from "@stylexjs/stylex";
 import { useState, type ReactNode } from "react";
-import { Button, Menu, Separator } from "@/components";
+import { Button, Menu } from "@/components";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Stack } from "@/components/layout/layout";
 import { Text } from "@/components/text/text";
 
@@ -16,16 +17,13 @@ import {
 } from "@/blocks/model-selector/model-selector.examples";
 import { PromptComposer, type PromptComposerRootProps } from "./prompt-composer";
 
-type ComposerDemoProps = Pick<
-	PromptComposerRootProps,
-	"clearOnSubmit" | "defaultValue" | "disabled" | "layout"
->;
+type ComposerDemoProps = Pick<PromptComposerRootProps, "clearOnSubmit" | "defaultValue" | "layout">;
 
 const meta = {
 	title: "Blocks/AI/Prompt composer",
 	component: PromptComposer.Root,
 	args: {
-		onSubmit: () => undefined,
+		onSubmit: () => {},
 	},
 	argTypes: {
 		onSubmit: { control: false },
@@ -40,36 +38,38 @@ type Story = StoryObj<typeof meta>;
 
 export const Examples: Story = {
 	render: () => (
-		<Stack gap={6} maxWidth="42rem">
-			<Example label="Ready, empty" testId="adaptive-prompt-composer">
-				<ComposerDemo clearOnSubmit defaultValue="" disabled={false} />
-			</Example>
-			<Separator />
-			<Example label="Ready, filled">
+		<Specimens>
+			<Specimen label="Ready, empty" fill>
+				<ComposerDemo testId="adaptive-prompt-composer" />
+			</Specimen>
+			<Specimen label="Ready, filled" fill>
 				<ComposerDemo clearOnSubmit={false} defaultValue="Summarize the open review comments." />
-			</Example>
-			<Separator />
-			<Example label="Growing input" testId="growing-prompt-composer">
+			</Specimen>
+			<Specimen label="Growing input" fill>
 				<ComposerDemo
+					testId="growing-prompt-composer"
 					clearOnSubmit={false}
 					defaultValue={
 						"Summarize the open review comments.\nInclude the affected components and the verification steps."
 					}
 				/>
-			</Example>
-			<Separator />
-			<Example label="Always stacked" testId="stacked-prompt-composer">
-				<ComposerDemo layout="stacked" />
-			</Example>
-			<Separator />
-			<Example label="Disabled">
-				<DisabledDemo />
-			</Example>
-			<Separator />
-			<Example label="Generating">
+			</Specimen>
+			<Specimen label="Always stacked" fill>
+				<ComposerDemo testId="stacked-prompt-composer" layout="stacked" />
+			</Specimen>
+			<Specimen label="Disabled" fill>
+				<PromptComposer.Root
+					defaultValue="Summarize the open review comments."
+					disabled
+					onSubmit={() => {}}
+				>
+					<ComposerSurface />
+				</PromptComposer.Root>
+			</Specimen>
+			<Specimen label="Generating" fill>
 				<GeneratingDemo />
-			</Example>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
 
@@ -166,32 +166,14 @@ function GeneratingDemo() {
 	);
 }
 
-function DisabledDemo() {
-	return (
-		<PromptComposer.Root
-			defaultValue="Summarize the open review comments."
-			disabled
-			onSubmit={() => undefined}
-		>
-			<ComposerSurface />
-		</PromptComposer.Root>
-	);
-}
-
-function ComposerDemo({ clearOnSubmit, defaultValue, disabled, layout }: ComposerDemoProps) {
+function ComposerDemo({ testId, ...props }: ComposerDemoProps & { testId?: string }) {
 	const [feedback, setFeedback] = useState(
 		"Press Enter to send. Use Shift + Enter for a new line.",
 	);
 
 	return (
-		<Stack gap={3} maxWidth="42rem" width="full">
-			<PromptComposer.Root
-				clearOnSubmit={clearOnSubmit}
-				layout={layout}
-				defaultValue={defaultValue}
-				disabled={disabled}
-				onSubmit={(prompt) => setFeedback(`Submitted: ${prompt}`)}
-			>
+		<Stack data-testid={testId} gap={3} maxWidth="42rem" width="full">
+			<PromptComposer.Root {...props} onSubmit={(prompt) => setFeedback(`Submitted: ${prompt}`)}>
 				<ComposerSurface
 					actions={
 						<ModelSelector.Root
@@ -199,21 +181,16 @@ function ComposerDemo({ clearOnSubmit, defaultValue, disabled, layout }: Compose
 							effortOptions={exampleEffortOptions}
 							speedOptions={exampleSpeedOptions}
 							defaultValue={exampleDefaultValue}
-							onValueChange={(value, { reason }) => {
-								if (reason === "reset") {
-									setFeedback("Model settings reset to defaults.");
-									return;
-								}
-								if (reason === "model") {
-									setFeedback(`Model changed to ${getExampleModelLabel(value.model)}.`);
-									return;
-								}
-								if (reason === "effort") {
-									setFeedback(`Effort changed to ${value.effort}.`);
-									return;
-								}
-								setFeedback(`Speed changed to ${value.speed}.`);
-							}}
+							onValueChange={(value, { reason }) =>
+								setFeedback(
+									{
+										reset: "Model settings reset to defaults.",
+										model: `Model changed to ${getExampleModelLabel(value.model)}.`,
+										effort: `Effort changed to ${value.effort}.`,
+										speed: `Speed changed to ${value.speed}.`,
+									}[reason],
+								)
+							}
 						>
 							<ModelSelector.Trigger
 								variant="neutral"
@@ -229,25 +206,6 @@ function ComposerDemo({ clearOnSubmit, defaultValue, disabled, layout }: Compose
 				</ComposerSurface>
 			</PromptComposer.Root>
 			<Feedback>{feedback}</Feedback>
-		</Stack>
-	);
-}
-
-function Example({
-	children,
-	label,
-	testId,
-}: {
-	children: ReactNode;
-	label: string;
-	testId?: string;
-}) {
-	return (
-		<Stack data-testid={testId} gap={3}>
-			<Text size="1" color="muted">
-				{label}
-			</Text>
-			{children}
 		</Stack>
 	);
 }

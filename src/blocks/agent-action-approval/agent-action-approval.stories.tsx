@@ -12,9 +12,9 @@ import {
 	Separator,
 } from "@/components";
 import { Stack } from "@/components/layout/layout";
-import { Text } from "@/components/text/text";
 
 import { AgentActionApproval } from "./agent-action-approval";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 
 const meta = {
 	title: "Blocks/AI/Agent action approval",
@@ -29,8 +29,8 @@ type Story = StoryObj;
 
 export const Examples: Story = {
 	render: () => (
-		<Stack gap={8}>
-			<Example title="Message approval">
+		<Specimens>
+			<Specimen label="Message approval" fill>
 				<AgentActionApproval.Root>
 					<AgentActionApproval.Header>
 						<AgentActionApproval.Title>Allow this action?</AgentActionApproval.Title>
@@ -100,11 +100,9 @@ export const Examples: Story = {
 						</AgentActionApproval.Actions>
 					</AgentActionApproval.Footer>
 				</AgentActionApproval.Root>
-			</Example>
+			</Specimen>
 
-			<Separator />
-
-			<Example title="Pull request approval">
+			<Specimen label="Pull request approval" fill>
 				<AgentActionApproval.Root size="sm" variant="elevated">
 					<AgentActionApproval.Header>
 						<AgentActionApproval.Title>Allow this action?</AgentActionApproval.Title>
@@ -157,18 +155,7 @@ export const Examples: Story = {
 						</AgentActionApproval.Actions>
 					</AgentActionApproval.Footer>
 				</AgentActionApproval.Root>
-			</Example>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-function Example({ children, title }: { children: React.ReactNode; title: string }) {
-	return (
-		<Stack gap={3}>
-			<Text size="1" color="muted">
-				{title}
-			</Text>
-			{children}
-		</Stack>
-	);
-}

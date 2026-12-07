@@ -1,11 +1,10 @@
 import { IconArrowRight, IconPlus } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
-import { CodeBlock, Collapsible, Separator } from "@/components";
-import { Stack } from "@/components/layout/layout";
-import { Text } from "@/components/text/text";
+import { CodeBlock, Collapsible } from "@/components";
 
 import { WorkflowProgress as Timeline, type WorkflowProgressStatus } from "./workflow-progress";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 
 const meta = {
 	title: "Blocks/Workflow progress",
@@ -73,8 +72,8 @@ function Activity({
 
 export const Examples: Story = {
 	render: () => (
-		<Stack gap={6} maxWidth="46rem">
-			<Example title="Active workflow">
+		<Specimens>
+			<Specimen label="Active workflow" fill>
 				<Timeline.Root aria-label="Active agent workflow">
 					<Activity
 						status="complete"
@@ -103,11 +102,9 @@ export const Examples: Story = {
 						description="Typecheck, lint, and build Storybook."
 					/>
 				</Timeline.Root>
-			</Example>
+			</Specimen>
 
-			<Separator />
-
-			<Example title="Failed workflow">
+			<Specimen label="Failed workflow" fill>
 				<Timeline.Root aria-label="Failed agent workflow">
 					<Activity status="complete" title="Searched component files" meta="420ms" />
 					<Activity
@@ -120,18 +117,7 @@ export const Examples: Story = {
 						}
 					/>
 				</Timeline.Root>
-			</Example>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-function Example({ children, title }: { children: ReactNode; title: string }) {
-	return (
-		<Stack gap={3}>
-			<Text size="1" color="muted">
-				{title}
-			</Text>
-			{children}
-		</Stack>
-	);
-}

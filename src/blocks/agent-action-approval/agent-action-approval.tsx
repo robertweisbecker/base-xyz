@@ -5,178 +5,12 @@ import {
 	useContext,
 	useId,
 	useLayoutEffect,
-	useMemo,
 	useState,
 } from "react";
 import { Card } from "@/components";
 import { DescriptionList } from "@/components/description-list/description-list";
 import { tokens } from "@/theme/tokens.stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { attrJoin } from "@/utils/attr-join";
-
-type StyledProps<T> = Omit<T, "style" | "xstyle"> & BaseStyleProps;
-
-type DivProps = StyledProps<ComponentProps<"div">>;
-
-type AgentActionApprovalContextValue = {
-	titleId: string;
-	setTitleId: (id: string | undefined) => void;
-};
-
-const AgentActionApprovalContext = createContext<AgentActionApprovalContextValue | null>(null);
-
-export type AgentActionApprovalRootProps = ComponentProps<typeof Card.Root>;
-export type AgentActionApprovalHeaderProps = ComponentProps<typeof Card.Header>;
-export type AgentActionApprovalTitleProps = ComponentProps<typeof Card.Title>;
-export type AgentActionApprovalDescriptionProps = ComponentProps<typeof Card.Description>;
-export type AgentActionApprovalContentProps = ComponentProps<typeof Card.Content>;
-export type AgentActionApprovalSummaryProps = DivProps;
-export type AgentActionApprovalIconProps = DivProps;
-export type AgentActionApprovalSummaryContentProps = DivProps;
-export type AgentActionApprovalActionProps = DivProps;
-export type AgentActionApprovalActionDescriptionProps = DivProps;
-export type AgentActionApprovalDetailsProps = ComponentProps<typeof DescriptionList.Root>;
-export type AgentActionApprovalDetailProps = ComponentProps<typeof DescriptionList.Item>;
-export type AgentActionApprovalDetailLabelProps = ComponentProps<typeof DescriptionList.Label>;
-export type AgentActionApprovalDetailValueProps = ComponentProps<typeof DescriptionList.Value>;
-export type AgentActionApprovalFooterProps = ComponentProps<typeof Card.Footer>;
-export type AgentActionApprovalActionsProps = DivProps;
-
-export function Root({
-	"aria-labelledby": ariaLabelledBy,
-	role = "group",
-	xstyle,
-	variant = "outline",
-	...props
-}: AgentActionApprovalRootProps) {
-	const generatedTitleId = useId();
-	const [titleId = generatedTitleId, setTitleId] = useState<string>();
-	const contextValue = useMemo(() => ({ titleId, setTitleId }), [titleId]);
-
-	return (
-		<AgentActionApprovalContext.Provider value={contextValue}>
-			<Card.Root
-				aria-labelledby={ariaLabelledBy ?? titleId}
-				role={role}
-				xstyle={[parts.root, xstyle]}
-				variant={variant}
-				{...props}
-			/>
-		</AgentActionApprovalContext.Provider>
-	);
-}
-
-export function Header({ xstyle, ...props }: AgentActionApprovalHeaderProps) {
-	return <Card.Header xstyle={[parts.header, xstyle]} {...props} />;
-}
-
-export function Title({ id, xstyle, ...props }: AgentActionApprovalTitleProps) {
-	const context = useContext(AgentActionApprovalContext);
-	const setTitleId = context?.setTitleId;
-
-	useLayoutEffect(() => {
-		setTitleId?.(id);
-		return () => setTitleId?.(undefined);
-	}, [id, setTitleId]);
-
-	return <Card.Title id={id ?? context?.titleId} xstyle={[parts.title, xstyle]} {...props} />;
-}
-
-export function Description({ xstyle, ...props }: AgentActionApprovalDescriptionProps) {
-	return <Card.Description xstyle={[parts.description, xstyle]} {...props} />;
-}
-
-export function Content({ xstyle, ...props }: AgentActionApprovalContentProps) {
-	return <Card.Content xstyle={[parts.content, xstyle]} {...props} />;
-}
-
-export function Summary({ className, style, xstyle, ...props }: AgentActionApprovalSummaryProps) {
-	const sx = stylex.props(parts.summary, xstyle);
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Icon({ className, style, xstyle, ...props }: AgentActionApprovalIconProps) {
-	const sx = stylex.props(parts.icon, xstyle);
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export function SummaryContent({
-	className,
-	style,
-	xstyle,
-	...props
-}: AgentActionApprovalSummaryContentProps) {
-	const sx = stylex.props(parts.summaryContent, xstyle);
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Action({ className, style, xstyle, ...props }: AgentActionApprovalActionProps) {
-	const sx = stylex.props(parts.action, xstyle);
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export function ActionDescription({
-	className,
-	style,
-	xstyle,
-	...props
-}: AgentActionApprovalActionDescriptionProps) {
-	const sx = stylex.props(parts.actionDescription, xstyle);
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export const Details = DescriptionList.Root;
-
-export const Detail = DescriptionList.Item;
-
-export const DetailLabel = DescriptionList.Label;
-
-export const DetailValue = DescriptionList.Value;
-
-export function Footer({ xstyle, ...props }: AgentActionApprovalFooterProps) {
-	return <Card.Footer xstyle={[parts.footer, xstyle]} {...props} />;
-}
-
-export function Actions({ className, style, xstyle, ...props }: AgentActionApprovalActionsProps) {
-	const sx = stylex.props(parts.actions, xstyle);
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
+import { styledPart } from "../styled-part";
 
 const parts = stylex.create({
 	root: {
@@ -261,6 +95,74 @@ const parts = stylex.create({
 		marginInlineStart: "auto",
 	},
 });
+
+const TitleContext = createContext<{
+	titleId: string;
+	setTitleId: (id: string | undefined) => void;
+} | null>(null);
+
+export function Root({
+	"aria-labelledby": ariaLabelledBy,
+	role = "group",
+	xstyle,
+	variant = "outline",
+	...props
+}: ComponentProps<typeof Card.Root>) {
+	const generatedTitleId = useId();
+	const [titleId = generatedTitleId, setTitleId] = useState<string>();
+
+	return (
+		<TitleContext.Provider value={{ titleId, setTitleId }}>
+			<Card.Root
+				aria-labelledby={ariaLabelledBy ?? titleId}
+				role={role}
+				xstyle={[parts.root, xstyle]}
+				variant={variant}
+				{...props}
+			/>
+		</TitleContext.Provider>
+	);
+}
+
+export function Header({ xstyle, ...props }: ComponentProps<typeof Card.Header>) {
+	return <Card.Header xstyle={[parts.header, xstyle]} {...props} />;
+}
+
+export function Title({ id, xstyle, ...props }: ComponentProps<typeof Card.Title>) {
+	const context = useContext(TitleContext);
+	const setTitleId = context?.setTitleId;
+	// A caller-supplied id replaces the generated one in Root's labelledby relationship.
+	useLayoutEffect(() => {
+		setTitleId?.(id);
+		return () => setTitleId?.(undefined);
+	}, [id, setTitleId]);
+
+	return <Card.Title id={id ?? context?.titleId} xstyle={[parts.title, xstyle]} {...props} />;
+}
+
+export function Description({ xstyle, ...props }: ComponentProps<typeof Card.Description>) {
+	return <Card.Description xstyle={[parts.description, xstyle]} {...props} />;
+}
+
+export function Content({ xstyle, ...props }: ComponentProps<typeof Card.Content>) {
+	return <Card.Content xstyle={[parts.content, xstyle]} {...props} />;
+}
+
+export const Summary = styledPart("div", parts.summary);
+export const Icon = styledPart("div", parts.icon);
+export const SummaryContent = styledPart("div", parts.summaryContent);
+export const Action = styledPart("div", parts.action);
+export const ActionDescription = styledPart("div", parts.actionDescription);
+export const Details = DescriptionList.Root;
+export const Detail = DescriptionList.Item;
+export const DetailLabel = DescriptionList.Label;
+export const DetailValue = DescriptionList.Value;
+
+export function Footer({ xstyle, ...props }: ComponentProps<typeof Card.Footer>) {
+	return <Card.Footer xstyle={[parts.footer, xstyle]} {...props} />;
+}
+
+export const Actions = styledPart("div", parts.actions);
 
 export const AgentActionApproval = {
 	Root,

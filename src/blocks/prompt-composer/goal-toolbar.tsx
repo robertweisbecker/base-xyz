@@ -6,7 +6,7 @@ import {
 	IconTrash,
 } from "fyicons";
 import * as stylex from "@stylexjs/stylex";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import {
 	Button,
 	IconButton,
@@ -22,45 +22,30 @@ import {
 import { iconSwapTransition } from "@/styles/recipes/transitions";
 import { tokens } from "@/theme/tokens.stylex";
 
-type GoalToolbarProps = {
-	defaultActive: boolean;
-	defaultDescription: string;
-	onActiveChange?: (active: boolean) => void;
-};
-
 export function GoalToolbar({
 	defaultActive,
 	defaultDescription,
 	onActiveChange,
-}: GoalToolbarProps) {
+}: {
+	defaultActive: boolean;
+	defaultDescription: string;
+	onActiveChange?: (active: boolean) => void;
+}) {
 	const [currentActive, setCurrentActive] = useState(defaultActive);
 	const [currentDescription, setCurrentDescription] = useState(defaultDescription);
 	const [draftDescription, setDraftDescription] = useState(defaultDescription);
 	const [editOpen, setEditOpen] = useState(false);
 	const [detailsOpen, setDetailsOpen] = useState(false);
 
-	function handleActiveToggle() {
-		const nextActive = !currentActive;
-		setCurrentActive(nextActive);
-		onActiveChange?.(nextActive);
-	}
-
-	function handleEditOpenChange(nextOpen: boolean) {
-		if (nextOpen) {
-			setDraftDescription(currentDescription);
-		}
-		setEditOpen(nextOpen);
-	}
-
-	function handleSave(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		setCurrentDescription(draftDescription);
-		setEditOpen(false);
-	}
-
 	return (
 		<Tooltip.Provider>
-			<Dialog.Root open={editOpen} onOpenChange={handleEditOpenChange}>
+			<Dialog.Root
+				open={editOpen}
+				onOpenChange={(open) => {
+					if (open) setDraftDescription(currentDescription);
+					setEditOpen(open);
+				}}
+			>
 				<Collapsible.Root
 					open={detailsOpen}
 					onOpenChange={setDetailsOpen}
@@ -112,7 +97,10 @@ export function GoalToolbar({
 								}
 								label={currentActive ? "Pause goal" : "Resume goal"}
 								nativeButton
-								onClick={handleActiveToggle}
+								onClick={() => {
+									setCurrentActive(!currentActive);
+									onActiveChange?.(!currentActive);
+								}}
 								render={<Toolbar.Button />}
 								variant="ghost"
 							/>
@@ -174,7 +162,13 @@ export function GoalToolbar({
 						<Dialog.Title>Edit goal</Dialog.Title>
 						<Dialog.Description>Update the description for this goal.</Dialog.Description>
 					</Dialog.Header>
-					<form onSubmit={handleSave}>
+					<form
+						onSubmit={(event) => {
+							event.preventDefault();
+							setCurrentDescription(draftDescription);
+							setEditOpen(false);
+						}}
+					>
 						<Dialog.Body>
 							<Field.Root>
 								<Label>Goal description</Label>

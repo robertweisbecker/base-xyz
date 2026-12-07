@@ -3,11 +3,9 @@ import * as stylex from "@stylexjs/stylex";
 import {
 	createContext,
 	type ComponentProps,
-	useCallback,
 	useContext,
 	useEffect,
 	useEffectEvent,
-	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -19,7 +17,6 @@ import {
 	Toggle,
 } from "@/components";
 import type {
-	FieldDescriptionProps,
 	FieldErrorProps,
 	FieldRootProps,
 	LabelProps,
@@ -29,7 +26,7 @@ import { useMergedRefs } from "@/hooks/use-merged-refs";
 import { iconSwapTransition } from "@/styles/recipes/transitions";
 import { tokens } from "@/theme/tokens.stylex";
 
-type PasswordFieldContextValue = {
+const PasswordFieldContext = createContext<{
 	/** Current value. Mirrors the DOM when uncontrolled. */
 	value: string;
 	/** Undefined when controlled. */
@@ -38,42 +35,15 @@ type PasswordFieldContextValue = {
 	syncUncontrolledValue: (value: string) => void;
 	setValue: (value: string) => void;
 	setVisible: (visible: boolean) => void;
-};
+} | null>(null);
 
-const PasswordFieldContext = createContext<PasswordFieldContextValue | null>(null);
-
-export type PasswordFieldRootProps = FieldRootProps & {
-	value?: string;
-	defaultValue?: string;
-	onValueChange?: (value: string) => void;
-	visible?: boolean;
-	defaultVisible?: boolean;
-	onVisibleChange?: (visible: boolean) => void;
-};
-export type PasswordFieldLabelProps = Omit<LabelProps, "variant">;
-export type PasswordFieldControlProps = ComponentProps<typeof InputGroup.Root>;
-export type PasswordFieldInputProps = Omit<
-	ComponentProps<typeof InputGroup.Input>,
-	"defaultValue" | "type" | "value"
->;
-export type PasswordFieldActionsProps = ComponentProps<typeof InputGroup.Actions>;
-export type PasswordFieldVisibilityToggleProps = Omit<
-	ToggleIconButtonProps,
-	"icon" | "label" | "pressed" | "onPressedChange"
-> & {
-	icon?: ToggleIconButtonProps["icon"];
-	label?: string;
-};
-export type PasswordFieldDescriptionProps = FieldDescriptionProps;
-export type PasswordFieldErrorProps = FieldErrorProps;
-export type PasswordFieldMeterProps = Omit<
-	ComponentProps<typeof MeterPrimitive.Root>,
-	"children" | "color" | "max" | "min" | "value"
-> & {
-	requirements: readonly [RegExp, ...RegExp[]];
-	label?: string;
-	getStrengthLabel?: (score: number, maximum: number) => string;
-};
+function usePasswordField(part: string) {
+	const context = useContext(PasswordFieldContext);
+	if (!context) {
+		throw new globalThis.Error(`PasswordField.${part} must be used inside PasswordField.Root.`);
+	}
+	return context;
+}
 
 export function Root({
 	value,
@@ -83,64 +53,51 @@ export function Root({
 	defaultVisible = false,
 	onVisibleChange,
 	...props
-}: PasswordFieldRootProps) {
+}: FieldRootProps & {
+	value?: string;
+	defaultValue?: string;
+	onValueChange?: (value: string) => void;
+	visible?: boolean;
+	defaultVisible?: boolean;
+	onVisibleChange?: (visible: boolean) => void;
+}) {
 	const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
 	const [uncontrolledVisible, setUncontrolledVisible] = useState(defaultVisible);
-	const isValueControlled = value !== undefined;
-	const currentValue = isValueControlled ? value : uncontrolledValue;
-	const isControlled = visible !== undefined;
-	const currentVisible = isControlled ? visible : uncontrolledVisible;
-
-	const setValue = useCallback(
-		(nextValue: string) => {
-			if (!isValueControlled) {
-				setUncontrolledValue(nextValue);
-			}
-			onValueChange?.(nextValue);
+	const context = {
+		value: value ?? uncontrolledValue,
+		defaultValue: value === undefined ? defaultValue : undefined,
+		visible: visible ?? uncontrolledVisible,
+		syncUncontrolledValue: setUncontrolledValue,
+		setValue: (next: string) => {
+			if (value === undefined) setUncontrolledValue(next);
+			onValueChange?.(next);
 		},
-		[isValueControlled, onValueChange],
-	);
-
-	const setVisible = useCallback(
-		(nextVisible: boolean) => {
-			if (!isControlled) {
-				setUncontrolledVisible(nextVisible);
-			}
-			onVisibleChange?.(nextVisible);
+		setVisible: (next: boolean) => {
+			if (visible === undefined) setUncontrolledVisible(next);
+			onVisibleChange?.(next);
 		},
-		[isControlled, onVisibleChange],
-	);
-
-	const contextValue = useMemo(
-		() => ({
-			value: currentValue,
-			defaultValue: isValueControlled ? undefined : defaultValue,
-			visible: currentVisible,
-			syncUncontrolledValue: setUncontrolledValue,
-			setValue,
-			setVisible,
-		}),
-		[currentValue, currentVisible, defaultValue, isValueControlled, setValue, setVisible],
-	);
+	};
 
 	return (
-		<PasswordFieldContext.Provider value={contextValue}>
+		<PasswordFieldContext.Provider value={context}>
 			<Field.Root {...props} />
 		</PasswordFieldContext.Provider>
 	);
 }
 
-export function Label(props: PasswordFieldLabelProps) {
+export function Label(props: Omit<LabelProps, "variant">) {
 	return <FieldLabel {...props} />;
 }
 
-export function Control({ className, ...props }: PasswordFieldControlProps) {
-	return <InputGroup.Root className={className} {...props} />;
-}
+export const Control = InputGroup.Root;
 
-export function Input({ onChange, ref, ...props }: PasswordFieldInputProps) {
+export function Input({
+	onChange,
+	ref,
+	...props
+}: Omit<ComponentProps<typeof InputGroup.Input>, "defaultValue" | "type" | "value">) {
 	const { value, defaultValue, visible, syncUncontrolledValue, setValue } =
-		usePasswordFieldContext("Input");
+		usePasswordField("Input");
 	const isUncontrolled = defaultValue !== undefined;
 	const inputRef = useRef<HTMLInputElement>(null);
 	/** True while the text is a default that `syncValue` assigned, which the browser counts as edited. */
@@ -208,8 +165,11 @@ export function VisibilityToggle({
 	size = "xs",
 	variant = "plain",
 	...props
-}: PasswordFieldVisibilityToggleProps) {
-	const { visible, setVisible } = usePasswordFieldContext("VisibilityToggle");
+}: Omit<ToggleIconButtonProps, "icon" | "label" | "pressed" | "onPressedChange"> & {
+	icon?: ToggleIconButtonProps["icon"];
+	label?: string;
+}) {
+	const { visible, setVisible } = usePasswordField("VisibilityToggle");
 
 	return (
 		<Toggle
@@ -250,39 +210,53 @@ export function VisibilityToggle({
 
 export const Description = Field.Description;
 
-export function Error({ match = true, ...props }: PasswordFieldErrorProps) {
+export function Error({ match = true, ...props }: FieldErrorProps) {
 	return <Field.Error match={match} {...props} />;
 }
+
+type Strength = "neutral" | "weak" | "medium" | "strong";
+
+function strengthOf(score: number, maximum: number): Strength {
+	if (score === 0) return "neutral";
+	if (score === maximum) return "strong";
+	return score <= maximum / 2 ? "weak" : "medium";
+}
+
+const strengths = {
+	neutral: { color: tokens["--fill-neutral"], label: "" },
+	weak: { color: tokens["--fill-error"], label: "Weak" },
+	medium: { color: tokens["--fill-warning"], label: "Medium" },
+	strong: { color: tokens["--fill-success"], label: "Strong" },
+} satisfies Record<Strength, { color: string; label: string }>;
 
 export function Meter({
 	requirements,
 	label = "Strength",
-	getStrengthLabel = getDefaultStrengthLabel,
+	getStrengthLabel = (score, maximum) => strengths[strengthOf(score, maximum)].label,
 	"aria-valuetext": ariaValueText,
 	style,
 	xstyle,
 	...props
-}: PasswordFieldMeterProps) {
-	const { value } = usePasswordFieldContext("Meter");
-	const score = requirements.reduce(
-		(total, requirement) => total + Number(testRequirement(requirement, value)),
-		0,
-	);
+}: Omit<
+	ComponentProps<typeof MeterPrimitive.Root>,
+	"children" | "color" | "max" | "min" | "value"
+> & {
+	requirements: readonly [RegExp, ...RegExp[]];
+	label?: string;
+	getStrengthLabel?: (score: number, maximum: number) => string;
+}) {
+	const { value } = usePasswordField("Meter");
+	// Fresh RegExp instances keep global or sticky requirements stateless between renders.
+	const score = requirements.filter(({ source, flags }) =>
+		new RegExp(source, flags).test(value),
+	).length;
 	const maximum = requirements.length;
 	const strengthLabel = getStrengthLabel(score, maximum);
-	const tone =
-		score === 0
-			? "neutral"
-			: score === maximum
-				? "strong"
-				: score <= maximum / 2
-					? "weak"
-					: "medium";
 
 	return (
 		<MeterPrimitive.Root
 			aria-valuetext={ariaValueText ?? strengthLabel}
-			color={meterToneColors[tone]}
+			color={strengths[strengthOf(score, maximum)].color}
 			max={maximum}
 			min={0}
 			value={score}
@@ -298,32 +272,6 @@ export function Meter({
 		</MeterPrimitive.Root>
 	);
 }
-
-function testRequirement(requirement: RegExp, value: string) {
-	return new RegExp(requirement.source, requirement.flags).test(value);
-}
-
-function getDefaultStrengthLabel(score: number, maximum: number) {
-	if (score === 0) return "";
-	if (score === maximum) return "Strong";
-	if (score <= maximum / 2) return "Weak";
-	return "Medium";
-}
-
-function usePasswordFieldContext(part: string) {
-	const context = useContext(PasswordFieldContext);
-	if (!context) {
-		throw new globalThis.Error(`PasswordField.${part} must be used inside PasswordField.Root.`);
-	}
-	return context;
-}
-
-const meterToneColors = {
-	neutral: tokens["--fill-neutral"],
-	weak: tokens["--fill-error"],
-	medium: tokens["--fill-warning"],
-	strong: tokens["--fill-success"],
-} as const;
 
 const parts = stylex.create({
 	meter: {

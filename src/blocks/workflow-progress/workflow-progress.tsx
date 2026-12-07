@@ -1,205 +1,14 @@
 import { IconChecklistChecked, IconClock, IconError } from "fyicons";
-import { Icon, Badge, Loader } from "@/components";
-import type { BadgeHue, BadgeProps } from "@/components";
-
 import * as stylex from "@stylexjs/stylex";
-import { textStyles, fontWeightStyles } from "@/components/text/text.stylex";
 import { createContext, type ComponentProps, type ReactNode, useContext } from "react";
+import { Badge, Icon, Loader } from "@/components";
+import type { BadgeHue, BadgeProps } from "@/components";
+import { fontWeightStyles, textStyles } from "@/components/text/text.stylex";
+import { rootProps, type BaseStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { attrJoin } from "@/utils/attr-join";
-
-type StyledProps<T> = Omit<T, "style" | "xstyle"> & BaseStyleProps;
+import { styledPart, type PartProps } from "../styled-part";
 
 export type WorkflowProgressStatus = "queued" | "running" | "complete" | "approval" | "error";
-
-const WorkflowProgressItemContext = createContext<WorkflowProgressStatus | null>(null);
-
-export type WorkflowProgressRootProps = StyledProps<ComponentProps<"ol">>;
-export type WorkflowProgressItemProps = StyledProps<ComponentProps<"li">> & {
-	status: WorkflowProgressStatus;
-};
-export type WorkflowProgressMarkerProps = StyledProps<ComponentProps<"div">>;
-export type WorkflowProgressContentProps = StyledProps<ComponentProps<"div">>;
-export type WorkflowProgressHeaderProps = StyledProps<ComponentProps<"div">>;
-export type WorkflowProgressTitleProps = StyledProps<ComponentProps<"div">>;
-export type WorkflowProgressDescriptionProps = StyledProps<ComponentProps<"div">>;
-export type WorkflowProgressMetadataProps = StyledProps<ComponentProps<"div">>;
-export type WorkflowProgressMetaProps = StyledProps<ComponentProps<"span">>;
-export type WorkflowProgressStatusProps = Omit<
-	BadgeProps,
-	"children" | "endSlot" | "label" | "startSlot"
-> & {
-	children?: ReactNode;
-	endSlot?: ReactNode;
-	icon?: ReactNode;
-	startSlot?: ReactNode;
-};
-
-const statusVariants = {
-	queued: { label: "Queued", hue: "neutral" },
-	running: { label: "Running", hue: "accent" },
-	complete: { label: "Complete", hue: "success" },
-	approval: { label: "Needs approval", hue: "warning" },
-	error: { label: "Failed", hue: "error" },
-} satisfies Record<WorkflowProgressStatus, { label: string; hue: BadgeHue }>;
-
-export function Root({
-	"aria-label": ariaLabel = "Workflow progress",
-	className,
-	style,
-	xstyle,
-	...props
-}: WorkflowProgressRootProps) {
-	const sx = stylex.props(parts.timeline, xstyle);
-	return (
-		<ol
-			aria-label={ariaLabel}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Item({ status, className, style, xstyle, ...props }: WorkflowProgressItemProps) {
-	const sx = stylex.props(parts.item, xstyle);
-	return (
-		<WorkflowProgressItemContext.Provider value={status}>
-			<li
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...props}
-			/>
-		</WorkflowProgressItemContext.Provider>
-	);
-}
-
-export function Marker({ className, style, xstyle, ...props }: WorkflowProgressMarkerProps) {
-	const status = useWorkflowProgressStatus("Marker");
-	const sx = stylex.props(parts.marker, markerStatus[status], xstyle);
-	return (
-		<div
-			aria-hidden
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		>
-			{renderStatusIcon(status)}
-		</div>
-	);
-}
-
-export function Content({ className, style, xstyle, ...props }: WorkflowProgressContentProps) {
-	const sx = stylex.props(parts.content, xstyle);
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Header({ className, style, xstyle, ...props }: WorkflowProgressHeaderProps) {
-	const sx = stylex.props(parts.header, xstyle);
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Title({ className, style, xstyle, ...props }: WorkflowProgressTitleProps) {
-	const sx = stylex.props(textStyles.body, fontWeightStyles.semibold, parts.title, xstyle);
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Description({
-	className,
-	style,
-	xstyle,
-	...props
-}: WorkflowProgressDescriptionProps) {
-	const sx = stylex.props(textStyles.body, parts.description, xstyle);
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Metadata({ className, style, xstyle, ...props }: WorkflowProgressMetadataProps) {
-	const sx = stylex.props(parts.metadata, xstyle);
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Meta({ className, style, xstyle, ...props }: WorkflowProgressMetaProps) {
-	const sx = stylex.props(textStyles.supporting, parts.meta, xstyle);
-	return (
-		<span
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Status({
-	children,
-	endSlot,
-	icon,
-	size = "sm",
-	startSlot,
-	...props
-}: WorkflowProgressStatusProps) {
-	const status = useWorkflowProgressStatus("Status");
-	const variant = statusVariants[status];
-	return (
-		<Badge endSlot={endSlot} hue={variant.hue} size={size} startSlot={startSlot ?? icon} {...props}>
-			{children ?? variant.label}
-		</Badge>
-	);
-}
-
-function useWorkflowProgressStatus(part: string) {
-	const status = useContext(WorkflowProgressItemContext);
-	if (!status) {
-		throw new Error(`WorkflowProgress.${part} must be used inside WorkflowProgress.Item.`);
-	}
-	return status;
-}
-
-function renderStatusIcon(status: WorkflowProgressStatus) {
-	switch (status) {
-		case "queued":
-			return <Icon.Dot aria-hidden />;
-		case "running":
-			return <Loader aria-hidden />;
-		case "complete":
-			return <IconChecklistChecked size="1em" aria-hidden />;
-		case "approval":
-			return <IconClock size="1em" aria-hidden />;
-		case "error":
-			return <IconError size="1em" aria-hidden />;
-	}
-}
 
 const parts = stylex.create({
 	timeline: {
@@ -287,6 +96,83 @@ const markerStatus = stylex.create({
 	approval: { backgroundColor: tokens["--bg-accent"], color: tokens["--bg-primary"] },
 	error: { backgroundColor: tokens["--bg-error"], color: tokens["--bg-error-primary"] },
 });
+
+const statuses = {
+	queued: { label: "Queued", hue: "neutral", icon: <Icon.Dot aria-hidden /> },
+	running: { label: "Running", hue: "accent", icon: <Loader aria-hidden /> },
+	complete: {
+		label: "Complete",
+		hue: "success",
+		icon: <IconChecklistChecked size="1em" aria-hidden />,
+	},
+	approval: { label: "Needs approval", hue: "warning", icon: <IconClock size="1em" aria-hidden /> },
+	error: { label: "Failed", hue: "error", icon: <IconError size="1em" aria-hidden /> },
+} satisfies Record<WorkflowProgressStatus, { label: string; hue: BadgeHue; icon: ReactNode }>;
+
+const ItemStatusContext = createContext<WorkflowProgressStatus | null>(null);
+
+function useItemStatus(part: string) {
+	const status = useContext(ItemStatusContext);
+	if (!status)
+		throw new Error(`WorkflowProgress.${part} must be used inside WorkflowProgress.Item.`);
+	return status;
+}
+
+export function Root({
+	"aria-label": ariaLabel = "Workflow progress",
+	...props
+}: ComponentProps<"ol"> & BaseStyleProps) {
+	return <ol aria-label={ariaLabel} {...rootProps(props, parts.timeline)} />;
+}
+
+export function Item({
+	status,
+	...props
+}: ComponentProps<"li"> & BaseStyleProps & { status: WorkflowProgressStatus }) {
+	return (
+		<ItemStatusContext.Provider value={status}>
+			<li {...rootProps(props, parts.item)} />
+		</ItemStatusContext.Provider>
+	);
+}
+
+export function Marker(props: PartProps<"div">) {
+	const status = useItemStatus("Marker");
+	return (
+		<div aria-hidden {...rootProps(props, parts.marker, markerStatus[status])}>
+			{statuses[status].icon}
+		</div>
+	);
+}
+
+export type WorkflowProgressTitleProps = PartProps<"div">;
+
+export const Content = styledPart("div", parts.content);
+export const Header = styledPart("div", parts.header);
+export const Title = styledPart("div", textStyles.body, fontWeightStyles.semibold, parts.title);
+export const Description = styledPart("div", textStyles.body, parts.description);
+export const Metadata = styledPart("div", parts.metadata);
+export const Meta = styledPart("span", textStyles.supporting, parts.meta);
+
+export function Status({
+	children,
+	icon,
+	size = "sm",
+	startSlot,
+	...props
+}: Omit<BadgeProps, "children" | "endSlot" | "label" | "startSlot"> & {
+	children?: ReactNode;
+	endSlot?: ReactNode;
+	icon?: ReactNode;
+	startSlot?: ReactNode;
+}) {
+	const { label, hue } = statuses[useItemStatus("Status")];
+	return (
+		<Badge hue={hue} size={size} startSlot={startSlot ?? icon} {...props}>
+			{children ?? label}
+		</Badge>
+	);
+}
 
 export const WorkflowProgress = {
 	Root,

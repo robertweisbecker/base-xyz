@@ -1,11 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ReactNode } from "react";
-import { Separator } from "@/components";
 import type { ButtonSize, ButtonVariant } from "@/components";
 import { Stack } from "@/components/layout/layout";
 import { Text } from "@/components/text/text";
 import { PromptComposer } from "@/blocks/prompt-composer/prompt-composer";
 import { ContextPopover } from "./context-popover";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 
 const sizes = ["xs", "sm", "md", "lg"] as const satisfies readonly ButtonSize[];
 const variants = [
@@ -41,12 +40,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Examples: Story = {
 	render: () => (
-		<Stack gap={8} maxWidth="42rem">
-			<Example title="Prompt composer placement">
-				<PromptComposer.Root
-					defaultValue="Summarize the open review comments."
-					onSubmit={() => undefined}
-				>
+		<Specimens>
+			<Specimen label="Prompt composer placement">
+				<PromptComposer.Root defaultValue="Summarize the open review comments." onSubmit={() => {}}>
 					<PromptComposer.Surface>
 						<PromptComposer.Input />
 						<PromptComposer.Footer>
@@ -59,11 +55,9 @@ export const Examples: Story = {
 						</PromptComposer.Footer>
 					</PromptComposer.Surface>
 				</PromptComposer.Root>
-			</Example>
+			</Specimen>
 
-			<Separator />
-
-			<Example title="Sizes">
+			<Specimen label="Sizes">
 				<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
 					{sizes.map((size) => (
 						<ContextPopover
@@ -75,11 +69,9 @@ export const Examples: Story = {
 						/>
 					))}
 				</Stack>
-			</Example>
+			</Specimen>
 
-			<Separator />
-
-			<Example title="Token formatting">
+			<Specimen label="Token formatting">
 				<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
 					{tokenFormattingExamples.map(({ label, value }) => (
 						<Stack key={label} align="center" gap={2}>
@@ -90,28 +82,15 @@ export const Examples: Story = {
 						</Stack>
 					))}
 				</Stack>
-			</Example>
+			</Specimen>
 
-			<Separator />
-
-			<Example title="Variants">
+			<Specimen label="Variants">
 				<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
 					{variants.map((variant) => (
 						<ContextPopover key={variant} total={256_000} usage={104_000} variant={variant} />
 					))}
 				</Stack>
-			</Example>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-function Example({ children, title }: { children: ReactNode; title: string }) {
-	return (
-		<Stack gap={3}>
-			<Text size="1" color="muted">
-				{title}
-			</Text>
-			{children}
-		</Stack>
-	);
-}
