@@ -45,10 +45,12 @@ function CopyButtonControl({
 
 		const anchor = event.currentTarget;
 		setCopied(true);
-		const status = await navigator.clipboard.writeText(value).then(
-			() => "success" as const,
-			() => "error" as const,
-		);
+		const status = await Promise.resolve()
+			.then(() => navigator.clipboard.writeText(value))
+			.then(
+				() => "success" as const,
+				() => "error" as const,
+			);
 		if (status === "error") setCopied(false);
 		const { description, timeout, tone } = feedback[status];
 		manager.add({
