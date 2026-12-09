@@ -36,3 +36,11 @@ src/assets/hero.png
 *.sln
 *.sw?
 .env*
+
+# design-sync (build output, staged scripts, verification state)
+.design-sync/sb-reference/
+.design-sync/learnings/
+.design-sync/.cache/
+.design-sync/node_modules
+.ds-sync/
+ds-bundle/

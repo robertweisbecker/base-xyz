@@ -1,0 +1,25 @@
+{
+	"synced": [
+		"Avatar",
+		"Badge",
+		"Box",
+		"Button",
+		"Callout",
+		"Checkbox",
+		"Code",
+		"Grid",
+		"Heading",
+		"IconButton",
+		"Kbd",
+		"Label",
+		"Link",
+		"LinkButton",
+		"Loader",
+		"Separator",
+		"Stack",
+		"Switch",
+		"Text",
+		"Textarea"
+	],
+	"support": ["CheckboxGroup", "Field", "KbdGroup"]
+}
