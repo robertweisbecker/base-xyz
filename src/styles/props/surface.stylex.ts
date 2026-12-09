@@ -1,8 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
-import type { StyleXStyles } from "@stylexjs/stylex";
+import type { StyleArg } from "./base";
 import { tokens } from "@/theme/tokens.stylex";
 
-export const tokenTextColorStyles = stylex.create({
+const tokenTextColorStyles = stylex.create({
 	grayA1: { color: tokens["--color-gray-a1"] },
 	grayA2: { color: tokens["--color-gray-a2"] },
 	grayA3: { color: tokens["--color-gray-a3"] },
@@ -88,7 +88,7 @@ export const tokenTextColorStyles = stylex.create({
 	warningT2: { color: tokens["--color-warning-t2"] },
 });
 
-export const tokenBackgroundColorStyles = stylex.create({
+const tokenBackgroundColorStyles = stylex.create({
 	grayA1: { backgroundColor: tokens["--color-gray-a1"] },
 	grayA2: { backgroundColor: tokens["--color-gray-a2"] },
 	grayA3: { backgroundColor: tokens["--color-gray-a3"] },
@@ -170,7 +170,7 @@ export const tokenBackgroundColorStyles = stylex.create({
 	warningT2: { backgroundColor: tokens["--color-warning-t2"] },
 });
 
-export const tokenBorderColorStyles = stylex.create({
+const tokenBorderColorStyles = stylex.create({
 	grayA1: { borderColor: tokens["--color-gray-a1"] },
 	grayA2: { borderColor: tokens["--color-gray-a2"] },
 	grayA3: { borderColor: tokens["--color-gray-a3"] },
@@ -252,7 +252,7 @@ export const tokenBorderColorStyles = stylex.create({
 	warningT2: { borderColor: tokens["--color-warning-t2"] },
 });
 
-export const semanticTextColorStyles = stylex.create({
+const semanticTextColorStyles = stylex.create({
 	default: { color: tokens["--fg"] },
 	muted: { color: tokens["--fg-muted"] },
 	subtle: { color: tokens["--fg-subtle"] },
@@ -272,10 +272,7 @@ export const semanticTextColorStyles = stylex.create({
 	warningContrast: { color: tokens["--fg-warning-contrast"] },
 });
 
-export type TokenTextColorValues =
-	keyof typeof semanticTextColorStyles | keyof typeof tokenTextColorStyles;
-
-export const semanticBackgroundColorStyles = stylex.create({
+const semanticBackgroundColorStyles = stylex.create({
 	canvas: { backgroundColor: tokens["--canvas"] },
 	inset: { backgroundColor: tokens["--bg-inset"] },
 	surface: { backgroundColor: tokens["--surface"] },
@@ -307,10 +304,7 @@ export const semanticBackgroundColorStyles = stylex.create({
 	tooltip: { backgroundColor: tokens["--tooltip"] },
 });
 
-export type TokenBackgroundColorValues =
-	keyof typeof semanticBackgroundColorStyles | keyof typeof tokenBackgroundColorStyles;
-
-export const borderRadiusStyles = stylex.create({
+const borderRadiusStyles = stylex.create({
 	xxs: {
 		borderRadius: tokens["--radius-xxs"],
 		cornerShape: { default: null, "@supports (corner-shape: squircle)": "squircle" },
@@ -338,9 +332,7 @@ export const borderRadiusStyles = stylex.create({
 	full: { borderRadius: tokens["--radius-full"], cornerShape: null },
 });
 
-export type RadiusValue = keyof typeof borderRadiusStyles;
-
-export const boxShadowStyles = stylex.create({
+const boxShadowStyles = stylex.create({
 	none: { boxShadow: "none" },
 	inset: { boxShadow: tokens["--shadow-inset"] },
 	xs: { boxShadow: tokens["--shadow-xs"] },
@@ -349,16 +341,14 @@ export const boxShadowStyles = stylex.create({
 	lg: { boxShadow: tokens["--shadow-lg"] },
 });
 
-export type ShadowValue = keyof typeof boxShadowStyles;
-
-export const borderColorStyles = stylex.create({
+const borderColorStyles = stylex.create({
 	default: { borderColor: tokens["--border"] },
 	input: { borderColor: tokens["--border-input"] },
 	inputHover: { borderColor: tokens["--border-input-hover"] },
 	disabled: { borderColor: tokens["--border-disabled"] },
 });
 
-export const borderStyleStyles = stylex.create({
+const borderStyleStyles = stylex.create({
 	solid: { borderStyle: "solid", borderWidth: 1 },
 	dashed: { borderStyle: "dashed", borderWidth: 1 },
 	dotted: { borderStyle: "dotted", borderWidth: 1 },
@@ -373,50 +363,48 @@ const dynamicBorderWidthStyles = stylex.create({
 	width: (borderWidth: number | string) => ({ borderWidth }),
 });
 
-export type TokenBorderColorValues =
-	keyof typeof borderColorStyles | keyof typeof tokenBorderColorStyles;
-export type BorderWidthValue = number | string;
-export type BorderStyleValue =
-	"solid" | "dashed" | "dotted" | "double" | "groove" | "ridge" | "inset" | "outset";
-
-export type SurfaceProps = {
-	bg?: TokenBackgroundColorValues;
-	color?: TokenTextColorValues;
-	radius?: RadiusValue;
-	shadow?: ShadowValue;
-	borderColor?: TokenBorderColorValues;
-	borderWidth?: BorderWidthValue;
-	borderStyle?: BorderStyleValue;
-};
-
 function hasKey<T extends object>(styleMap: T, key: PropertyKey): key is keyof T {
 	return key in styleMap;
 }
 
-export function resolveSurface(props: SurfaceProps): StyleXStyles[] {
-	const styles: StyleXStyles[] = [];
-	if (props.color !== undefined)
-		styles.push(
-			hasKey(semanticTextColorStyles, props.color)
-				? semanticTextColorStyles[props.color]
-				: tokenTextColorStyles[props.color],
-		);
-	if (props.bg !== undefined)
-		styles.push(
-			hasKey(semanticBackgroundColorStyles, props.bg)
-				? semanticBackgroundColorStyles[props.bg]
-				: tokenBackgroundColorStyles[props.bg],
-		);
-	if (props.radius !== undefined) styles.push(borderRadiusStyles[props.radius]);
-	if (props.shadow !== undefined) styles.push(boxShadowStyles[props.shadow]);
-	if (props.borderColor !== undefined)
-		styles.push(
-			hasKey(borderColorStyles, props.borderColor)
-				? borderColorStyles[props.borderColor]
-				: tokenBorderColorStyles[props.borderColor],
-		);
-	if (props.borderStyle !== undefined) styles.push(borderStyleStyles[props.borderStyle]);
-	if (props.borderWidth !== undefined)
-		styles.push(dynamicBorderWidthStyles.width(props.borderWidth));
-	return styles;
+export type SurfaceProps = {
+	bg?: keyof typeof semanticBackgroundColorStyles | keyof typeof tokenBackgroundColorStyles;
+	color?: keyof typeof semanticTextColorStyles | keyof typeof tokenTextColorStyles;
+	radius?: keyof typeof borderRadiusStyles;
+	shadow?: keyof typeof boxShadowStyles;
+	borderColor?: keyof typeof borderColorStyles | keyof typeof tokenBorderColorStyles;
+	borderWidth?: number | string;
+	borderStyle?: keyof typeof borderStyleStyles;
+};
+
+/** `borderWidth` follows `borderStyle` so it overrides the style's default 1px width. */
+export function extractSurface<P extends SurfaceProps>({
+	bg,
+	color,
+	radius,
+	shadow,
+	borderColor,
+	borderWidth,
+	borderStyle,
+	...rest
+}: P): [StyleArg[], Omit<P, keyof SurfaceProps>] {
+	const styles = [
+		color &&
+			(hasKey(semanticTextColorStyles, color)
+				? semanticTextColorStyles[color]
+				: tokenTextColorStyles[color]),
+		bg &&
+			(hasKey(semanticBackgroundColorStyles, bg)
+				? semanticBackgroundColorStyles[bg]
+				: tokenBackgroundColorStyles[bg]),
+		radius && borderRadiusStyles[radius],
+		shadow && boxShadowStyles[shadow],
+		borderColor &&
+			(hasKey(borderColorStyles, borderColor)
+				? borderColorStyles[borderColor]
+				: tokenBorderColorStyles[borderColor]),
+		borderStyle && borderStyleStyles[borderStyle],
+		borderWidth !== undefined && dynamicBorderWidthStyles.width(borderWidth),
+	];
+	return [styles, rest];
 }

@@ -1,9 +1,8 @@
 import { IconArrowRight, IconCircleCheck, IconInfo } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Box, Stack } from "@/components/layout/layout";
-import { Separator } from "@/components/separator/separator";
-import { Text } from "@/components/text/text";
-import { List, type ListItemProps, type ListRootProps } from ".";
+import { Box } from "@/components/layout/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
+import { List, type ListItemProps, type ListRootProps } from "./list";
 
 const markerOptions = {
 	None: undefined,
@@ -24,23 +23,15 @@ const meta = {
 		size: "2",
 	},
 	argTypes: {
-		children: { control: false },
 		color: {
 			control: "select",
 			options: ["default", "subtle", "muted", "accent", "error", "success", "warning", "inherit"],
 		},
-		marker: {
-			control: "select",
-			mapping: markerOptions,
-			options: Object.keys(markerOptions),
-		},
-		ordered: { control: "boolean" },
+		marker: { control: "select", mapping: markerOptions, options: Object.keys(markerOptions) },
 		size: { control: "select", options: ["1", "2", "3", "4", "5", "6", "7", "8", "9"] },
 	},
 	parameters: {
-		controls: {
-			include: ["ordered", "size", "color", "marker"],
-		},
+		controls: { include: ["ordered", "size", "color", "marker"] },
 		docs: {
 			description: {
 				component:
@@ -73,8 +64,8 @@ export const Playground: Story = {
 export const Examples: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={6}>
-			<Example label="Unordered and nested">
+		<Specimens>
+			<Specimen label="Unordered and nested">
 				<List.Root data-testid="unordered-list-example">
 					<List.Item>Install dependencies.</List.Item>
 					<List.Item>
@@ -92,9 +83,8 @@ export const Examples: Story = {
 					</List.Item>
 					<List.Item>Start the development server.</List.Item>
 				</List.Root>
-			</Example>
-			<Separator />
-			<Example label="Ordered and nested">
+			</Specimen>
+			<Specimen label="Ordered and nested">
 				<List.Root data-testid="ordered-list-example" ordered>
 					<List.Item>Draft the proposal.</List.Item>
 					<List.Item>
@@ -106,9 +96,8 @@ export const Examples: Story = {
 					</List.Item>
 					<List.Item>Approve the final scope.</List.Item>
 				</List.Root>
-			</Example>
-			<Separator />
-			<Example label="Custom item markers">
+			</Specimen>
+			<Specimen label="Custom item markers">
 				<List.Root data-testid="custom-marker-list-example" size="3">
 					<List.Item marker={<IconCircleCheck size="1em" aria-hidden />}>
 						TypeScript passes.
@@ -121,18 +110,7 @@ export const Examples: Story = {
 						Ready to publish.
 					</List.Item>
 				</List.Root>
-			</Example>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-function Example({ children, label }: { children: React.ReactNode; label: string }) {
-	return (
-		<Stack gap={2}>
-			<Text color="muted" size="1">
-				{label}
-			</Text>
-			{children}
-		</Stack>
-	);
-}

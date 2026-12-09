@@ -1,179 +1,136 @@
 import { IconSendTilt } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { StrictMode, useRef, useState, type ComponentProps, type ReactElement } from "react";
-import { Button, Checkbox, Field, Label, Separator } from "@/components";
+import { StrictMode, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Button, Checkbox, Field, Label } from "@/components";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Stack } from "@/components/layout/layout";
 import { Text } from "@/components/text/text";
 
-import {
-	ConfirmationDialog,
-	type ConfirmationDialogProps,
-	type ConfirmationDialogSuccessToast,
-} from "./confirmation-dialog";
+import { ConfirmationDialog, type ConfirmationDialogProps } from "./confirmation-dialog";
 
 const meta = {
 	title: "Blocks/Confirmation dialog",
 	component: ConfirmationDialog.Root,
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 } satisfies Meta<typeof ConfirmationDialog.Root>;
 
 export default meta;
 type Story = StoryObj;
 
-const reviewItems = Array.from({ length: 28 }, (_, index) => ({
-	label: `Milestone ${index + 1}`,
-	status: index < 23 ? "Complete" : "Pending",
-}));
+const milestones = (
+	<Stack gap={3}>
+		{Array.from({ length: 28 }, (_, index) => (
+			<Stack key={index} align="center" gap={4} justify="space-between" orientation="horizontal">
+				<Text size="2" fontWeight="medium">
+					Milestone {index + 1}
+				</Text>
+				<Text size="1" color="muted">
+					{index < 23 ? "Complete" : "Pending"}
+				</Text>
+			</Stack>
+		))}
+	</Stack>
+);
+
+const examples: {
+	example: string;
+	size?: ConfirmationDialogProps["size"];
+	trigger: string;
+	toast: [string, string];
+	visual?: ReactNode;
+	title: string;
+	description: string;
+	bodyLabel?: string;
+	body: ReactNode;
+	option?: boolean;
+	confirm: string;
+}[] = [
+	{
+		example: "Default",
+		trigger: "Publish project",
+		toast: ["Project published", "The project is now available to everyone with access."],
+		title: "Publish this project?",
+		description: "Anyone with project access will be able to view the latest changes.",
+		body: "Publishing makes the current version available immediately. You can continue editing and publish another version later.",
+		confirm: "Publish",
+	},
+	{
+		example: "With visual",
+		size: "sm",
+		trigger: "Submit for review",
+		toast: ["App submitted", "The review team has been notified."],
+		visual: <IconSendTilt aria-hidden size={18} />,
+		title: "Submit app for review?",
+		description: "The review team will be notified and can leave feedback on this version.",
+		body: "You can continue working on a new draft while this version is under review.",
+		confirm: "Submit",
+	},
+	{
+		example: "With footer option",
+		trigger: "Archive project",
+		toast: ["Project archived", "You can restore it from the archive."],
+		title: "Archive this project?",
+		description: "Archived projects are hidden from the active workspace.",
+		body: "The project will remain available to workspace administrators from the archive.",
+		option: true,
+		confirm: "Archive",
+	},
+	{
+		example: "Long content",
+		size: "lg",
+		trigger: "Complete project",
+		toast: ["Project completed", "The project and its milestones are now read-only."],
+		title: "Complete this project?",
+		description: "Review the milestone status before making the project read-only.",
+		bodyLabel: "Project milestone status",
+		body: milestones,
+		confirm: "Complete project",
+	},
+];
 
 export const Examples: Story = {
 	render: () => (
-		<Stack gap={8}>
-			<Example title="Default">
-				<ConfirmationDialog.Root
-					trigger={<Button>Publish project</Button>}
-					successToast={{
-						title: "Project published",
-						description: "The project is now available to everyone with access.",
-					}}
-				>
-					<ConfirmationDialog.Header>
-						<ConfirmationDialog.Title>Publish this project?</ConfirmationDialog.Title>
-						<ConfirmationDialog.Description>
-							Anyone with project access will be able to view the latest changes.
-						</ConfirmationDialog.Description>
-					</ConfirmationDialog.Header>
-					<ConfirmationDialog.Body>
-						Publishing makes the current version available immediately. You can continue editing and
-						publish another version later.
-					</ConfirmationDialog.Body>
-					<ConfirmationDialog.Footer>
-						<ConfirmationDialog.Actions>
-							<ConfirmationDialog.Cancel>Cancel</ConfirmationDialog.Cancel>
-							<ConfirmationDialog.Confirm>Publish</ConfirmationDialog.Confirm>
-						</ConfirmationDialog.Actions>
-					</ConfirmationDialog.Footer>
-				</ConfirmationDialog.Root>
-			</Example>
-
-			<Separator />
-
-			<Example title="With visual">
-				<ConfirmationDialog.Root
-					size="sm"
-					trigger={<Button>Submit for review</Button>}
-					successToast={{
-						title: "App submitted",
-						description: "The review team has been notified.",
-					}}
-				>
-					<ConfirmationDialog.Header>
-						<ConfirmationDialog.Visual>
-							<IconSendTilt aria-hidden size={18} />
-						</ConfirmationDialog.Visual>
-						<ConfirmationDialog.Title>Submit app for review?</ConfirmationDialog.Title>
-						<ConfirmationDialog.Description>
-							The review team will be notified and can leave feedback on this version.
-						</ConfirmationDialog.Description>
-					</ConfirmationDialog.Header>
-					<ConfirmationDialog.Body>
-						You can continue working on a new draft while this version is under review.
-					</ConfirmationDialog.Body>
-					<ConfirmationDialog.Footer>
-						<ConfirmationDialog.Actions>
-							<ConfirmationDialog.Cancel>Cancel</ConfirmationDialog.Cancel>
-							<ConfirmationDialog.Confirm>Submit</ConfirmationDialog.Confirm>
-						</ConfirmationDialog.Actions>
-					</ConfirmationDialog.Footer>
-				</ConfirmationDialog.Root>
-			</Example>
-
-			<Separator />
-
-			<Example title="With footer option">
-				<ConfirmationDialog.Root
-					trigger={<Button>Archive project</Button>}
-					successToast={{
-						title: "Project archived",
-						description: "You can restore it from the archive.",
-					}}
-				>
-					<ConfirmationDialog.Header>
-						<ConfirmationDialog.Title>Archive this project?</ConfirmationDialog.Title>
-						<ConfirmationDialog.Description>
-							Archived projects are hidden from the active workspace.
-						</ConfirmationDialog.Description>
-					</ConfirmationDialog.Header>
-					<ConfirmationDialog.Body>
-						The project will remain available to workspace administrators from the archive.
-					</ConfirmationDialog.Body>
-					<ConfirmationDialog.Footer>
-						<Field.Root>
-							<Stack
-								render={<Label variant="item" />}
-								orientation="horizontal"
-								align="start"
-								gap={2}
-							>
-								<Checkbox name="skip-archive-confirmation" />
-								Do not ask again
-							</Stack>
-						</Field.Root>
-						<ConfirmationDialog.Actions>
-							<ConfirmationDialog.Cancel>Cancel</ConfirmationDialog.Cancel>
-							<ConfirmationDialog.Confirm>Archive</ConfirmationDialog.Confirm>
-						</ConfirmationDialog.Actions>
-					</ConfirmationDialog.Footer>
-				</ConfirmationDialog.Root>
-			</Example>
-
-			<Separator />
-
-			<Example title="Long content">
-				<ConfirmationDialog.Root
-					size="lg"
-					trigger={<Button>Complete project</Button>}
-					successToast={{
-						title: "Project completed",
-						description: "The project and its milestones are now read-only.",
-					}}
-				>
-					<ConfirmationDialog.Header>
-						<ConfirmationDialog.Title>Complete this project?</ConfirmationDialog.Title>
-						<ConfirmationDialog.Description>
-							Review the milestone status before making the project read-only.
-						</ConfirmationDialog.Description>
-					</ConfirmationDialog.Header>
-					<ConfirmationDialog.Body label="Project milestone status">
-						<Stack gap={3}>
-							{reviewItems.map((item) => (
-								<Stack
-									key={item.label}
-									align="center"
-									gap={4}
-									justify="space-between"
-									orientation="horizontal"
-								>
-									<Text size="2" fontWeight="medium">
-										{item.label}
-									</Text>
-									<Text size="1" color="muted">
-										{item.status}
-									</Text>
-								</Stack>
-							))}
-						</Stack>
-					</ConfirmationDialog.Body>
-					<ConfirmationDialog.Footer>
-						<ConfirmationDialog.Actions>
-							<ConfirmationDialog.Cancel>Cancel</ConfirmationDialog.Cancel>
-							<ConfirmationDialog.Confirm>Complete project</ConfirmationDialog.Confirm>
-						</ConfirmationDialog.Actions>
-					</ConfirmationDialog.Footer>
-				</ConfirmationDialog.Root>
-			</Example>
-		</Stack>
+		<Specimens>
+			{examples.map((example) => (
+				<Specimen key={example.example} label={example.example}>
+					<ConfirmationDialog.Root
+						size={example.size}
+						trigger={<Button>{example.trigger}</Button>}
+						successToast={{ title: example.toast[0], description: example.toast[1] }}
+					>
+						<ConfirmationDialog.Header>
+							{example.visual ? (
+								<ConfirmationDialog.Visual>{example.visual}</ConfirmationDialog.Visual>
+							) : null}
+							<ConfirmationDialog.Title>{example.title}</ConfirmationDialog.Title>
+							<ConfirmationDialog.Description>{example.description}</ConfirmationDialog.Description>
+						</ConfirmationDialog.Header>
+						<ConfirmationDialog.Body label={example.bodyLabel}>
+							{example.body}
+						</ConfirmationDialog.Body>
+						<ConfirmationDialog.Footer>
+							{example.option ? (
+								<Field.Root>
+									<Stack
+										render={<Label variant="item" />}
+										orientation="horizontal"
+										align="start"
+										gap={2}
+									>
+										<Checkbox name="skip-archive-confirmation" />
+										Do not ask again
+									</Stack>
+								</Field.Root>
+							) : null}
+							<ConfirmationDialog.Actions>
+								<ConfirmationDialog.Cancel>Cancel</ConfirmationDialog.Cancel>
+								<ConfirmationDialog.Confirm>{example.confirm}</ConfirmationDialog.Confirm>
+							</ConfirmationDialog.Actions>
+						</ConfirmationDialog.Footer>
+					</ConfirmationDialog.Root>
+				</Specimen>
+			))}
+		</Specimens>
 	),
 };
 
@@ -185,139 +142,101 @@ export const AsyncSettlement: Story = {
 	),
 };
 
+const settleAfterDelay = () => new Promise<void>((resolve) => setTimeout(resolve, 500));
+
+const announcement = (testId: string, text: string) => ({
+	title: <span data-testid={`confirmation-${testId}-announcement`}>{text}</span>,
+});
+
 function AsyncSettlementFixture() {
-	const [operationCount, setOperationCount] = useState(0);
-	const [errorCount, setErrorCount] = useState(0);
+	const [counts, setCounts] = useState({ operation: 0, error: 0, close: 0, abort: 0 });
 	const [retryOpen, setRetryOpen] = useState(false);
-	const [closeCount, setCloseCount] = useState(0);
-	const [abortCount, setAbortCount] = useState(0);
-	const retryActionsRef = useRef<{ close: () => void; unmount: () => void } | null>(null);
 	const retryAttemptedRef = useRef(false);
-
-	async function resolveAsyncAction(signal: AbortSignal) {
-		setOperationCount((count) => count + 1);
-		// Records the request but still resolves, like an operation that can't be interrupted.
-		signal.addEventListener("abort", () => setAbortCount((count) => count + 1));
-		await settleAfterDelay();
-	}
-
-	async function rejectAsyncAction() {
-		await settleAfterDelay();
-		throw new Error("Async action failed");
-	}
-
-	async function rejectThenResolveAsyncAction() {
-		const retrying = retryAttemptedRef.current;
-		retryAttemptedRef.current = true;
-		await settleAfterDelay();
-		if (!retrying) throw new Error("Async action failed");
-	}
+	const retryActionsRef = useRef<{ close: () => void; unmount: () => void } | null>(null);
+	const count = (key: keyof typeof counts) =>
+		setCounts((current) => ({ ...current, [key]: current[key] + 1 }));
 
 	return (
-		<Stack gap={3}>
-			<Text data-testid="confirmation-operation-count" data-value={operationCount}>
-				{operationCount}
-			</Text>
-			<Text data-testid="confirmation-error-count" data-value={errorCount}>
-				{errorCount}
-			</Text>
-			<Text data-testid="confirmation-close-count" data-value={closeCount}>
-				{closeCount}
-			</Text>
-			<Text data-testid="confirmation-abort-count" data-value={abortCount}>
-				{abortCount}
-			</Text>
-			<AsyncSettlementDialog
-				testId="resolve"
-				trigger={<Button data-testid="resolve-trigger">Resolve async action</Button>}
-				confirmLabel="Confirm resolve async action"
-				onConfirm={resolveAsyncAction}
-				successToast={{
-					title: (
-						<span data-testid="confirmation-success-announcement">Async action completed</span>
-					),
-				}}
-			/>
-			<AsyncSettlementDialog
-				testId="reject"
-				trigger={<Button data-testid="reject-trigger">Reject async action</Button>}
-				confirmLabel="Confirm reject async action"
-				onConfirm={rejectAsyncAction}
-				onConfirmError={() => setErrorCount((count) => count + 1)}
-				successToast={{
-					title: (
-						<span data-testid="confirmation-unexpected-success-announcement">
-							Unexpected success
-						</span>
-					),
-				}}
-				failureToast={{
-					title: <span data-testid="confirmation-failure-announcement">Async action failed</span>,
-				}}
-			/>
-			<AsyncSettlementDialog
-				testId="retry"
-				trigger={<Button data-testid="retry-trigger">Reject then resolve async action</Button>}
-				confirmLabel="Confirm retryable async action"
-				open={retryOpen}
-				onOpenChange={(open) => {
-					setRetryOpen(open);
-					if (!open) setCloseCount((count) => count + 1);
-				}}
-				actionsRef={retryActionsRef}
-				onConfirm={rejectThenResolveAsyncAction}
-				successToast={{
-					title: <span data-testid="confirmation-retry-announcement">Async action completed</span>,
-				}}
-				failureToast={{
-					title: <span data-testid="confirmation-failure-announcement">Async action failed</span>,
-				}}
-			/>
-			<AsyncSettlementDialog
-				testId="prevent"
-				trigger={<Button data-testid="prevent-trigger">Prevent confirmation</Button>}
-				confirmLabel="Prevent confirmation"
-				onConfirmClick={(event) => event.preventDefault()}
-				successToast={{
-					title: (
-						<span data-testid="confirmation-prevented-announcement">
-							Prevented action completed
-						</span>
-					),
-				}}
-			/>
-		</Stack>
+		<Specimens>
+			<Specimen label="Async settlement">
+				<Stack gap={3}>
+					{Object.entries(counts).map(([key, value]) => (
+						<Text key={key} data-testid={`confirmation-${key}-count`} data-value={value}>
+							{value}
+						</Text>
+					))}
+					<AsyncSettlementDialog
+						testId="resolve"
+						trigger="Resolve async action"
+						confirmLabel="Confirm resolve async action"
+						onConfirm={async (signal) => {
+							count("operation");
+							// Records the request but still resolves, like an operation that can't be interrupted.
+							signal.addEventListener("abort", () => count("abort"));
+							await settleAfterDelay();
+						}}
+						successToast={announcement("success", "Async action completed")}
+					/>
+					<AsyncSettlementDialog
+						testId="reject"
+						trigger="Reject async action"
+						confirmLabel="Confirm reject async action"
+						onConfirm={async () => {
+							await settleAfterDelay();
+							throw new Error("Async action failed");
+						}}
+						onConfirmError={() => count("error")}
+						successToast={announcement("unexpected-success", "Unexpected success")}
+						failureToast={announcement("failure", "Async action failed")}
+					/>
+					<AsyncSettlementDialog
+						testId="retry"
+						trigger="Reject then resolve async action"
+						confirmLabel="Confirm retryable async action"
+						open={retryOpen}
+						onOpenChange={(open) => {
+							setRetryOpen(open);
+							if (!open) count("close");
+						}}
+						actionsRef={retryActionsRef}
+						onConfirm={async () => {
+							const retrying = retryAttemptedRef.current;
+							retryAttemptedRef.current = true;
+							await settleAfterDelay();
+							if (!retrying) throw new Error("Async action failed");
+						}}
+						successToast={announcement("retry", "Async action completed")}
+						failureToast={announcement("failure", "Async action failed")}
+					/>
+					<AsyncSettlementDialog
+						testId="prevent"
+						trigger="Prevent confirmation"
+						confirmLabel="Prevent confirmation"
+						onConfirmClick={(event) => event.preventDefault()}
+						successToast={announcement("prevented", "Prevented action completed")}
+					/>
+				</Stack>
+			</Specimen>
+		</Specimens>
 	);
 }
 
 function AsyncSettlementDialog({
 	confirmLabel,
-	failureToast,
-	onConfirm,
 	onConfirmClick,
-	onConfirmError,
-	successToast,
 	testId,
 	trigger,
-	...rootProps
-}: Pick<ComponentProps<typeof ConfirmationDialog.Root>, "actionsRef" | "onOpenChange" | "open"> & {
+	...props
+}: Omit<ConfirmationDialogProps, "children" | "trigger"> & {
 	confirmLabel: string;
-	failureToast?: ConfirmationDialogSuccessToast | false;
-	onConfirm?: ConfirmationDialogProps["onConfirm"];
 	onConfirmClick?: ComponentProps<typeof ConfirmationDialog.Confirm>["onClick"];
-	onConfirmError?: (error: unknown) => void;
-	successToast?: ConfirmationDialogSuccessToast | false;
 	testId: string;
-	trigger: ReactElement;
+	trigger: string;
 }) {
 	return (
 		<ConfirmationDialog.Root
-			{...rootProps}
-			trigger={trigger}
-			onConfirm={onConfirm}
-			onConfirmError={onConfirmError}
-			successToast={successToast}
-			failureToast={failureToast}
+			{...props}
+			trigger={<Button data-testid={`${testId}-trigger`}>{trigger}</Button>}
 		>
 			<ConfirmationDialog.Header>
 				<ConfirmationDialog.Title data-testid={`${testId}-title`}>
@@ -339,22 +258,5 @@ function AsyncSettlementDialog({
 				</ConfirmationDialog.Actions>
 			</ConfirmationDialog.Footer>
 		</ConfirmationDialog.Root>
-	);
-}
-
-function settleAfterDelay() {
-	return new Promise<void>((resolve) => {
-		setTimeout(resolve, 500);
-	});
-}
-
-function Example({ children, title }: { children: React.ReactNode; title: string }) {
-	return (
-		<Stack align="start" gap={3}>
-			<Text size="1" color="muted">
-				{title}
-			</Text>
-			{children}
-		</Stack>
 	);
 }

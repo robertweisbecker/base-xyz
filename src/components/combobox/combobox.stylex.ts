@@ -36,17 +36,9 @@ export const comboboxParts = stylex.create({
 		transitionProperty: "height",
 		transitionTimingFunction: tokens["--motion-ease-smooth-out"],
 	},
-	input: {
-		borderWidth: 0,
-		outline: "0",
-		backgroundColor: "transparent",
-		flexGrow: 1,
-		minWidth: 0,
-	},
+	input: { borderWidth: 0, outline: "0", backgroundColor: "transparent", flexGrow: 1, minWidth: 0 },
 	inputReadOnly: {
-		"::placeholder": {
-			opacity: 0,
-		},
+		"::placeholder": { opacity: 0 },
 	},
 	chips: {
 		alignItems: "center",
@@ -66,10 +58,7 @@ export const comboboxParts = stylex.create({
 			default: tokens["--surface-subtle"],
 			":focus-within": tokens["--bg-primary"],
 		},
-		color: {
-			default: tokens["--fg"],
-			":focus-within": tokens["--fg-accent-contrast"],
-		},
+		color: { default: tokens["--fg"], ":focus-within": tokens["--fg-accent-contrast"] },
 		display: "inline-flex",
 		fontSize: tokens["--font-size-1"],
 		letterSpacing: tokens["--letter-spacing-1"],
@@ -92,16 +81,11 @@ export const comboboxParts = stylex.create({
 		justifyContent: "center",
 		lineHeight: 0,
 	},
-	creatableIndicator: {
-		visibility: "visible",
-	},
+	creatableIndicator: { visibility: "visible" },
 	chipOverflow: {
 		paddingInline: tokens["--space-1"],
 		alignItems: "center",
-		color: {
-			default: tokens["--fg-subtle"],
-			":hover": tokens["--fg-muted"],
-		},
+		color: { default: tokens["--fg-subtle"], ":hover": tokens["--fg-muted"] },
 		display: "inline-flex",
 		flexShrink: 0,
 		fontSize: tokens["--font-size-1"],
@@ -119,9 +103,7 @@ export const comboboxParts = stylex.create({
 			[stylex.when.ancestor('[aria-readonly="true"]', comboboxMarker)]: "transparent",
 			[stylex.when.ancestor("[data-disabled]", comboboxMarker)]: "transparent",
 			[stylex.when.ancestor("[data-readonly]", comboboxMarker)]: "transparent",
-			":hover": {
-				[media.canHover]: tokens["--bg-highlight"],
-			},
+			":hover": { [media.canHover]: tokens["--bg-highlight"] },
 		},
 		height: tokens["--space-5"],
 		width: tokens["--space-5"],
@@ -141,9 +123,7 @@ export const comboboxParts = stylex.create({
 		alignItems: "center",
 		color: {
 			// eslint-disable-next-line @stylexjs/valid-styles -- the compiler supports chained pseudo-class conditions; the lint rule is stricter than the compiler.
-			[HOVER_WHEN_INACTIVE]: {
-				[media.canHover]: tokens["--fg"],
-			},
+			[HOVER_WHEN_INACTIVE]: { [media.canHover]: tokens["--fg"] },
 			default: tokens["--fg-muted"],
 			[stylex.when.ancestor('[aria-readonly="true"]', comboboxMarker)]: tokens["--fg-subtle"],
 			[stylex.when.ancestor("[data-disabled]", comboboxMarker)]: tokens["--fg-subtle"],
@@ -174,39 +154,24 @@ export const comboboxParts = stylex.create({
 	},
 	textAction: {
 		padding: tokens["--space-2"],
-		textDecoration: {
-			default: "none",
-			":hover": "underline",
-		},
+		textDecoration: { default: "none", ":hover": "underline" },
 		alignSelf: "start",
-		color: {
-			default: tokens["--fg-muted"],
-			":hover": tokens["--fg"],
-		},
+		color: { default: tokens["--fg-muted"], ":hover": tokens["--fg"] },
 		fontSize: tokens["--font-size-1"],
 		letterSpacing: tokens["--letter-spacing-1"],
 		lineHeight: tokens["--line-height-1"],
 		whiteSpace: "nowrap",
 		width: "auto",
 	},
-	popup: {
-		overflow: "hidden",
-		minWidth: "var(--anchor-width)",
-	},
+	popup: { overflow: "hidden", minWidth: "var(--anchor-width)" },
 	list: {
-		padding: {
-			"[data-empty]": 0,
-			default: tokens["--space-1"],
-		},
+		padding: { "[data-empty]": 0, default: tokens["--space-1"] },
 		overscrollBehavior: "contain",
 		maxHeight: "min(22.5rem, var(--available-height))",
 		overflowY: "auto",
 	},
 	empty: {
-		padding: {
-			default: tokens["--space-3"],
-			":empty": 0,
-		},
+		padding: { default: tokens["--space-3"], ":empty": 0 },
 		alignItems: "center",
 		color: tokens["--fg-muted"],
 		display: "flex",
@@ -219,18 +184,9 @@ export const comboboxParts = stylex.create({
 });
 
 export const comboboxGroupSizeVariants = stylex.create({
-	sm: {
-		paddingInlineEnd: tokens["--size-control-sm"],
-		paddingInlineStart: tokens["--space-1"],
-	},
-	md: {
-		paddingInlineEnd: tokens["--space-8"],
-		paddingInlineStart: tokens["--space-1"],
-	},
-	lg: {
-		paddingInlineEnd: tokens["--size-control-lg"],
-		paddingInlineStart: tokens["--space-2"],
-	},
+	sm: { paddingInlineEnd: tokens["--size-control-sm"], paddingInlineStart: tokens["--space-1"] },
+	md: { paddingInlineEnd: tokens["--space-8"], paddingInlineStart: tokens["--space-1"] },
+	lg: { paddingInlineEnd: tokens["--size-control-lg"], paddingInlineStart: tokens["--space-2"] },
 });
 
 export const comboboxInputSizeVariants = stylex.create({
@@ -252,18 +208,9 @@ export const comboboxInputSizeVariants = stylex.create({
 });
 
 export const comboboxActionSizeVariants = stylex.create({
-	sm: {
-		height: tokens["--size-control-sm"],
-		width: tokens["--size-control-sm"],
-	},
-	md: {
-		height: tokens["--size-control-md"],
-		width: tokens["--size-control-md"],
-	},
-	lg: {
-		height: tokens["--size-control-lg"],
-		width: tokens["--size-control-lg"],
-	},
+	sm: { height: tokens["--size-control-sm"], width: tokens["--size-control-sm"] },
+	md: { height: tokens["--size-control-md"], width: tokens["--size-control-md"] },
+	lg: { height: tokens["--size-control-lg"], width: tokens["--size-control-lg"] },
 });
 
 export const inputGroupVariants = stylex.create({
@@ -277,9 +224,7 @@ export const inputGroupVariants = stylex.create({
 		paddingInlineStart: tokens["--space-1"],
 		height: "auto",
 	},
-	multiple: {
-		paddingInlineEnd: tokens["--space-16"],
-	},
+	multiple: { paddingInlineEnd: tokens["--space-16"] },
 });
 
 export const inputVariants = stylex.create({

@@ -1,8 +1,9 @@
 import { IconCalendar, IconClock, IconGrid, IconListBullet } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/button/button";
 import { Stack } from "@/components/layout/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Text } from "@/components/text/text";
 import { SegmentedControl, type SegmentedControlSize } from "./segmented-control";
 
@@ -25,82 +26,40 @@ type SegmentedControlPlaygroundArgs = {
 	startSlot: ReactNode;
 };
 
+const playgroundArgs = {
+	_itemDisabled: false,
+	defaultValue: "week",
+	disabled: false,
+	endSlot: undefined,
+	readOnly: false,
+	required: false,
+	size: "md",
+	startSlot: undefined,
+} satisfies SegmentedControlPlaygroundArgs;
+
 const meta = {
 	title: "Components/Segmented control",
 	component: SegmentedControl.Root,
-	args: {
-		_itemDisabled: false,
-		defaultValue: "week",
-		disabled: false,
-		endSlot: undefined,
-		readOnly: false,
-		required: false,
-		size: "md",
-		startSlot: undefined,
-	},
+	args: playgroundArgs,
 	argTypes: {
-		_itemDisabled: { control: "boolean", name: "item disabled" },
-		defaultValue: {
-			control: "inline-radio",
-			options: ["day", "week", "month"],
-		},
-		disabled: { control: "boolean" },
-		endSlot: {
-			control: "select",
-			mapping: iconOptions,
-			options: Object.keys(iconOptions),
-		},
-		readOnly: { control: "boolean" },
-		required: { control: "boolean" },
-		size: {
-			control: "inline-radio",
-			options: ["sm", "md", "lg"],
-		},
-		startSlot: {
-			control: "select",
-			mapping: iconOptions,
-			options: Object.keys(iconOptions),
-		},
+		defaultValue: { control: "inline-radio", options: ["day", "week", "month"] },
+		endSlot: { control: "select", mapping: iconOptions, options: Object.keys(iconOptions) },
+		size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+		startSlot: { control: "select", mapping: iconOptions, options: Object.keys(iconOptions) },
 	},
-	parameters: {
-		controls: {
-			include: [
-				"_itemDisabled",
-				"defaultValue",
-				"disabled",
-				"endSlot",
-				"readOnly",
-				"required",
-				"size",
-				"startSlot",
-			],
-		},
-	},
+	parameters: { controls: { include: Object.keys(playgroundArgs) } },
 } satisfies Meta<SegmentedControlPlaygroundArgs>;
 
 export default meta;
 type Story = StoryObj<SegmentedControlPlaygroundArgs>;
 
 export const Playground: Story = {
-	render: ({
-		_itemDisabled,
-		defaultValue,
-		disabled,
-		endSlot,
-		readOnly,
-		required,
-		size,
-		startSlot,
-	}) => (
+	render: ({ _itemDisabled, endSlot, startSlot, ...args }) => (
 		<SegmentedControl.Root
-			key={`${defaultValue}-${disabled}-${readOnly}-${required}-${size}`}
+			key={Object.values(args).join("-")}
 			aria-label="View range"
 			data-testid="playground-segmented-control"
-			defaultValue={defaultValue}
-			disabled={disabled}
-			readOnly={readOnly}
-			required={required}
-			size={size}
+			{...args}
 		>
 			<SegmentedControl.Item endSlot={endSlot} startSlot={startSlot} value="day">
 				Day
@@ -117,12 +76,9 @@ export const SizesAndIcons: Story = {
 	name: "Sizes and icons",
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={5}>
+		<Specimens>
 			{(["sm", "md", "lg"] as const).map((size) => (
-				<Stack key={size} gap={2} align="start">
-					<Text color="muted" size="1">
-						{size === "sm" ? "Small" : size === "md" ? "Medium" : "Large"}
-					</Text>
+				<Specimen key={size} label={size}>
 					<SegmentedControl.Root aria-label={`${size} layout`} defaultValue="grid" size={size}>
 						<SegmentedControl.Item startSlot={<IconGrid size="1em" aria-hidden />} value="grid">
 							Grid
@@ -134,20 +90,17 @@ export const SizesAndIcons: Story = {
 							List
 						</SegmentedControl.Item>
 					</SegmentedControl.Root>
-				</Stack>
+				</Specimen>
 			))}
-		</Stack>
+		</Specimens>
 	),
 };
 
 export const States: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={6}>
-			<Stack gap={2} align="start">
-				<Text color="muted" size="1">
-					Selected, unselected, and disabled
-				</Text>
+		<Specimens>
+			<Specimen label="Selected, unselected, and disabled">
 				<SegmentedControl.Root aria-label="State examples" defaultValue="selected">
 					<SegmentedControl.Item value="selected">Selected</SegmentedControl.Item>
 					<SegmentedControl.Item value="unselected">Unselected</SegmentedControl.Item>
@@ -155,26 +108,20 @@ export const States: Story = {
 						Disabled
 					</SegmentedControl.Item>
 				</SegmentedControl.Root>
-			</Stack>
-			<Stack gap={2} align="start">
-				<Text color="muted" size="1">
-					Disabled group
-				</Text>
+			</Specimen>
+			<Specimen label="Disabled group">
 				<SegmentedControl.Root aria-label="Disabled example" defaultValue="grid" disabled>
 					<SegmentedControl.Item value="grid">Grid</SegmentedControl.Item>
 					<SegmentedControl.Item value="list">List</SegmentedControl.Item>
 				</SegmentedControl.Root>
-			</Stack>
-			<Stack gap={2} align="start">
-				<Text color="muted" size="1">
-					Read-only group
-				</Text>
+			</Specimen>
+			<Specimen label="Read-only group">
 				<SegmentedControl.Root aria-label="Read-only example" defaultValue="day" readOnly>
 					<SegmentedControl.Item value="day">Day</SegmentedControl.Item>
 					<SegmentedControl.Item value="week">Week</SegmentedControl.Item>
 				</SegmentedControl.Root>
-			</Stack>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
 
@@ -186,14 +133,13 @@ export const Form: Story = {
 function FormExample() {
 	const [submittedValue, setSubmittedValue] = useState<string | null>(null);
 
-	function handleSubmit(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		const data = new FormData(event.currentTarget);
-		setSubmittedValue(String(data.get("range")));
-	}
-
 	return (
-		<form onSubmit={handleSubmit}>
+		<form
+			onSubmit={(event) => {
+				event.preventDefault();
+				setSubmittedValue(String(new FormData(event.currentTarget).get("range")));
+			}}
+		>
 			<Stack gap={4} align="start">
 				<SegmentedControl.Root aria-label="Report range" name="range" required>
 					<SegmentedControl.Item value="day">Day</SegmentedControl.Item>

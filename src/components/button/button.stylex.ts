@@ -104,14 +104,12 @@ const iconOnlyControlSizes = stylex.create({
 		padding: 0,
 		flexShrink: 0,
 		height: tokens["--size-control-md"],
-		// minWidth: tokens["--size-control-md"],
 		width: tokens["--size-control-md"],
 	},
 	lg: {
 		padding: 0,
 		flexShrink: 0,
 		height: tokens["--size-control-lg"],
-		// minWidth: tokens["--size-control-lg"],
 		width: tokens["--size-control-lg"],
 	},
 });
@@ -142,7 +140,6 @@ const colorVariants = stylex.create({
 			default: tokens["--bg-primary"],
 			":active:not([data-disabled])": `color-mix(in srgb, ${tokens["--bg-primary-highlight"]} 95%, var(--color-black))`,
 		},
-		// backgroundImage: `linear-gradient(to bottom, ${colors["--bg-primary-highlight"]},transparent 40%)`,
 		boxShadow: {
 			[PRESSED]: tokens["--shadow-primary-pressed"],
 			"[data-disabled]": "none",
@@ -150,7 +147,6 @@ const colorVariants = stylex.create({
 			":active:not([data-disabled])": tokens["--shadow-primary-pressed"],
 		},
 		color: tokens["--fg-accent-contrast"],
-		// textShadow: `0 .03em .06em oklch(from ${tokens["--bg-primary"]} calc(l*0.7) calc(c*1.1) h)`,
 	},
 	subtle: {
 		backgroundColor: {
@@ -254,10 +250,6 @@ const colorVariants = stylex.create({
 			":active:not([data-disabled])": tokens["--color-error-c3"],
 		},
 		color: {
-			// // eslint-disable-next-line @stylexjs/valid-styles -- the compiler supports chained pseudo-class conditions; the lint rule is stricter than the compiler.
-			// [HOVER_NOT_PRESSED_OR_OPEN]: {
-			// 	[media.canHover]: tokens["--color-error-t2"],
-			// },
 			[PRESSED]: tokens["--color-error-t2"],
 			default: tokens["--color-error-t1"],
 		},
@@ -340,11 +332,14 @@ type ButtonRootStyleOptions = {
 	iconOnly?: boolean;
 };
 
-export function getButtonRootStyleProps(
-	{ variant, size, shape, iconOnly = false }: ButtonRootStyleOptions,
-	overrides?: StyleXStyles,
-) {
-	return stylex.props(
+/** Ordered Button-root style arguments shared by Button, LinkButton, and Button-styled controls. */
+export function buttonRootStyles({
+	variant,
+	size,
+	shape,
+	iconOnly = false,
+}: ButtonRootStyleOptions) {
+	return [
 		buttonMarker,
 		buttonParts.root,
 		focusRing.offset,
@@ -353,8 +348,11 @@ export function getButtonRootStyleProps(
 		sizeVariants[size],
 		shapeVariants[shape],
 		iconOnly && iconOnlyControlSizes[size],
-		overrides,
-	);
+	] as const;
+}
+
+export function getButtonRootStyleProps(options: ButtonRootStyleOptions, overrides?: StyleXStyles) {
+	return stylex.props(...buttonRootStyles(options), overrides);
 }
 
 export function getButtonSlotStyleProps(
@@ -368,8 +366,8 @@ export function getButtonSlotStyleProps(
 		iconOnly ? iconOnlySlotSizes[size] : slotSizes[size],
 		!iconOnly && role === "start" && startSlotOffsets[size],
 		!iconOnly && role === "end" && endSlotOffsets[size],
-		!iconOnly &&
-			(variant === "neutral" || variant === "secondary" || variant === "ghost") &&
-			slotParts.muted,
+		!iconOnly && mutedSlotVariants.has(variant) && slotParts.muted,
 	);
 }
+
+const mutedSlotVariants = new Set<ButtonVariant>(["neutral", "secondary", "ghost"]);

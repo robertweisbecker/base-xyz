@@ -1,179 +1,125 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import * as stylex from "@stylexjs/stylex";
-import { Button, Collapsible, Separator } from "@/components";
-import { Stack } from "@/components/layout/layout";
+import { Button, Collapsible } from "@/components";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Text } from "@/components/text/text";
 
-import { AsyncJobProgress, type AsyncJobHeadingLevel } from "./async-job-progress";
+import {
+	AsyncJobProgress,
+	type AsyncJobHeadingLevel,
+	type AsyncJobProgressRootProps,
+} from "./async-job-progress";
 
 const meta = {
 	title: "Blocks/AI/Task progress",
 	component: AsyncJobProgress.Root,
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 } satisfies Meta<typeof AsyncJobProgress.Root>;
 
 export default meta;
 type Story = StoryObj;
 
-function JobHeader({
-	description,
-	level = 3,
-	title,
-}: {
-	description: string;
+const cancel = (
+	<Button size="sm" variant="neutral">
+		Cancel
+	</Button>
+);
+
+const states: (Pick<AsyncJobProgressRootProps, "status" | "value"> & {
+	example: string;
 	level?: AsyncJobHeadingLevel;
 	title: string;
-}) {
-	return (
-		<AsyncJobProgress.Header>
-			<AsyncJobProgress.Heading>
-				<AsyncJobProgress.Title level={level}>{title}</AsyncJobProgress.Title>
-				<AsyncJobProgress.Description>{description}</AsyncJobProgress.Description>
-			</AsyncJobProgress.Heading>
-			<AsyncJobProgress.Status />
-		</AsyncJobProgress.Header>
-	);
-}
-
-function Details({ label, children }: { label: string; children: React.ReactNode }) {
-	return (
-		<Collapsible.Root xstyle={storyParts.disclosure}>
-			<Collapsible.Trigger size="sm" variant="link">
-				{label}
-				<Collapsible.Icon />
-			</Collapsible.Trigger>
-			<Collapsible.Panel>
-				<Collapsible.Content>{children}</Collapsible.Content>
-			</Collapsible.Panel>
-		</Collapsible.Root>
-	);
-}
+	description: string;
+	details?: [string, ...string[]];
+	action: React.ReactNode;
+})[] = [
+	{
+		example: "Queued",
+		status: "queued",
+		title: "Export workspace data",
+		description: "The export will start when the current job finishes.",
+		action: cancel,
+	},
+	{
+		example: "Running with known progress",
+		status: "running",
+		value: 62,
+		title: "Export workspace data",
+		description: "Collecting files and preparing the archive.",
+		details: [
+			"Show export log",
+			"Collected 148 of 240 files",
+			"Compressed 86 MB",
+			"Estimated time remaining: 24 seconds",
+		],
+		action: cancel,
+	},
+	{
+		example: "Running without a known value",
+		status: "running",
+		value: null,
+		title: "Index knowledge base",
+		description: "Discovering documents before indexing begins.",
+		action: cancel,
+	},
+	{
+		example: "Complete",
+		status: "complete",
+		level: 4,
+		title: "Export workspace data",
+		description: "The archive is ready to download.",
+		details: ["Show export summary", "Created workspace-export.zip", "240 files · 132 MB"],
+		action: <Button size="sm">Download archive</Button>,
+	},
+	{
+		example: "Failed",
+		status: "error",
+		value: 76,
+		title: "Export workspace data",
+		description: "The export stopped before the archive could be created.",
+		details: [
+			"Show error details",
+			"UploadError: Storage destination is unavailable",
+			"Last successful file: assets/research-notes.pdf",
+		],
+		action: <Button size="sm">Retry</Button>,
+	},
+];
 
 export const Examples: Story = {
 	render: () => (
-		<Stack gap={8}>
-			<State title="Queued">
-				<AsyncJobProgress.Root status="queued">
-					<JobHeader
-						title="Export workspace data"
-						description="The export will start when the current job finishes."
-					/>
-					<AsyncJobProgress.Progress />
-					<AsyncJobProgress.Actions>
-						<Button size="sm" variant="neutral">
-							Cancel
-						</Button>
-					</AsyncJobProgress.Actions>
-				</AsyncJobProgress.Root>
-			</State>
-
-			<Separator />
-
-			<State title="Running with known progress">
-				<AsyncJobProgress.Root status="running" value={62}>
-					<JobHeader
-						title="Export workspace data"
-						description="Collecting files and preparing the archive."
-					/>
-					<AsyncJobProgress.Progress />
-					<Details label="Show export log">
-						<Text render={<span />}>Collected 148 of 240 files</Text>
-						<Text render={<span />}>Compressed 86 MB</Text>
-						<Text render={<span />}>Estimated time remaining: 24 seconds</Text>
-					</Details>
-					<AsyncJobProgress.Actions>
-						<Button size="sm" variant="neutral">
-							Cancel
-						</Button>
-					</AsyncJobProgress.Actions>
-				</AsyncJobProgress.Root>
-			</State>
-
-			<Separator />
-
-			<State title="Running without a known value">
-				<AsyncJobProgress.Root status="running" value={null}>
-					<JobHeader
-						title="Index knowledge base"
-						description="Discovering documents before indexing begins."
-					/>
-					<AsyncJobProgress.Progress />
-					<AsyncJobProgress.Actions>
-						<Button size="sm" variant="neutral">
-							Cancel
-						</Button>
-					</AsyncJobProgress.Actions>
-				</AsyncJobProgress.Root>
-			</State>
-
-			<Separator />
-
-			<State title="Complete">
-				<AsyncJobProgress.Root status="complete">
-					<JobHeader
-						level={4}
-						title="Export workspace data"
-						description="The archive is ready to download."
-					/>
-					<AsyncJobProgress.Progress />
-					<Details label="Show export summary">
-						<Text render={<span />}>Created workspace-export.zip</Text>
-						<Text render={<span />}>240 files · 132 MB</Text>
-					</Details>
-					<AsyncJobProgress.Actions>
-						<Button size="sm">Download archive</Button>
-					</AsyncJobProgress.Actions>
-				</AsyncJobProgress.Root>
-			</State>
-
-			<Separator />
-
-			<State title="Failed">
-				<AsyncJobProgress.Root status="error" value={76}>
-					<JobHeader
-						title="Export workspace data"
-						description="The export stopped before the archive could be created."
-					/>
-					<AsyncJobProgress.Progress />
-					<Stack
-						align="start"
-						gap={3}
-						justify="space-between"
-						minWidth={0}
-						orientation="horizontal"
-					>
-						<Details label="Show error details">
-							<Text render={<span />}>UploadError: Storage destination is unavailable</Text>
-							<Text render={<span />}>Last successful file: assets/research-notes.pdf</Text>
-						</Details>
-						<AsyncJobProgress.Actions>
-							<Button size="sm">Retry</Button>
-						</AsyncJobProgress.Actions>
-					</Stack>
-				</AsyncJobProgress.Root>
-			</State>
-		</Stack>
+		<Specimens>
+			{states.map(({ example, status, value, level, title, description, details, action }) => (
+				<Specimen key={example} label={example} fill>
+					<AsyncJobProgress.Root status={status} value={value}>
+						<AsyncJobProgress.Header>
+							<AsyncJobProgress.Heading>
+								<AsyncJobProgress.Title level={level}>{title}</AsyncJobProgress.Title>
+								<AsyncJobProgress.Description>{description}</AsyncJobProgress.Description>
+							</AsyncJobProgress.Heading>
+							<AsyncJobProgress.Status />
+						</AsyncJobProgress.Header>
+						<AsyncJobProgress.Progress />
+						{details ? (
+							<Collapsible.Root>
+								<Collapsible.Trigger size="sm" variant="link">
+									{details[0]}
+									<Collapsible.Icon />
+								</Collapsible.Trigger>
+								<Collapsible.Panel>
+									<Collapsible.Content>
+										{details.slice(1).map((line) => (
+											<Text key={line} render={<span />}>
+												{line}
+											</Text>
+										))}
+									</Collapsible.Content>
+								</Collapsible.Panel>
+							</Collapsible.Root>
+						) : null}
+						<AsyncJobProgress.Actions>{action}</AsyncJobProgress.Actions>
+					</AsyncJobProgress.Root>
+				</Specimen>
+			))}
+		</Specimens>
 	),
 };
-
-function State({ children, title }: { children: React.ReactNode; title: string }) {
-	return (
-		<Stack gap={3}>
-			<Text size="1" color="muted">
-				{title}
-			</Text>
-			{children}
-		</Stack>
-	);
-}
-
-const storyParts = stylex.create({
-	disclosure: {
-		flexBasis: "auto",
-		flexGrow: "1",
-		flexShrink: "1",
-		minWidth: 0,
-	},
-});

@@ -1,18 +1,16 @@
-import { Field } from "@/components/field/field";
 import { Input as BaseInput } from "@base-ui/react/input";
 import * as stylex from "@stylexjs/stylex";
-import { type ComponentProps } from "react";
-import { media } from "@/styles/constants.stylex";
-import { fieldStyles, fieldControlSizes, fieldTextStyles } from "@/components/field/field.stylex";
+import type { ComponentProps } from "react";
+import type { PartProps } from "@/components/field/field";
+import { fieldControlSizes, fieldStyles, fieldTextStyles } from "@/components/field/field.stylex";
 import type { FieldSize } from "@/components/field/field.types";
+import { FieldTextarea } from "@/components/textarea/textarea";
+import { Tooltip } from "@/components/tooltip/tooltip";
+import { media } from "@/styles/constants.stylex";
+import { rootProps, type RootStyleProps } from "@/styles/props/base";
 import { focusRing } from "@/styles/recipes/focus";
 import { tokens } from "@/theme/tokens.stylex";
-import { useTextareaAutoResize } from "@/hooks/use-textarea-auto-resize";
 import { attrJoin } from "@/utils/attr-join";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
-import { Tooltip } from "@/components/tooltip/tooltip";
-import { useMergedRefs } from "@/hooks/use-merged-refs";
 
 /** Disabled chrome follows a nested input/textarea, not addon action buttons. */
 const GROUP_HAS_DISABLED = ":has(:is(input, textarea):is([data-disabled], :disabled))";
@@ -20,253 +18,103 @@ const GROUP_HAS_DISABLED = ":has(:is(input, textarea):is([data-disabled], :disab
 const GROUP_HOVER = `:hover:not(:focus-within):not(:has([aria-invalid="true"])):not(${GROUP_HAS_DISABLED}):not(:has([data-invalid])):not(:has([readonly]))`;
 const GROUP_READONLY = `:has([readonly]):not(${GROUP_HAS_DISABLED}):not(:has([aria-invalid="true"],[data-invalid]))`;
 
-type InputGroupStyledProps<T> = Omit<T, "className" | "style"> &
-	BaseStyleProps & {
-		className?: string;
-	};
-
-export type InputGroupRootProps = Omit<
-	ComponentProps<"div">,
-	"className" | "style" | keyof MarginProps
-> &
-	MarginProps &
-	InputGroupStyledProps<ComponentProps<"div">> & {
-		size?: FieldSize;
-		variant?: InputGroupVariant;
-	};
-
 export type InputGroupVariant = "standard" | "elevated" | "subtle";
 /** Inline Addon placement relative to the control. Default `start`. */
 export type InputGroupAddonPosition = "start" | "end";
 
-export type InputGroupInputProps = InputGroupStyledProps<BaseInput.Props>;
-
-export type InputGroupTextareaProps = InputGroupStyledProps<ComponentProps<"textarea">> & {
+export type InputGroupRootProps = Omit<ComponentProps<"div">, keyof RootStyleProps> &
+	RootStyleProps & { size?: FieldSize; variant?: InputGroupVariant };
+export type InputGroupInputProps = PartProps<BaseInput.Props>;
+export type InputGroupTextareaProps = PartProps<ComponentProps<"textarea">> & {
 	/** Enables content-based resizing with this minimum row count; defaults to `rows`. */
 	minRows?: number;
 	/** Enables content-based resizing with this maximum row count; content beyond this scrolls. */
 	maxRows?: number;
 };
-
-export type InputGroupAddonProps = InputGroupStyledProps<ComponentProps<"span">> & {
+export type InputGroupAddonProps = PartProps<ComponentProps<"span">> & {
 	/** Inline placement relative to the control. Default `start`. */
 	position?: InputGroupAddonPosition;
 };
-
-export type InputGroupActionsProps = InputGroupStyledProps<ComponentProps<"div">> & {
+export type InputGroupActionsProps = PartProps<ComponentProps<"div">> & {
 	/** Inline placement relative to the control. Default `end`. */
 	position?: InputGroupAddonPosition;
 };
+export type InputGroupHeaderProps = PartProps<ComponentProps<"div">>;
+export type InputGroupFooterProps = PartProps<ComponentProps<"div">>;
 
-export type InputGroupHeaderProps = InputGroupStyledProps<ComponentProps<"div">>;
+const INTERACTIVE =
+	'button, a, input, select, textarea, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"])';
 
-export type InputGroupFooterProps = InputGroupStyledProps<ComponentProps<"div">>;
-
-export function Root({
-	ref,
-	className,
-	style,
-	xstyle,
-	size = "md",
-	variant = "standard",
-	...props
-}: InputGroupRootProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(
-		fieldStyles.input,
-		inputGroupParts.root,
-		focusRing.within,
-		fieldControlSizes[size],
-		fieldTextStyles[size],
-		inputGroupSizes[size],
-		variant !== "standard" && inputGroupVariants[variant],
-		marginStyles,
-		xstyle,
-	);
-
-	return (
+export const InputGroup = {
+	Root: ({ size = "md", variant = "standard", ...props }: InputGroupRootProps) => (
 		<div
-			{...rest}
-			ref={ref}
+			{...rootProps(
+				props,
+				fieldStyles.input,
+				inputGroupParts.root,
+				focusRing.within,
+				fieldControlSizes[size],
+				fieldTextStyles[size],
+				inputGroupSizes[size],
+				variant !== "standard" && inputGroupVariants[variant],
+			)}
 			data-variant={variant}
 			data-size={size}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
 		/>
-	);
-}
-
-export function Input({ ref, className, style, xstyle, ...props }: InputGroupInputProps) {
-	const sx = stylex.props(fieldStyles.inputUnstyled, inputGroupParts.input, xstyle);
-
-	return (
-		<BaseInput
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
+	),
+	Input: (props: InputGroupInputProps) => (
+		<BaseInput {...rootProps(props, fieldStyles.inputUnstyled, inputGroupParts.input)} />
+	),
+	Textarea: ({ rows = 1, ...props }: InputGroupTextareaProps) => (
+		<FieldTextarea
+			rows={rows}
+			{...rootProps(
+				props,
+				fieldStyles.inputUnstyled,
+				inputGroupParts.input,
+				inputGroupParts.textarea,
+			)}
 		/>
-	);
-}
-
-export function Textarea({
-	ref,
-	className,
-	style,
-	xstyle,
-	rows = 1,
-	disabled,
-	id,
-	name,
-	defaultValue,
-	autoFocus,
-	readOnly,
-	required,
-	"aria-describedby": ariaDescribedBy,
-	"aria-invalid": ariaInvalid,
-	minRows,
-	maxRows,
-	onChange,
-	value,
-	...props
-}: InputGroupTextareaProps) {
-	const sx = stylex.props(
-		fieldStyles.inputUnstyled,
-		inputGroupParts.input,
-		inputGroupParts.textarea,
-		xstyle,
-	);
-	const autoResizeEnabled = minRows !== undefined || maxRows !== undefined;
-	const autoResizeState = useTextareaAutoResize({
-		enabled: autoResizeEnabled,
-		rows,
-		minRows,
-		maxRows,
-	});
-	const mergedRef = useMergedRefs(ref, autoResizeState.ref);
-	const control = (
-		<textarea
-			ref={mergedRef}
-			rows={autoResizeEnabled ? autoResizeState.minRows : rows}
-			onChange={(event) => {
-				onChange?.(event);
-				// React restores the accepted controlled value after this event.
-				queueMicrotask(autoResizeState.resize);
-			}}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-
-	return (
-		<Field.Control
-			aria-describedby={ariaDescribedBy}
-			aria-invalid={ariaInvalid}
-			autoFocus={autoFocus}
-			defaultValue={defaultValue}
-			disabled={disabled}
-			id={id}
-			name={name}
-			readOnly={readOnly}
-			required={required}
-			value={value}
-			render={control}
-		/>
-	);
-}
-
-export function Addon({
-	ref,
-	className,
-	style,
-	xstyle,
-	onClick,
-	position = "start",
-	...props
-}: InputGroupAddonProps) {
-	const sx = stylex.props(inputGroupParts.addon, inputGroupAddonPositions[position], xstyle);
-
-	return (
+	),
+	/** Clicking non-interactive addon content focuses the group's control. */
+	Addon: ({ className, onClick, position = "start", ...props }: InputGroupAddonProps) => (
 		<span
-			ref={ref}
 			data-position={position}
-			className={attrJoin(sx.className, "xyz-input-group-addon", className)}
-			style={mergeStyle(sx.style, style)}
 			onClick={(event) => {
 				onClick?.(event);
-				if (event.defaultPrevented || isInteractiveTarget(event.target)) return;
-
+				if (
+					event.defaultPrevented ||
+					(event.target instanceof Element && event.target.closest(INTERACTIVE))
+				)
+					return;
 				event.currentTarget.parentElement?.querySelector<HTMLElement>("input, textarea")?.focus();
 			}}
-			{...props}
+			{...rootProps(
+				{ ...props, className: attrJoin("xyz-input-group-addon", className) },
+				inputGroupParts.addon,
+				inputGroupAddonPositions[position],
+			)}
 		/>
-	);
-}
-
-function isInteractiveTarget(target: EventTarget) {
-	return (
-		target instanceof Element &&
-		target.closest(
-			'button, a, input, select, textarea, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"])',
-		)
-	);
-}
-
-export function Actions({
-	ref,
-	className,
-	style,
-	xstyle,
-	position = "end",
-	...props
-}: InputGroupActionsProps) {
-	const sx = stylex.props(
-		inputGroupParts.addon,
-		inputGroupAddonPositions[position],
-		inputGroupParts.actions,
-		xstyle,
-	);
-
-	return (
+	),
+	Header: (props: InputGroupHeaderProps) => (
+		<div data-slot="header" {...rootProps(props, inputGroupParts.header)} />
+	),
+	Footer: (props: InputGroupFooterProps) => (
+		<div data-slot="footer" {...rootProps(props, inputGroupParts.footer)} />
+	),
+	Actions: ({ position = "end", ...props }: InputGroupActionsProps) => (
 		<Tooltip.Group>
 			<div
-				ref={ref}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...props}
+				{...rootProps(
+					props,
+					inputGroupParts.addon,
+					inputGroupAddonPositions[position],
+					inputGroupParts.actions,
+				)}
 			/>
 		</Tooltip.Group>
-	);
-}
-
-export function Header({ ref, className, style, xstyle, ...props }: InputGroupHeaderProps) {
-	const sx = stylex.props(inputGroupParts.header, xstyle);
-
-	return (
-		<div
-			ref={ref}
-			data-slot="header"
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Footer({ ref, className, style, xstyle, ...props }: InputGroupFooterProps) {
-	const sx = stylex.props(inputGroupParts.footer, xstyle);
-
-	return (
-		<div
-			ref={ref}
-			data-slot="footer"
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
+	),
+} as const;
 
 const inputGroupParts = stylex.create({
 	root: {
@@ -448,13 +296,3 @@ const inputGroupSizes = stylex.create({
 		minHeight: tokens["--size-control-lg"],
 	},
 });
-
-export const InputGroup = {
-	Root,
-	Input,
-	Textarea,
-	Addon,
-	Header,
-	Footer,
-	Actions,
-} as const;

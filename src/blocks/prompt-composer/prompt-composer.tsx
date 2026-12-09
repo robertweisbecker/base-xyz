@@ -5,10 +5,9 @@ import {
 	createContext,
 	type ComponentProps,
 	type KeyboardEvent,
+	type ReactNode,
 	type RefObject,
 	useContext,
-	useCallback,
-	useMemo,
 	useRef,
 	useState,
 	useSyncExternalStore,
@@ -17,58 +16,45 @@ import { Button, IconButton, InputGroup, Kbd, Menu } from "@/components";
 import type { ButtonProps } from "@/components";
 import { useMergedRefs } from "@/hooks/use-merged-refs";
 import { useScrollFade } from "@/hooks/use-scroll-fade";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
+import { mergeStyle, rootProps, type BaseStyleProps } from "@/styles/props/base";
 import { attrJoin } from "@/utils/attr-join";
+import { styledPart, type PartProps } from "../styled-part";
 import { useComposerLayout } from "./use-composer-layout";
 
 import { composerMarker, promptComposerStyles as parts } from "./prompt-composer.stylex";
 
-type PromptComposerContextValue = {
+const PromptComposerContext = createContext<{
 	layout: "adaptive" | "stacked";
 	canSubmit: boolean;
 	disabled: boolean;
-	submitting: boolean;
 	surfaceRef: RefObject<HTMLDivElement | null>;
 	value: string;
 	updateValue: (value: string) => void;
 	submit: () => void;
-};
+} | null>(null);
 
-const PromptComposerContext = createContext<PromptComposerContextValue | null>(null);
+function usePromptComposer(part: string) {
+	const context = useContext(PromptComposerContext);
+	if (!context) throw new Error(`PromptComposer.${part} must be used inside PromptComposer.Root.`);
+	return context;
+}
 
-type StyledProps<T> = Omit<T, "style" | "xstyle"> & BaseStyleProps;
-
-type FormProps = StyledProps<
-	Omit<ComponentProps<typeof Form>, "className" | "onSubmit" | "onFormSubmit">
-> & {
-	className?: string;
-};
-export type PromptComposerRootProps = FormProps & {
-	/** Controls share the input row when the draft fits. Defaults to adaptive. */
-	layout?: "adaptive" | "stacked";
-	value?: string;
-	defaultValue?: string;
-	onValueChange?: (value: string) => void;
-	onSubmit: (value: string) => void;
-	disabled?: boolean;
-	submitting?: boolean;
-	clearOnSubmit?: boolean;
-};
-export type PromptComposerSurfaceProps = ComponentProps<typeof InputGroup.Root>;
-export type PromptComposerInputProps = Omit<
-	ComponentProps<typeof InputGroup.Textarea>,
-	"value" | "defaultValue" | "disabled"
->;
-export type PromptComposerHeaderProps = ComponentProps<typeof InputGroup.Header>;
-export type PromptComposerFooterProps = ComponentProps<typeof InputGroup.Footer>;
-export type PromptComposerOptionsProps = StyledProps<ComponentProps<"div">>;
-export type PromptComposerActionsProps = ComponentProps<typeof InputGroup.Actions>;
-export type PromptComposerSubmitProps = ButtonProps;
-export type PromptComposerStopProps = ButtonProps;
-export type PromptComposerAddTriggerProps = ComponentProps<typeof Menu.Trigger>;
-export type PromptComposerAddPopupProps = ComponentProps<typeof Menu.Popup>;
-export type PromptComposerAddItemContentProps = StyledProps<ComponentProps<"span">>;
-export type PromptComposerAddItemDescriptionProps = StyledProps<ComponentProps<"span">>;
+export type PromptComposerRootProps = Omit<
+	ComponentProps<typeof Form>,
+	"className" | "style" | "onSubmit" | "onFormSubmit"
+> &
+	BaseStyleProps & {
+		className?: string;
+		/** Controls share the input row when the draft fits. Defaults to adaptive. */
+		layout?: "adaptive" | "stacked";
+		value?: string;
+		defaultValue?: string;
+		onValueChange?: (value: string) => void;
+		onSubmit: (value: string) => void;
+		disabled?: boolean;
+		submitting?: boolean;
+		clearOnSubmit?: boolean;
+	};
 
 export function Root({
 	layout = "adaptive",
@@ -79,56 +65,29 @@ export function Root({
 	disabled = false,
 	submitting = false,
 	clearOnSubmit = true,
-	className,
-	style,
-	xstyle,
 	...props
 }: PromptComposerRootProps) {
 	const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
 	const surfaceRef = useRef<HTMLDivElement | null>(null);
-	const isControlled = value !== undefined;
-	const currentValue = isControlled ? value : uncontrolledValue;
+	const currentValue = value ?? uncontrolledValue;
 	const canSubmit = currentValue.trim().length > 0 && !disabled && !submitting;
 
-	const updateValue = useCallback(
-		(nextValue: string) => {
-			if (!isControlled) setUncontrolledValue(nextValue);
-			onValueChange?.(nextValue);
-		},
-		[isControlled, onValueChange],
-	);
+	function updateValue(nextValue: string) {
+		if (value === undefined) setUncontrolledValue(nextValue);
+		onValueChange?.(nextValue);
+	}
 
-	const submit = useCallback(() => {
-		const prompt = currentValue.trim();
-		if (!prompt || disabled || submitting) return;
-		onSubmit(prompt);
+	function submit() {
+		if (!canSubmit) return;
+		onSubmit(currentValue.trim());
 		if (clearOnSubmit) updateValue("");
-	}, [clearOnSubmit, currentValue, disabled, onSubmit, submitting, updateValue]);
-
-	const contextValue = useMemo(
-		() => ({
-			layout,
-			canSubmit,
-			disabled,
-			submitting,
-			surfaceRef,
-			value: currentValue,
-			updateValue,
-			submit,
-		}),
-		[layout, canSubmit, currentValue, disabled, submit, submitting, updateValue],
-	);
-
-	const sx = stylex.props(parts.root, xstyle);
+	}
 
 	return (
-		<PromptComposerContext.Provider value={contextValue}>
-			<Form
-				className={attrJoin(sx.className, className)}
-				onFormSubmit={submit}
-				style={mergeStyle(sx.style, style)}
-				{...props}
-			/>
+		<PromptComposerContext.Provider
+			value={{ layout, canSubmit, disabled, surfaceRef, value: currentValue, updateValue, submit }}
+		>
+			<Form onFormSubmit={submit} {...rootProps(props, parts.root)} />
 		</PromptComposerContext.Provider>
 	);
 }
@@ -140,8 +99,8 @@ export function Surface({
 	style,
 	xstyle,
 	...props
-}: PromptComposerSurfaceProps) {
-	const { surfaceRef, layout, value } = usePromptComposerContext("Surface");
+}: ComponentProps<typeof InputGroup.Root>) {
+	const { surfaceRef, layout, value } = usePromptComposer("Surface");
 	const compact = useComposerLayout(surfaceRef, layout, value);
 	const marker = stylex.props(composerMarker);
 	const mergedRef = useMergedRefs(forwardedRef, surfaceRef);
@@ -173,8 +132,8 @@ export function Input({
 	onKeyDown,
 	ref,
 	...props
-}: PromptComposerInputProps) {
-	const context = usePromptComposerContext("Input");
+}: Omit<ComponentProps<typeof InputGroup.Textarea>, "value" | "defaultValue" | "disabled">) {
+	const context = usePromptComposer("Input");
 	const resolvedMinRows = minRows ?? rows;
 	const desktop = useSyncExternalStore(subscribeDesktop, isDesktop, () => false);
 	const scrollFade = useScrollFade({ axis: "y", contentKey: context.value });
@@ -218,30 +177,39 @@ export function Input({
 
 export const Header = InputGroup.Header;
 
-export function Footer({ xstyle, ...props }: PromptComposerFooterProps) {
+export function Footer({ xstyle, ...props }: ComponentProps<typeof InputGroup.Footer>) {
 	return <InputGroup.Footer {...props} xstyle={[parts.footer, xstyle]} />;
 }
 
-export function Options({ className, style, xstyle, ...props }: PromptComposerOptionsProps) {
-	const sx = stylex.props(parts.options, xstyle);
-	return (
-		<div
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-			data-composer-options=""
-		/>
-	);
+export function Options(props: PartProps<"div">) {
+	return <div {...rootProps(props, parts.options)} data-composer-options="" />;
 }
 
-export function Actions({ xstyle, ...props }: PromptComposerActionsProps) {
+export function Actions({ xstyle, ...props }: ComponentProps<typeof InputGroup.Actions>) {
 	return (
 		<InputGroup.Actions {...props} data-composer-actions="" xstyle={[parts.actions, xstyle]} />
 	);
 }
 
-export function Submit({
+/** An icon button labeled by `aria-label`, or a text button when it has children. */
+function ComposerButton({
 	children,
+	icon,
+	iconShape,
+	"aria-label": label,
+	shape,
+	...props
+}: ButtonProps & { icon: ReactNode; iconShape: "circle" | "square"; "aria-label": string }) {
+	if (children == null)
+		return <IconButton {...props} icon={icon} label={label} shape={iconShape} />;
+	return (
+		<Button aria-label={label} shape={shape} {...props}>
+			{children}
+		</Button>
+	);
+}
+
+export function Submit({
 	"aria-label": ariaLabel = "Send message",
 	disabled,
 	shape = "circle",
@@ -249,72 +217,47 @@ export function Submit({
 	type = "submit",
 	variant,
 	...props
-}: PromptComposerSubmitProps) {
-	const { canSubmit } = usePromptComposerContext("Submit");
-	const buttonProps = {
-		disabled: disabled ?? !canSubmit,
-		size,
-		type,
-		variant: variant ?? (canSubmit ? "primary" : "neutral"),
-		...props,
-	} as const;
-
-	if (children == null) {
-		return (
-			<IconButton
-				{...buttonProps}
-				icon={<IconArrowUp size="1em" aria-hidden />}
-				label={ariaLabel}
-				shape={shape === "circle" ? "circle" : "square"}
-			/>
-		);
-	}
-
+}: ButtonProps) {
+	const { canSubmit } = usePromptComposer("Submit");
 	return (
-		<Button aria-label={ariaLabel} shape={shape} {...buttonProps}>
-			{children}
-		</Button>
+		<ComposerButton
+			aria-label={ariaLabel}
+			icon={<IconArrowUp size="1em" aria-hidden />}
+			iconShape={shape === "circle" ? "circle" : "square"}
+			shape={shape}
+			disabled={disabled ?? !canSubmit}
+			size={size}
+			type={type}
+			variant={variant ?? (canSubmit ? "primary" : "neutral")}
+			{...props}
+		/>
 	);
 }
 
 export function Stop({
-	children,
 	"aria-label": ariaLabel = "Stop generating",
 	shape = "circle",
 	size = "md",
 	type = "button",
 	...props
-}: PromptComposerStopProps) {
-	if (children == null) {
-		return (
-			<IconButton
-				{...props}
-				icon={<IconStopFill size="1em" aria-hidden />}
-				label={ariaLabel}
-				shape={shape === "square" ? "square" : "circle"}
-				size={size}
-				type={type}
-				variant="primary"
-			/>
-		);
-	}
-
+}: ButtonProps) {
 	return (
-		<Button
+		<ComposerButton
 			aria-label={ariaLabel}
+			icon={<IconStopFill size="1em" aria-hidden />}
+			iconShape={shape === "square" ? "square" : "circle"}
 			shape={shape}
 			size={size}
 			type={type}
-			variant="primary"
 			{...props}
-		>
-			{children}
-		</Button>
+			// The icon form is always primary; text children may choose another variant.
+			variant={props.children == null ? "primary" : (props.variant ?? "primary")}
+		/>
 	);
 }
 
-export function AddTrigger({ children, render, ...props }: PromptComposerAddTriggerProps) {
-	const { disabled } = usePromptComposerContext("AddTrigger");
+export function AddTrigger({ children, render, ...props }: ComponentProps<typeof Menu.Trigger>) {
+	const { disabled } = usePromptComposer("AddTrigger");
 	return (
 		<Menu.Trigger
 			render={
@@ -344,8 +287,8 @@ export function AddTrigger({ children, render, ...props }: PromptComposerAddTrig
 	);
 }
 
-export function AddPopup({ positionerProps, xstyle, ...props }: PromptComposerAddPopupProps) {
-	const { surfaceRef } = usePromptComposerContext("AddPopup");
+export function AddPopup({ positionerProps, xstyle, ...props }: ComponentProps<typeof Menu.Popup>) {
+	const { surfaceRef } = usePromptComposer("AddPopup");
 	return (
 		<Menu.Popup
 			positionerProps={{
@@ -360,45 +303,8 @@ export function AddPopup({ positionerProps, xstyle, ...props }: PromptComposerAd
 	);
 }
 
-export function AddItemContent({
-	className,
-	style,
-	xstyle,
-	...props
-}: PromptComposerAddItemContentProps) {
-	const sx = stylex.props(parts.addMenuCopy, xstyle);
-	return (
-		<span
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-export function AddItemDescription({
-	className,
-	style,
-	xstyle,
-	...props
-}: PromptComposerAddItemDescriptionProps) {
-	const sx = stylex.props(parts.addMenuDescription, xstyle);
-	return (
-		<span
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
-}
-
-function usePromptComposerContext(part: string) {
-	const context = useContext(PromptComposerContext);
-	if (!context) {
-		throw new Error(`PromptComposer.${part} must be used inside PromptComposer.Root.`);
-	}
-	return context;
-}
+export const AddItemContent = styledPart("span", parts.addMenuCopy);
+export const AddItemDescription = styledPart("span", parts.addMenuDescription);
 
 function isDesktop() {
 	return window.matchMedia("(min-width: 48rem)").matches;

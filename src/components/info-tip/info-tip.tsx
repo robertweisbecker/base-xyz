@@ -13,20 +13,14 @@ export type InfoTipProps = Omit<IconButtonProps, "content" | "icon" | "label" | 
 
 export function InfoTip({ content, help = false, size = "sm", ...props }: InfoTipProps) {
 	const label = help ? "Help" : "More information";
-
+	const TipIcon = help ? IconCircleQuestion : IconInfo;
 	return (
 		<Popover.Root>
 			<Popover.Trigger
 				openOnHover
 				render={
 					<IconButton
-						icon={
-							help ? (
-								<IconCircleQuestion size="1em" aria-hidden />
-							) : (
-								<IconInfo size="1em" aria-hidden />
-							)
-						}
+						icon={<TipIcon size="1em" aria-hidden />}
 						label={label}
 						shape="circle"
 						size={size}

@@ -20,7 +20,8 @@ for (const [name, path, colorScheme] of [
 		const surfaces = page.locator("body, .sb-preparing-story, .sb-preparing-docs");
 		for (const surface of await surfaces.all()) {
 			const background = await surface.evaluate((element) => {
-				const context = document.createElement("canvas").getContext("2d")!;
+				const context = document.createElement("canvas").getContext("2d");
+				if (!context) throw new Error("Canvas 2D is unavailable");
 				// Start with the browser canvas, then composite ancestor backgrounds.
 				// Transparent loading layers over a dark page are valid too.
 				const canvasColor = document.createElement("span");

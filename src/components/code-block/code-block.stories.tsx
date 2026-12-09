@@ -10,14 +10,8 @@ const meta = {
 
 submitForReview(message);`,
 	},
-	argTypes: {
-		children: { control: "text" },
-	},
-	parameters: {
-		controls: {
-			include: ["children"],
-		},
-	},
+	argTypes: { children: { control: "text" } },
+	parameters: { controls: { include: ["children"] } },
 	decorators: [
 		(Story) => (
 			<Box maxWidth="22rem">

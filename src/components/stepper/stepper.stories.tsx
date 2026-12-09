@@ -3,9 +3,82 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Fragment, useState, type ReactNode } from "react";
 import { Button } from "@/components/button/button";
 import { Box, Stack } from "@/components/layout/layout";
-import { Separator } from "@/components/separator/separator";
-import { Text } from "@/components/text/text";
-import { Stepper, type StepperOrientation, type StepperStatus, type StepperValue } from "./stepper";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
+import {
+	Stepper,
+	type StepperOrientation,
+	type StepperRootProps,
+	type StepperStatus,
+	type StepperStepProps,
+	type StepperValue,
+} from "./stepper";
+
+type StepData = Omit<StepperStepProps, "children"> & {
+	title: string;
+	description: string;
+	marker?: ReactNode;
+	panel?: string;
+};
+
+/** Returns the steps as direct List children so Stepper can count them for heading widths. */
+function renderSteps(steps: readonly StepData[]) {
+	return steps.map(({ title, description, marker, panel: _panel, ...step }, index) => (
+		<Stepper.Step key={step.value} {...step}>
+			<Stepper.Marker>{marker ?? index + 1}</Stepper.Marker>
+			<Stepper.Heading>
+				<Stepper.Title>{title}</Stepper.Title>
+				<Stepper.Description>{description}</Stepper.Description>
+			</Stepper.Heading>
+		</Stepper.Step>
+	));
+}
+
+function Panels({ steps }: { steps: readonly StepData[] }) {
+	return (
+		<Stepper.Content>
+			{steps.map((step) => (
+				<Stepper.Panel key={step.value} value={step.value}>
+					{step.panel}
+				</Stepper.Panel>
+			))}
+		</Stepper.Content>
+	);
+}
+
+function Example({
+	label,
+	steps,
+	...props
+}: StepperRootProps & { label: string; steps: readonly StepData[] }) {
+	return (
+		<Stepper.Root {...props}>
+			<Stepper.List aria-label={label}>{renderSteps(steps)}</Stepper.List>
+			<Panels steps={steps} />
+		</Stepper.Root>
+	);
+}
+
+const accountSteps = [
+	{
+		value: "profile",
+		title: "Profile",
+		description: "Add your personal details.",
+		status: "completed",
+		panel: "Enter the name and contact details that should appear on the account.",
+	},
+	{
+		value: "security",
+		title: "Security",
+		description: "Choose authentication options.",
+		panel: "Select a password and a second factor before continuing.",
+	},
+	{
+		value: "billing",
+		title: "Billing",
+		description: "Add a payment method.",
+		panel: "Choose how this workspace will be billed.",
+	},
+] as const satisfies readonly StepData[];
 
 const markerOptions = {
 	Number: null,
@@ -35,31 +108,13 @@ const meta = {
 	},
 	argTypes: {
 		_completeOnVisit: {
-			control: "boolean",
 			description:
 				"Stepper.Step.completeOnVisit optionally displays a visited step as completed. It does not validate data or authorize progression.",
-			name: "_completeOnVisit",
 		},
-		_locked: { control: "boolean", name: "_locked" },
-		_marker: {
-			control: "select",
-			mapping: markerOptions,
-			name: "_marker",
-			options: Object.keys(markerOptions),
-		},
-		_status: {
-			control: "inline-radio",
-			name: "_status",
-			options: ["incomplete", "completed", "invalid"],
-		},
-		defaultValue: {
-			control: "select",
-			options: ["profile", "security", "billing"],
-		},
-		orientation: {
-			control: "inline-radio",
-			options: ["horizontal", "vertical"],
-		},
+		_marker: { control: "select", mapping: markerOptions, options: Object.keys(markerOptions) },
+		_status: { control: "inline-radio", options: ["incomplete", "completed", "invalid"] },
+		defaultValue: { control: "select", options: ["profile", "security", "billing"] },
+		orientation: { control: "inline-radio", options: ["horizontal", "vertical"] },
 	},
 	parameters: {
 		docs: {
@@ -85,283 +140,171 @@ export default meta;
 type Story = StoryObj<StepperPlaygroundArgs>;
 
 export const Playground: Story = {
-	render: (args) => (
-		<Stepper.Root
-			key={`${args.defaultValue}-${args.orientation}`}
-			defaultValue={args.defaultValue}
-			orientation={args.orientation}
-		>
-			<Stepper.List aria-label="Account setup progress">
-				<AccountStep
-					completeOnVisit={args._completeOnVisit}
-					description="Add your personal details."
-					marker={1}
-					status="completed"
-					title="Profile"
-					value="profile"
-				/>
-				<AccountStep
-					completeOnVisit={args._completeOnVisit}
-					description="Choose authentication options."
-					marker={args._marker ?? 2}
-					status={args._status}
-					title="Security"
-					value="security"
-				/>
-				<AccountStep
-					completeOnVisit={args._completeOnVisit}
-					description="Add a payment method."
-					disabled={args._locked}
-					marker={3}
-					title="Billing"
-					value="billing"
-				/>
-			</Stepper.List>
-			<AccountPanels />
-		</Stepper.Root>
-	),
+	render: (args) => {
+		const [profile, security, billing] = accountSteps;
+		const completeOnVisit = args._completeOnVisit;
+		return (
+			<Example
+				key={`${args.defaultValue}-${args.orientation}`}
+				defaultValue={args.defaultValue}
+				label="Account setup progress"
+				orientation={args.orientation}
+				steps={[
+					{ ...profile, completeOnVisit },
+					{ ...security, completeOnVisit, marker: args._marker, status: args._status },
+					{ ...billing, completeOnVisit, disabled: args._locked },
+				]}
+			/>
+		);
+	},
 };
 
 export const Orientations: Story = {
 	parameters: { controls: { disable: true } },
-	render: () => (
-		<Stack gap={8}>
-			<Stack data-testid="horizontal-stepper" gap={2} minWidth={0}>
-				<Text color="muted" size="1">
-					Horizontal
-				</Text>
-				<ExampleStepper />
-			</Stack>
-			<Separator />
-			<Stack data-testid="two-step-stepper" gap={2} minWidth={0}>
-				<Text color="muted" size="1">
-					Two steps
-				</Text>
-				<Stepper.Root defaultValue="profile">
-					<Stepper.List aria-label="Two-step setup">
-						<AccountStep
-							description="Add your personal details."
-							marker={1}
-							title="Profile"
-							value="profile"
+	render: () => {
+		const [profile, security, billing] = accountSteps;
+		const steps = [
+			profile,
+			{ ...security, marker: <IconShieldCheck size="1em" aria-hidden /> },
+			billing,
+		];
+		return (
+			<Specimens>
+				<Specimen fill label="Horizontal">
+					<Box data-testid="horizontal-stepper" minWidth={0}>
+						<Example defaultValue="profile" label="Account setup progress" steps={steps} />
+					</Box>
+				</Specimen>
+				<Specimen fill label="Two steps">
+					<Box data-testid="two-step-stepper" minWidth={0}>
+						<Example
+							defaultValue="profile"
+							label="Two-step setup"
+							steps={[
+								{ ...profile, status: "incomplete" },
+								{
+									...billing,
+									title: "Billing and invoices",
+									description: "Choose how this workspace will be billed going forward.",
+								},
+							]}
 						/>
-						<AccountStep
-							description="Choose how this workspace will be billed going forward."
-							marker={2}
-							title="Billing and invoices"
-							value="billing"
+					</Box>
+				</Specimen>
+				<Specimen fill label="Vertical">
+					<Box data-testid="vertical-stepper" minWidth={0}>
+						<Example
+							defaultValue="security"
+							label="Account setup progress"
+							orientation="vertical"
+							steps={steps}
 						/>
-					</Stepper.List>
-					<Stepper.Content>
-						<Stepper.Panel value="profile">
-							Enter the name and contact details that should appear on the account.
-						</Stepper.Panel>
-						<Stepper.Panel value="billing">Choose how this workspace will be billed.</Stepper.Panel>
-					</Stepper.Content>
-				</Stepper.Root>
-			</Stack>
-			<Separator />
-			<Stack data-testid="vertical-stepper" gap={2} minWidth={0}>
-				<Text color="muted" size="1">
-					Vertical
-				</Text>
-				<ExampleStepper defaultValue="security" orientation="vertical" />
-			</Stack>
-		</Stack>
-	),
+					</Box>
+				</Specimen>
+			</Specimens>
+		);
+	},
 };
+
+const verificationSteps = [
+	{
+		value: "account",
+		title: "Account",
+		description: "Saved contact details.",
+		status: "completed",
+		panel: "Account details are complete.",
+	},
+	{
+		value: "review",
+		title: "Review submitted account information",
+		description: "Confirm the submitted information matches the saved account profile.",
+		panel: "Review the submitted profile before continuing.",
+	},
+	{
+		value: "billing",
+		title: "Billing",
+		description: "Not started yet.",
+		panel: "Billing is still incomplete.",
+	},
+	{
+		value: "documents",
+		title: "Supporting documents checklist",
+		description: "A required document is missing from the verification packet.",
+		status: "invalid",
+		panel: "Upload the missing identity document.",
+	},
+	{
+		value: "finish",
+		title: "Finish",
+		description: "Unlocks after billing is complete.",
+		disabled: true,
+		panel: "This step stays locked until billing is complete.",
+	},
+] as const satisfies readonly StepData[];
+
+const guideSteps: StepData[] = [
+	{
+		value: "overview",
+		title: "Overview",
+		description: "Read the workspace overview.",
+		panel: "This guide step displays as completed when opened.",
+	},
+	{
+		value: "permissions",
+		title: "Permissions",
+		description: "Review the required permissions.",
+		panel: "Visiting this step does not confirm that permissions have been granted.",
+	},
+	{
+		value: "done",
+		title: "Done",
+		description: "Finish the setup checklist.",
+		panel: "The last informational step.",
+	},
+].map((step) => ({ ...step, completeOnVisit: true }));
 
 export const States: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={8} minWidth={0}>
-			<Stack data-testid="states-stepper" gap={2} minWidth={0}>
-				<Text color="muted" size="1">
-					Completed, current, incomplete, invalid, and locked
-				</Text>
-				<Stepper.Root defaultValue="review">
-					<Stepper.List aria-label="Verification progress">
-						<AccountStep
-							description="Saved contact details."
-							marker={1}
-							status="completed"
-							title="Account"
-							value="account"
-						/>
-						<AccountStep
-							description="Confirm the submitted information matches the saved account profile."
-							marker={2}
-							title="Review submitted account information"
-							value="review"
-						/>
-						<AccountStep
-							description="Not started yet."
-							marker={3}
-							title="Billing"
-							value="billing"
-						/>
-						<AccountStep
-							description="A required document is missing from the verification packet."
-							marker={4}
-							status="invalid"
-							title="Supporting documents checklist"
-							value="documents"
-						/>
-						<AccountStep
-							description="Unlocks after billing is complete."
-							disabled
-							marker={5}
-							title="Finish"
-							value="finish"
-						/>
-					</Stepper.List>
-					<Stepper.Content>
-						<Stepper.Panel value="account">Account details are complete.</Stepper.Panel>
-						<Stepper.Panel value="review">
-							Review the submitted profile before continuing.
-						</Stepper.Panel>
-						<Stepper.Panel value="billing">Billing is still incomplete.</Stepper.Panel>
-						<Stepper.Panel value="documents">Upload the missing identity document.</Stepper.Panel>
-						<Stepper.Panel value="finish">
-							This step stays locked until billing is complete.
-						</Stepper.Panel>
-					</Stepper.Content>
-				</Stepper.Root>
-			</Stack>
-			<Separator />
-			<Stack data-testid="complete-on-visit-stepper" gap={2} minWidth={0}>
-				<Text color="muted" size="1">
-					Informational steps display as completed on visit
-				</Text>
-				<Stepper.Root defaultValue="overview">
-					<Stepper.List aria-label="Guide progress">
-						<Fragment>
-							<AccountStep
-								completeOnVisit
-								description="Read the workspace overview."
-								marker={1}
-								title="Overview"
-								value="overview"
-							/>
-							<AccountStep
-								completeOnVisit
-								description="Review the required permissions."
-								marker={2}
-								title="Permissions"
-								value="permissions"
-							/>
-							<AccountStep
-								completeOnVisit
-								description="Finish the setup checklist."
-								marker={3}
-								title="Done"
-								value="done"
-							/>
-						</Fragment>
-					</Stepper.List>
-					<Stepper.Content>
-						<Stepper.Panel value="overview">
-							This guide step displays as completed when opened.
-						</Stepper.Panel>
-						<Stepper.Panel value="permissions">
-							Visiting this step does not confirm that permissions have been granted.
-						</Stepper.Panel>
-						<Stepper.Panel value="done">The last informational step.</Stepper.Panel>
-					</Stepper.Content>
-				</Stepper.Root>
-			</Stack>
-		</Stack>
+		<Specimens>
+			<Specimen fill label="Completed, current, incomplete, invalid, and locked">
+				<Box data-testid="states-stepper" minWidth={0}>
+					<Example defaultValue="review" label="Verification progress" steps={verificationSteps} />
+				</Box>
+			</Specimen>
+			<Specimen fill label="Informational steps display as completed on visit">
+				<Box data-testid="complete-on-visit-stepper" minWidth={0}>
+					<Stepper.Root defaultValue="overview">
+						<Stepper.List aria-label="Guide progress">
+							{/* Stepper counts steps through fragments. */}
+							<Fragment>{renderSteps(guideSteps)}</Fragment>
+						</Stepper.List>
+						<Panels steps={guideSteps} />
+					</Stepper.Root>
+				</Box>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-export const Controlled: Story = {
-	parameters: { controls: { disable: true } },
-	render: () => <ControlledStepper />,
-};
-
-export const VisitGuards: Story = {
-	parameters: { controls: { disable: true } },
-	render: () => (
-		<Stack gap={6}>
-			<Stepper.Root
-				defaultValue="profile"
-				onValueChange={(_, eventDetails) => eventDetails.cancel()}
-			>
-				<Stepper.List aria-label="Canceled visit guard">
-					<VisitGuardSteps />
-				</Stepper.List>
-			</Stepper.Root>
-			<Stepper.Root onValueChange={() => {}} value="profile">
-				<Stepper.List aria-label="Controlled visit guard">
-					<VisitGuardSteps />
-				</Stepper.List>
-			</Stepper.Root>
-		</Stack>
-	),
-};
-
-function VisitGuardSteps() {
-	return (
-		<>
-			<AccountStep
-				completeOnVisit
-				description="The accepted step."
-				marker={1}
-				title="Profile"
-				value="profile"
-			/>
-			<AccountStep
-				completeOnVisit
-				description="The rejected step."
-				marker={2}
-				title="Security"
-				value="security"
-			/>
-		</>
-	);
-}
 
 function ControlledStepper() {
-	const values = ["profile", "security", "billing"] as const;
+	const values = accountSteps.map((step) => step.value);
 	const [value, setValue] = useState<StepperValue>(values[0]);
 	const [billingLocked, setBillingLocked] = useState(true);
 	const index = values.findIndex((candidate) => candidate === value);
 	const previous = values[index - 1];
 	const next = values[index + 1];
+	const [profile, security, billing] = accountSteps;
 
 	return (
-		<Stepper.Root
-			onValueChange={(nextValue) => {
-				if (nextValue != null) {
-					setValue(nextValue);
-				}
-			}}
-			value={value}
-		>
-			<Stepper.List aria-label="Controlled account setup">
-				<AccountStep
-					description="Add your personal details."
-					marker={1}
-					status="completed"
-					title="Profile"
-					value="profile"
-				/>
-				<AccountStep
-					description="Choose authentication options."
-					marker={2}
-					title="Security"
-					value="security"
-				/>
-				<AccountStep
-					description="Add a payment method."
-					disabled={billingLocked}
-					marker={3}
-					title="Billing"
-					value="billing"
-				/>
-			</Stepper.List>
-			<AccountPanels />
-			<Stack gap={2} mt={4} orientation="horizontal">
+		<Stack gap={4}>
+			<Example
+				label="Controlled account setup"
+				onValueChange={(nextValue) => nextValue != null && setValue(nextValue)}
+				steps={[profile, security, { ...billing, disabled: billingLocked }]}
+				value={value}
+			/>
+			<Stack gap={2} orientation="horizontal">
 				<Button
 					data-testid="stepper-back"
 					disabled={previous == null}
@@ -385,88 +328,38 @@ function ControlledStepper() {
 					{billingLocked ? "Unlock billing" : "Lock billing"}
 				</Button>
 			</Stack>
-		</Stepper.Root>
+		</Stack>
 	);
 }
 
-function ExampleStepper({
-	defaultValue = "profile",
-	orientation = "horizontal",
-}: {
-	defaultValue?: StepperValue;
-	orientation?: StepperOrientation;
-}) {
-	return (
-		<Stepper.Root defaultValue={defaultValue} orientation={orientation}>
-			<Stepper.List aria-label="Account setup progress">
-				<AccountStep
-					description="Add your personal details."
-					marker={1}
-					status="completed"
-					title="Profile"
-					value="profile"
-				/>
-				<AccountStep
-					description="Choose authentication options."
-					marker={<IconShieldCheck size="1em" aria-hidden />}
-					title="Security"
-					value="security"
-				/>
-				<AccountStep
-					description="Add a payment method for the workspace."
-					marker={3}
-					title="Billing"
-					value="billing"
-				/>
-			</Stepper.List>
-			<AccountPanels />
-		</Stepper.Root>
-	);
-}
+export const Controlled: Story = {
+	parameters: { controls: { disable: true } },
+	render: () => <ControlledStepper />,
+};
 
-function AccountStep({
-	completeOnVisit,
-	description,
-	disabled,
-	marker,
-	status,
-	title,
-	value,
-}: {
-	completeOnVisit?: boolean;
-	description: string;
-	disabled?: boolean;
-	marker: ReactNode;
-	status?: StepperStatus;
-	title: string;
-	value: StepperValue;
-}) {
-	return (
-		<Stepper.Step
-			completeOnVisit={completeOnVisit}
-			disabled={disabled}
-			status={status}
-			value={value}
-		>
-			<Stepper.Marker>{marker}</Stepper.Marker>
-			<Stepper.Heading>
-				<Stepper.Title>{title}</Stepper.Title>
-				<Stepper.Description>{description}</Stepper.Description>
-			</Stepper.Heading>
-		</Stepper.Step>
-	);
-}
+const visitGuardSteps: StepData[] = [
+	{ value: "profile", title: "Profile", description: "The accepted step." },
+	{ value: "security", title: "Security", description: "The rejected step." },
+].map((step) => ({ ...step, completeOnVisit: true }));
 
-function AccountPanels() {
-	return (
-		<Stepper.Content>
-			<Stepper.Panel value="profile">
-				Enter the name and contact details that should appear on the account.
-			</Stepper.Panel>
-			<Stepper.Panel value="security">
-				Select a password and a second factor before continuing.
-			</Stepper.Panel>
-			<Stepper.Panel value="billing">Choose how this workspace will be billed.</Stepper.Panel>
-		</Stepper.Content>
-	);
-}
+export const VisitGuards: Story = {
+	parameters: { controls: { disable: true } },
+	render: () => (
+		<Specimens>
+			<Specimen fill label="Canceled uncontrolled change">
+				<Stepper.Root defaultValue="profile" onValueChange={(_, details) => details.cancel()}>
+					<Stepper.List aria-label="Canceled visit guard">
+						{renderSteps(visitGuardSteps)}
+					</Stepper.List>
+				</Stepper.Root>
+			</Specimen>
+			<Specimen fill label="Controlled value that ignores changes">
+				<Stepper.Root onValueChange={() => {}} value="profile">
+					<Stepper.List aria-label="Controlled visit guard">
+						{renderSteps(visitGuardSteps)}
+					</Stepper.List>
+				</Stepper.Root>
+			</Specimen>
+		</Specimens>
+	),
+};

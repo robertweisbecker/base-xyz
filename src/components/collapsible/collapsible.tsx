@@ -6,146 +6,76 @@ import { media } from "@/styles/constants.stylex";
 import { tokens } from "@/theme/tokens.stylex";
 import { focusRing } from "@/styles/recipes/focus";
 import type { ButtonShape, ButtonSize } from "@/components/button/button";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
-import { attrJoin } from "@/utils/attr-join";
+import { rootProps, type BaseStyleProps, type RootStyleProps } from "@/styles/props/base";
 
 const HOVER_WHEN_INACTIVE = ":hover:not([data-disabled]):not([data-panel-open])";
 
-type PartStyleProps = BaseStyleProps & {
-	className?: string;
-};
+type PartProps<T> = Omit<T, keyof RootStyleProps> & BaseStyleProps & { className?: string };
 
-export type CollapsibleRootProps = Omit<
-	BaseCollapsible.Root.Props,
-	"className" | "style" | keyof MarginProps
-> &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
-	};
-
+export type CollapsibleRootProps = Omit<BaseCollapsible.Root.Props, keyof RootStyleProps> &
+	RootStyleProps;
 export type CollapsibleTriggerSize = ButtonSize;
 export type CollapsibleTriggerShape = Extract<ButtonShape, "default" | "square">;
 export type CollapsibleTriggerVariant = "default" | "link";
+export type CollapsibleTriggerProps = PartProps<BaseCollapsible.Trigger.Props> & {
+	size?: CollapsibleTriggerSize;
+	shape?: CollapsibleTriggerShape;
+	variant?: CollapsibleTriggerVariant;
+};
+export type CollapsiblePanelProps = PartProps<BaseCollapsible.Panel.Props>;
+export type CollapsibleContentProps = PartProps<ComponentProps<"div">>;
+export type CollapsibleIconProps = PartProps<ComponentProps<"span">> & { side?: "start" | "end" };
 
-export type CollapsibleTriggerProps = Omit<BaseCollapsible.Trigger.Props, "className" | "style"> &
-	PartStyleProps & {
-		size?: CollapsibleTriggerSize;
-		shape?: CollapsibleTriggerShape;
-		variant?: CollapsibleTriggerVariant;
-	};
-
-export type CollapsiblePanelProps = Omit<BaseCollapsible.Panel.Props, "className" | "style"> &
-	PartStyleProps;
-export type CollapsibleContentProps = Omit<ComponentProps<"div">, "className" | "style"> &
-	PartStyleProps;
-export type CollapsibleIconProps = Omit<ComponentProps<"span">, "className" | "style"> &
-	PartStyleProps & {
-		side?: "start" | "end";
-	};
-
-export function Root({ ref, className, style, xstyle, ...props }: CollapsibleRootProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(collapsibleParts.root, marginStyles, xstyle);
-
-	return (
-		<BaseCollapsible.Root
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...rest}
-		/>
-	);
+function Root(props: CollapsibleRootProps) {
+	return <BaseCollapsible.Root {...rootProps(props, collapsibleParts.root)} />;
 }
 
-export function Trigger({
-	ref,
-	className,
-	style,
-	xstyle,
-	render,
+function Trigger({
 	shape = "default",
 	size = "md",
-	type = "button",
 	variant = "default",
 	...props
 }: CollapsibleTriggerProps) {
-	const sx = stylex.props(
-		collapsibleParts.trigger,
-		triggerSizes[size],
-		triggerShapes[shape],
-		variant === "link" && triggerVariants.link,
-		focusRing.offset,
-		stylex.defaultMarker(),
-		xstyle,
-	);
-
 	return (
 		<BaseCollapsible.Trigger
-			ref={ref}
-			render={render}
-			type={type}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
+			type="button"
+			{...rootProps(
+				props,
+				collapsibleParts.trigger,
+				triggerSizes[size],
+				triggerShapes[shape],
+				variant === "link" && triggerVariants.link,
+				focusRing.offset,
+				stylex.defaultMarker(),
+			)}
 		/>
 	);
 }
 
-export function Panel({ ref, className, style, xstyle, ...props }: CollapsiblePanelProps) {
-	const sx = stylex.props(collapsibleParts.panel, xstyle);
-
-	return (
-		<BaseCollapsible.Panel
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+function Panel(props: CollapsiblePanelProps) {
+	return <BaseCollapsible.Panel {...rootProps(props, collapsibleParts.panel)} />;
 }
 
-export function Content({ ref, className, style, xstyle, ...props }: CollapsibleContentProps) {
-	const sx = stylex.props(collapsibleParts.content, xstyle);
-
-	return (
-		<div
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+function Content(props: CollapsibleContentProps) {
+	return <div {...rootProps(props, collapsibleParts.content)} />;
 }
 
-export function Icon({
-	ref,
-	children,
-	className,
-	style,
-	xstyle,
-	side = "end",
-	...props
-}: CollapsibleIconProps) {
-	const sx = stylex.props(
-		collapsibleParts.icon,
-		side === "start" ? collapsibleParts.iconAtStart : collapsibleParts.iconAtEnd,
-		xstyle,
-	);
-
+function Icon({ children, side = "end", ...props }: CollapsibleIconProps) {
 	return (
 		<span
-			ref={ref}
 			aria-hidden
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
+			{...rootProps(
+				props,
+				collapsibleParts.icon,
+				side === "start" ? collapsibleParts.iconAtStart : collapsibleParts.iconAtEnd,
+			)}
 		>
 			{children ?? <IconChevronDown size="1em" />}
 		</span>
 	);
 }
+
+export const Collapsible = { Root, Trigger, Panel, Content, Icon } as const;
 
 const collapsibleParts = stylex.create({
 	root: {
@@ -313,11 +243,3 @@ const triggerVariants = stylex.create({
 		width: "fit-content",
 	},
 });
-
-export const Collapsible = {
-	Root,
-	Trigger,
-	Panel,
-	Content,
-	Icon,
-} as const;

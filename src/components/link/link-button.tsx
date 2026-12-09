@@ -2,25 +2,20 @@ import { useRender } from "@base-ui/react/use-render";
 import type { ReactNode } from "react";
 import { renderButtonSlot } from "@/components/button/button-slot";
 import {
-	getButtonRootStyleProps,
+	buttonRootStyles,
 	type ButtonShape,
 	type ButtonSize,
 	type ButtonVariant,
 } from "@/components/button/button.stylex";
-import { mergeStyle } from "@/styles/props/base";
-import { extractMarginProps } from "@/styles/props/spacing.stylex";
-import { attrJoin } from "@/utils/attr-join";
-import type { LinkProps } from "./link";
-import { externalLinkIndicator, resolveExternalLinkProps } from "./link-utils";
+import { rootProps } from "@/styles/props/base";
+import { externalLinkIndicator, externalLinkProps, type LinkProps } from "./link";
 
 export type LinkButtonProps = Omit<LinkProps, "color"> & {
 	render?: useRender.RenderProp;
 	variant?: ButtonVariant;
 	size?: ButtonSize;
 	shape?: ButtonShape;
-	/** Visual content positioned before the label. */
 	startSlot?: ReactNode;
-	/** Visual content positioned after the label. */
 	endSlot?: ReactNode;
 };
 
@@ -28,35 +23,24 @@ export type LinkButtonProps = Omit<LinkProps, "color"> & {
 export function LinkButton({
 	ref,
 	children,
-	className,
 	external = false,
 	rel,
 	render,
-	style,
 	target,
 	variant = "primary",
 	size = "md",
 	shape = "default",
 	startSlot,
-	endSlot,
-	xstyle,
+	endSlot = external ? externalLinkIndicator : undefined,
 	...props
 }: LinkButtonProps) {
-	const resolvedLinkProps = resolveExternalLinkProps({ external, rel, target });
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = getButtonRootStyleProps({ variant, size, shape }, [marginStyles, xstyle]);
-	const resolvedEndSlot = endSlot === undefined && external ? externalLinkIndicator : endSlot;
-
-	return useRender<{}, HTMLAnchorElement>({
+	return useRender({
 		defaultTagName: "a",
 		ref,
 		render,
 		props: {
-			...rest,
-			className: attrJoin(sx.className, className),
-			style: mergeStyle(sx.style, style),
-			rel: resolvedLinkProps.rel,
-			target: resolvedLinkProps.target,
+			...rootProps(props, ...buttonRootStyles({ variant, size, shape })),
+			...externalLinkProps(external, rel, target),
 			"data-shape": shape,
 			"data-size": size,
 			"data-variant": variant,
@@ -64,7 +48,7 @@ export function LinkButton({
 				<>
 					{renderButtonSlot(startSlot, "start", size, variant, false)}
 					{children}
-					{renderButtonSlot(resolvedEndSlot, "end", size, variant, false)}
+					{renderButtonSlot(endSlot, "end", size, variant, false)}
 				</>
 			),
 		},

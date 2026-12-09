@@ -1,15 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as stylex from "@stylexjs/stylex";
-import { tokens } from "@/theme/tokens.stylex";
-import { Box, Grid, Stack } from "@/components/layout/layout";
-import { Code } from "@/components/code/code";
-import { CodeBlock } from "@/components/code-block/code-block";
-import { Heading } from "@/components/heading/heading";
-import { Separator } from "@/components/separator/separator";
+import { Box, Stack } from "@/components/layout/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Text } from "./text";
 import { textStyles } from "./text.stylex";
 
 const sizeOptions = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
+const fontFamilies = ["sans", "serif", "mono"] as const;
+const fontWeights = ["regular", "medium", "semibold", "bold"] as const;
+const colors = ["default", "subtle", "muted", "accent", "error", "success", "warning"] as const;
 
 const meta = {
 	title: "Components/Text",
@@ -35,34 +34,11 @@ const meta = {
 	argTypes: {
 		children: { control: "text" },
 		size: { control: "select", options: sizeOptions },
-		fontFamily: { control: "inline-radio", options: ["sans", "serif", "mono"] },
-		fontWeight: { control: "select", options: ["regular", "medium", "semibold", "bold"] },
-		color: {
-			control: "select",
-			options: [
-				"default",
-				"subtle",
-				"muted",
-				"accent",
-				"error",
-				"success",
-				"warning",
-				"inverse",
-				"inverse-muted",
-				"inherit",
-			],
-		},
+		fontFamily: { control: "inline-radio", options: fontFamilies },
+		fontWeight: { control: "select", options: fontWeights },
+		color: { control: "select", options: [...colors, "inverse", "inverse-muted", "inherit"] },
 		textAlign: { control: "inline-radio", options: ["start", "center", "end", "justify"] },
 		wrap: { control: "inline-radio", options: ["wrap", "nowrap", "pretty", "balance"] },
-		truncate: { control: "boolean" },
-		m: { control: false },
-		mb: { control: false },
-		ms: { control: false },
-		me: { control: false },
-		mt: { control: false },
-		mx: { control: false },
-		my: { control: false },
-		render: { control: false },
 	},
 	parameters: {
 		controls: {
@@ -92,125 +68,75 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-export const Layout: Story = {
+export const Sizes: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Box maxWidth="720px">
-			<Heading mb={3} textAlign="center" size="4">
-				Logical, token-backed spacing
-			</Heading>
-			<Text ms={4} textAlign="center">
-				This text uses logical inline spacing and scalar alignment.
-			</Text>
-		</Box>
-	),
-};
-
-export const Sizes: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
-	render: () => (
-		<Stack gap={3}>
+		<Specimens>
 			{sizeOptions.map((size) => (
-				<Grid key={size} align="baseline" gap={4} xstyle={storyStyles.specimen}>
-					<Text size="1" color="muted" fontFamily="mono">
-						{size}
-					</Text>
+				<Specimen key={size} label={`Size ${size}`}>
 					<Text size={size}>Text size {size}</Text>
-				</Grid>
+				</Specimen>
 			))}
-		</Stack>
+		</Specimens>
 	),
 };
 
 export const Styles: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Grid gap={3} xstyle={storyStyles.styleGrid}>
-			{(["sans", "serif", "mono"] as const).flatMap((fontFamily) =>
-				(["regular", "medium", "semibold", "bold"] as const).map((fontWeight) => (
-					<Text
-						key={`${fontFamily}-${fontWeight}`}
-						fontFamily={fontFamily}
-						fontWeight={fontWeight}
-						size="3"
-					>
-						{fontFamily} · {fontWeight}
-					</Text>
-				)),
-			)}
-		</Grid>
+		<Specimens>
+			{fontFamilies.map((fontFamily) => (
+				<Specimen key={fontFamily} label={fontFamily}>
+					<Stack orientation="horizontal" gap={3} wrap="wrap" align="center">
+						{fontWeights.map((fontWeight) => (
+							<Text key={fontWeight} fontFamily={fontFamily} fontWeight={fontWeight} size="3">
+								{fontWeight}
+							</Text>
+						))}
+					</Stack>
+				</Specimen>
+			))}
+		</Specimens>
 	),
 };
 
 export const Colors: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={3}>
-			{(["default", "subtle", "muted", "accent", "error", "success", "warning"] as const).map(
-				(textColor) => (
-					<Text key={textColor} color={textColor} fontWeight="medium">
-						{textColor}
-					</Text>
-				),
-			)}
-		</Stack>
+		<Specimens>
+			<Specimen label="Colors">
+				<Stack gap={3}>
+					{colors.map((color) => (
+						<Text key={color} color={color} fontWeight="medium">
+							{color}
+						</Text>
+					))}
+				</Stack>
+			</Specimen>
+			<Specimen label="Inverse" fill>
+				<Box bg="inverse" p={3}>
+					<Text color="inverse">inverse</Text>
+					<Text color="inverse-muted">inverse-muted</Text>
+				</Box>
+			</Specimen>
+		</Specimens>
 	),
 };
 
 export const Rendering: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={8}>
-			<Stack gap={3}>
-				<Heading render={<h2 />} size="4">
-					Rendering as another element
-				</Heading>
-				<Text render={<label htmlFor="workspace-name" />} fontWeight="medium">
-					Render <Code>Text</Code> as a label
+		<Specimens>
+			<Specimen label="Rendered as a label with logical margin and alignment">
+				<Text render={<label />} fontWeight="medium" ms={4} textAlign="center">
+					Workspace name <input />
 				</Text>
-				<input id="workspace-name" {...stylex.props(storyStyles.input)} />
-			</Stack>
-			<Separator />
-			<Stack gap={3}>
-				<Heading render={<h2 />} size="4">
-					Exported text styles
-				</Heading>
-				<Text size="2">
-					Use the exported StyleX compositions when another component needs the same typography
-					without nesting Text.
-				</Text>
-				<span {...stylex.props(textStyles.body)}>Body styles on a span</span>
-				<CodeBlock>stylex.props(textStyles.body)</CodeBlock>
-				<span {...stylex.props(textStyles.label)}>Label styles on a span</span>
-				<CodeBlock>stylex.props(textStyles.label)</CodeBlock>
-				<code {...stylex.props(textStyles.code)}>Code styles on a code element</code>
-				<CodeBlock>stylex.props(textStyles.code)</CodeBlock>
-			</Stack>
-		</Stack>
+			</Specimen>
+			<Specimen label="Exported text styles on native elements">
+				<span {...stylex.props(textStyles.body)}>textStyles.body</span>
+				<span {...stylex.props(textStyles.label)}>textStyles.label</span>
+				<code {...stylex.props(textStyles.code)}>textStyles.code</code>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-const storyStyles = stylex.create({
-	styleGrid: {
-		gridTemplateColumns: "repeat(auto-fit, minmax(12rem, 1fr))",
-	},
-	specimen: {
-		gridTemplateColumns: `${tokens["--space-6"]} minmax(0, 1fr)`,
-	},
-	input: {
-		borderColor: tokens["--border-input"],
-		borderRadius: "0.4375rem",
-		borderStyle: "solid",
-		borderWidth: "1px",
-		paddingInline: tokens["--space-2"],
-		minHeight: tokens["--space-8"],
-	},
-});

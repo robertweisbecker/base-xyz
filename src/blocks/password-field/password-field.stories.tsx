@@ -1,213 +1,124 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
-import { Separator } from "@/components";
-import { Box, Grid, Stack } from "@/components/layout/layout";
-import { Text } from "@/components/text/text";
-import { breakpoints } from "@/styles/constants.stylex";
+import { useState, type ComponentProps } from "react";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 
 import { PasswordField } from "./password-field";
-
-const passwordRequirements = [/.{8,}/, /[0-9]/, /[a-z]/, /[A-Z]/] as const;
 
 const meta = {
 	title: "Blocks/Password field",
 	component: PasswordField.Root,
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 } satisfies Meta<typeof PasswordField.Root>;
 
 export default meta;
 type Story = StoryObj;
 
-export const Examples: Story = {
-	render: () => (
-		<Stack gap={8}>
-			<StorySection title="Sign in">
-				<Box maxWidth="32rem">
-					<PasswordField.Root>
-						<PasswordField.Label>Password</PasswordField.Label>
-						<PasswordField.Control>
-							<PasswordField.Input
-								autoComplete="current-password"
-								placeholder="Enter your password"
-							/>
-							<PasswordField.Actions>
-								<PasswordField.VisibilityToggle />
-							</PasswordField.Actions>
-						</PasswordField.Control>
-						<PasswordField.Description>
-							Enter the password for your account.
-						</PasswordField.Description>
-					</PasswordField.Root>
-				</Box>
-			</StorySection>
-
-			<Separator />
-
-			<StorySection title="Password strength">
-				<Box maxWidth="32rem">
-					<PasswordField.Root data-testid="uncontrolled-password" defaultValue="Password">
-						<PasswordField.Label>Create a password</PasswordField.Label>
-						<PasswordField.Control>
-							<PasswordField.Input autoComplete="new-password" placeholder="Enter a password" />
-							<PasswordField.Actions>
-								<PasswordField.VisibilityToggle />
-							</PasswordField.Actions>
-						</PasswordField.Control>
-						<PasswordField.Description>
-							Min. 8 characters with at least one of each: uppercase, lowercase, number.
-						</PasswordField.Description>
-						<PasswordField.Meter requirements={passwordRequirements} />
-					</PasswordField.Root>
-				</Box>
-			</StorySection>
-
-			<Separator />
-
-			<StorySection title="Controlled value and visibility">
-				<ControlledExample />
-			</StorySection>
-
-			<Separator />
-
-			<StorySection title="States">
-				<Grid gap={8} maxWidth="56rem" xstyle={storyParts.statesGrid}>
-					<State title="Empty">
-						<PasswordExample label="Password" placeholder="Enter your password" />
-					</State>
-					<State title="Filled">
-						<PasswordExample label="Password" defaultValue="password123" />
-					</State>
-					<State title="Required">
-						<PasswordExample
-							label="Account password"
-							description="Required to continue."
-							placeholder="Enter your password"
-							required
-						/>
-					</State>
-					<State title="Read-only">
-						<PasswordExample label="Generated password" defaultValue="secure-pass-4821" readOnly />
-					</State>
-					<State title="Visible">
-						<PasswordExample label="Password" defaultValue="password123" defaultVisible />
-					</State>
-					<State title="Disabled">
-						<PasswordExample label="Password" defaultValue="password123" disabled />
-					</State>
-					<State title="Invalid">
-						<PasswordField.Root defaultValue="short" invalid>
-							<PasswordField.Label>New password</PasswordField.Label>
-							<PasswordField.Control>
-								<PasswordField.Input autoComplete="new-password" />
-								<PasswordField.Actions>
-									<PasswordField.VisibilityToggle />
-								</PasswordField.Actions>
-							</PasswordField.Control>
-							<PasswordField.Error>Use at least eight characters.</PasswordField.Error>
-						</PasswordField.Root>
-					</State>
-				</Grid>
-			</StorySection>
-		</Stack>
-	),
-};
-
-function PasswordExample({
+function Example({
 	label,
-	...inputProps
-}: {
+	description,
+	input,
+	meter,
+	...props
+}: ComponentProps<typeof PasswordField.Root> & {
 	label: string;
-	defaultValue?: string;
-	defaultVisible?: boolean;
 	description?: string;
-	disabled?: boolean;
-	placeholder?: string;
-	readOnly?: boolean;
-	required?: boolean;
+	input?: ComponentProps<typeof PasswordField.Input>;
+	meter?: boolean;
+	"data-testid"?: string;
 }) {
 	return (
-		<PasswordField.Root
-			defaultValue={inputProps.defaultValue}
-			defaultVisible={inputProps.defaultVisible}
-			disabled={inputProps.disabled}
-		>
+		<PasswordField.Root {...props}>
 			<PasswordField.Label>{label}</PasswordField.Label>
 			<PasswordField.Control>
-				<PasswordField.Input
-					disabled={inputProps.disabled}
-					placeholder={inputProps.placeholder}
-					readOnly={inputProps.readOnly}
-					required={inputProps.required}
-				/>
+				<PasswordField.Input {...input} />
 				<PasswordField.Actions>
-					<PasswordField.VisibilityToggle disabled={inputProps.disabled} />
+					<PasswordField.VisibilityToggle disabled={props.disabled} />
 				</PasswordField.Actions>
 			</PasswordField.Control>
-			{inputProps.description ? (
-				<PasswordField.Description>{inputProps.description}</PasswordField.Description>
+			{description ? <PasswordField.Description>{description}</PasswordField.Description> : null}
+			{meter ? <PasswordField.Meter requirements={[/.{8,}/, /[0-9]/, /[a-z]/, /[A-Z]/]} /> : null}
+			{props.invalid ? (
+				<PasswordField.Error>Use at least eight characters.</PasswordField.Error>
 			) : null}
 		</PasswordField.Root>
 	);
 }
 
-function ControlledExample() {
-	const [value, setValue] = useState("correct horse battery staple");
-	const [visible, setVisible] = useState(false);
-
-	return (
-		<Box maxWidth="32rem">
-			<PasswordField.Root
-				data-testid="controlled-password"
-				value={value}
-				onValueChange={setValue}
-				visible={visible}
-				onVisibleChange={setVisible}
-			>
-				<PasswordField.Label>API password</PasswordField.Label>
-				<PasswordField.Control>
-					<PasswordField.Input />
-					<PasswordField.Actions>
-						<PasswordField.VisibilityToggle />
-					</PasswordField.Actions>
-				</PasswordField.Control>
-				<PasswordField.Description>
-					The value and visibility state are controlled by the caller.
-				</PasswordField.Description>
-			</PasswordField.Root>
-		</Box>
-	);
-}
-
-function StorySection({ children, title }: { children: React.ReactNode; title: string }) {
-	return (
-		<Stack gap={3}>
-			<Text size="1" color="muted">
-				{title}
-			</Text>
-			{children}
-		</Stack>
-	);
-}
-
-function State({ children, title }: { children: React.ReactNode; title: string }) {
-	return (
-		<Stack gap={3}>
-			<Text size="1" color="muted">
-				{title}
-			</Text>
-			{children}
-		</Stack>
-	);
-}
-
-const storyParts = stylex.create({
-	statesGrid: {
-		gridTemplateColumns: {
-			default: "1fr",
-			[breakpoints.md]: "repeat(2, minmax(0, 1fr))",
+const states: [string, ComponentProps<typeof Example>][] = [
+	[
+		"Sign in",
+		{
+			label: "Password",
+			description: "Enter the password for your account.",
+			input: { autoComplete: "current-password", placeholder: "Enter your password" },
 		},
+	],
+	[
+		"Password strength",
+		{
+			"data-testid": "uncontrolled-password",
+			defaultValue: "Password",
+			label: "Create a password",
+			description: "Min. 8 characters with at least one of each: uppercase, lowercase, number.",
+			input: { autoComplete: "new-password", placeholder: "Enter a password" },
+			meter: true,
+		},
+	],
+	["Filled", { label: "Password", defaultValue: "password123" }],
+	[
+		"Required",
+		{
+			label: "Account password",
+			description: "Required to continue.",
+			input: { placeholder: "Enter your password", required: true },
+		},
+	],
+	[
+		"Read-only",
+		{ label: "Generated password", defaultValue: "secure-pass-4821", input: { readOnly: true } },
+	],
+	["Visible", { label: "Password", defaultValue: "password123", defaultVisible: true }],
+	[
+		"Disabled",
+		{ label: "Password", defaultValue: "password123", disabled: true, input: { disabled: true } },
+	],
+	[
+		"Invalid",
+		{
+			label: "New password",
+			defaultValue: "short",
+			invalid: true,
+			input: { autoComplete: "new-password" },
+		},
+	],
+];
+
+export const Examples: Story = {
+	render: function Render() {
+		const [value, setValue] = useState("correct horse battery staple");
+		const [visible, setVisible] = useState(false);
+		const specimens = (start: number, end?: number) =>
+			states.slice(start, end).map(([label, props]) => (
+				<Specimen key={label} label={label} fill>
+					<Example {...props} />
+				</Specimen>
+			));
+		return (
+			<Specimens>
+				{specimens(0, 2)}
+				<Specimen label="Controlled value and visibility" fill>
+					<Example
+						data-testid="controlled-password"
+						label="API password"
+						description="The value and visibility state are controlled by the caller."
+						value={value}
+						onValueChange={setValue}
+						visible={visible}
+						onVisibleChange={setVisible}
+					/>
+				</Specimen>
+				{specimens(2)}
+			</Specimens>
+		);
 	},
-});
+};

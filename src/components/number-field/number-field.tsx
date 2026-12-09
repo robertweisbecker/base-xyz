@@ -1,149 +1,105 @@
 import { NumberField as BaseNumberField } from "@base-ui/react/number-field";
-import { IconArrowX, IconMinus, IconPlus } from "fyicons";
 import * as stylex from "@stylexjs/stylex";
+import { IconArrowX, IconMinus, IconPlus } from "fyicons";
 import { createContext, useContext, type ComponentProps, type CSSProperties } from "react";
-import { media } from "@/styles/constants.stylex";
-import type { FieldSize } from "@/components/field/field.types";
+import type { PartProps } from "@/components/field/field";
 import { fieldStyles, fieldTextStyles } from "@/components/field/field.stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import type { FieldSize } from "@/components/field/field.types";
+import { media } from "@/styles/constants.stylex";
+import { rootProps, type RootStyleProps } from "@/styles/props/base";
 import { focusRing } from "@/styles/recipes/focus";
 import { pressable } from "@/styles/recipes/transitions";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
 const STEPPER_HOVER = ":hover:not([data-disabled]):not([data-readonly]):not(:active)";
 const STEPPER_ACTIVE = ":active:not([data-disabled]):not([data-readonly])";
 const INPUT_HOVER =
 	':hover:not(:focus-visible):not([aria-invalid="true"]):not([data-disabled]):not([data-invalid]):not([data-readonly]):not([readonly])';
 
-const NumberFieldSizeContext = createContext<FieldSize>("md");
-
-export type NumberFieldRootProps = Omit<
-	ComponentProps<typeof BaseNumberField.Root>,
-	"className" | "style" | keyof MarginProps
-> &
-	MarginProps &
-	BaseStyleProps & { className?: string; size?: FieldSize };
-
-export type NumberFieldControlProps = Omit<
-	ComponentProps<typeof BaseNumberField.Input>,
-	"className" | "style"
-> &
-	BaseStyleProps & {
-		className?: string;
-		/** Width of the visible input. Use "fill" or any CSS width. @default "5ch" */
-		inputWidth?: NumberFieldInputWidth;
-		decrementLabel?: string;
-		incrementLabel?: string;
-	};
-
-export type NumberFieldScrubAreaProps = Omit<
-	ComponentProps<typeof BaseNumberField.ScrubArea>,
-	"className" | "style"
-> &
-	BaseStyleProps & { className?: string };
+const SizeContext = createContext<FieldSize>("md");
 
 export type NumberFieldInputWidth = CSSProperties["width"] | "fill";
+export type NumberFieldRootProps = Omit<
+	ComponentProps<typeof BaseNumberField.Root>,
+	keyof RootStyleProps
+> &
+	RootStyleProps & { size?: FieldSize };
+export type NumberFieldControlProps = PartProps<ComponentProps<typeof BaseNumberField.Input>> & {
+	/** Width of the visible input. Use "fill" or any CSS width. @default "5ch" */
+	inputWidth?: NumberFieldInputWidth;
+	decrementLabel?: string;
+	incrementLabel?: string;
+};
+export type NumberFieldScrubAreaProps = PartProps<ComponentProps<typeof BaseNumberField.ScrubArea>>;
 
-/** Owns numeric state and the widget host. Field composition stays with the caller. */
-export function Root({ className, style, xstyle, size = "md", ...props }: NumberFieldRootProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(numberFieldParts.root, marginStyles, xstyle);
-	return (
-		<NumberFieldSizeContext.Provider value={size}>
-			<BaseNumberField.Root
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...rest}
-			/>
-		</NumberFieldSizeContext.Provider>
-	);
-}
-
-/** Input props and ref target the visible input; group and steppers remain private. */
-export function Control({
-	className,
-	style,
-	xstyle,
-	inputWidth = "5ch",
-	decrementLabel = "Decrease value",
-	incrementLabel = "Increase value",
-	...props
-}: NumberFieldControlProps) {
-	const size = useContext(NumberFieldSizeContext);
-	const sx = stylex.props(
-		fieldStyles.inputUnstyled,
-		fieldStyles.inputDefault,
-		fieldTextStyles[size],
-		numberFieldParts.input,
-		numberFieldInputPaddingSizes.default,
-		size === "lg" && numberFieldInputPaddingSizes.lg,
-		focusRing.inset,
-		numberFieldParts.inputWidth(inputWidth),
-		xstyle,
-	);
-	return (
-		<BaseNumberField.Group {...stylex.props(numberFieldParts.group, numberFieldGroupSizes[size])}>
-			<BaseNumberField.Decrement
-				aria-label={decrementLabel}
-				{...stylex.props(
-					numberFieldParts.stepper,
-					numberFieldStepperSizes[size],
-					numberFieldDecrementRadii.default,
-					size === "sm" && numberFieldDecrementRadii.sm,
-					numberFieldParts.decrement,
-					pressable.transition,
-				)}
-			>
-				<IconMinus aria-hidden size={12} />
-			</BaseNumberField.Decrement>
-			<BaseNumberField.Input
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...props}
-			/>
-			<BaseNumberField.Increment
-				aria-label={incrementLabel}
-				{...stylex.props(
-					numberFieldParts.stepper,
-					numberFieldStepperSizes[size],
-					numberFieldIncrementRadii.default,
-					size === "sm" && numberFieldIncrementRadii.sm,
-					numberFieldParts.increment,
-					pressable.transition,
-				)}
-			>
-				<IconPlus aria-hidden size={12} />
-			</BaseNumberField.Increment>
-		</BaseNumberField.Group>
-	);
-}
-
-/** Optional scrub target around caller content, with the cursor kept private. */
-export function ScrubArea({
-	children,
-	className,
-	style,
-	xstyle,
-	...props
-}: NumberFieldScrubAreaProps) {
-	const sx = stylex.props(numberFieldParts.scrubArea, xstyle);
-	return (
-		<BaseNumberField.ScrubArea
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		>
+export const NumberField = {
+	/** Owns numeric state and the widget host. Field composition stays with the caller. */
+	Root: ({ size = "md", ...props }: NumberFieldRootProps) => (
+		<SizeContext.Provider value={size}>
+			<BaseNumberField.Root {...rootProps(props, numberFieldParts.root)} />
+		</SizeContext.Provider>
+	),
+	/** Input props and ref target the visible input; group and steppers remain private. */
+	Control: function Control({
+		inputWidth = "5ch",
+		decrementLabel = "Decrease value",
+		incrementLabel = "Increase value",
+		...props
+	}: NumberFieldControlProps) {
+		const size = useContext(SizeContext);
+		const stepper = [numberFieldParts.stepper, numberFieldStepperSizes[size]] as const;
+		return (
+			<BaseNumberField.Group {...stylex.props(numberFieldParts.group, numberFieldGroupSizes[size])}>
+				<BaseNumberField.Decrement
+					aria-label={decrementLabel}
+					{...stylex.props(
+						stepper,
+						numberFieldDecrementRadii.default,
+						size === "sm" && numberFieldDecrementRadii.sm,
+						numberFieldParts.decrement,
+						pressable.transition,
+					)}
+				>
+					<IconMinus aria-hidden size={12} />
+				</BaseNumberField.Decrement>
+				<BaseNumberField.Input
+					{...rootProps(
+						props,
+						fieldStyles.inputUnstyled,
+						fieldStyles.inputDefault,
+						fieldTextStyles[size],
+						numberFieldParts.input,
+						numberFieldInputPaddingSizes.default,
+						size === "lg" && numberFieldInputPaddingSizes.lg,
+						focusRing.inset,
+						numberFieldParts.inputWidth(inputWidth),
+					)}
+				/>
+				<BaseNumberField.Increment
+					aria-label={incrementLabel}
+					{...stylex.props(
+						stepper,
+						numberFieldIncrementRadii.default,
+						size === "sm" && numberFieldIncrementRadii.sm,
+						numberFieldParts.increment,
+						pressable.transition,
+					)}
+				>
+					<IconPlus aria-hidden size={12} />
+				</BaseNumberField.Increment>
+			</BaseNumberField.Group>
+		);
+	},
+	/** Optional scrub target around caller content, with the cursor kept private. */
+	ScrubArea: ({ children, ...props }: NumberFieldScrubAreaProps) => (
+		<BaseNumberField.ScrubArea {...rootProps(props, numberFieldParts.scrubArea)}>
 			{children}
 			<BaseNumberField.ScrubAreaCursor {...stylex.props(numberFieldParts.scrubCursor)}>
 				<IconArrowX aria-hidden size={24} color="black" />
 			</BaseNumberField.ScrubAreaCursor>
 		</BaseNumberField.ScrubArea>
-	);
-}
-
-export const NumberField = { Root, Control, ScrubArea } as const;
+	),
+} as const;
 
 const numberFieldParts = stylex.create({
 	root: {

@@ -5,17 +5,9 @@ import { Code } from "./code";
 const meta = {
 	title: "Components/Code",
 	component: Code,
-	args: {
-		children: "npm run build",
-	},
-	argTypes: {
-		children: { control: "text" },
-	},
-	parameters: {
-		controls: {
-			include: ["children"],
-		},
-	},
+	args: { children: "npm run build" },
+	argTypes: { children: { control: "text" } },
+	parameters: { controls: { include: ["children"] } },
 	render: (args) => (
 		<Text>
 			Run <Code {...args} /> before opening a pull request.

@@ -1,158 +1,35 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import * as stylex from "@stylexjs/stylex";
-import { type ComponentProps } from "react";
-import { textStyles, fontWeightStyles } from "@/components/text/text.stylex";
-import {
-	popupMotionStyles,
-	popupPositionerStyles,
-	popupViewportStyles,
-} from "@/components/popover/popover.stylex";
-import { popupVars } from "@/components/popover/popover-vars.stylex";
-import { tokens } from "@/theme/tokens.stylex";
+import type { ComponentProps } from "react";
 import { CloseButton as CloseButtonControl } from "@/components/button/close-button";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
+import { fontWeightStyles, textStyles } from "@/components/text/text.stylex";
+import { rootProps, type BaseStyleProps, type RootStyleProps } from "@/styles/props/base";
+import { tokens } from "@/theme/tokens.stylex";
 import { attrJoin } from "@/utils/attr-join";
+import { popupMotionStyles, popupPositionerStyles, popupViewportStyles } from "./popover.stylex";
+import { popupVars } from "./popover-vars.stylex";
 
-type StyledProps<T> = Omit<T, "className" | "style" | "xstyle"> &
-	BaseStyleProps & { className?: string };
+type Styled<T> = Omit<T, "className" | "style"> & BaseStyleProps & { className?: string };
 
-export type PopoverBackdropProps = StyledProps<BasePopover.Backdrop.Props>;
-export type PopoverPositionerProps = StyledProps<BasePopover.Positioner.Props>;
-export type PopoverViewportProps = StyledProps<BasePopover.Viewport.Props>;
-export type PopoverPopupProps = StyledProps<BasePopover.Popup.Props> & {
+/** Viewport root props shared by every popup: the CSS swap-motion hook plus viewport sizing. */
+export function viewportProps<P extends RootStyleProps>(props: P, local?: stylex.StyleXStyles) {
+	return rootProps(
+		{ ...props, className: attrJoin("xyz-popup-viewport", props.className) },
+		local,
+		popupViewportStyles,
+	);
+}
+
+export type PopoverBackdropProps = Styled<BasePopover.Backdrop.Props>;
+export type PopoverPositionerProps = Styled<BasePopover.Positioner.Props>;
+export type PopoverViewportProps = Styled<BasePopover.Viewport.Props>;
+export type PopoverPopupProps = Styled<BasePopover.Popup.Props> & {
 	backdropProps?: PopoverBackdropProps;
 	portalProps?: Omit<BasePopover.Portal.Props, "children">;
 	positionerProps?: PopoverPositionerProps;
 	showClose?: boolean;
 };
-
-function Positioner({
-	ref,
-	className,
-	style,
-	xstyle,
-	sideOffset = 8,
-	...props
-}: PopoverPositionerProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(popupPositionerStyles, xstyle);
-
-	return (
-		<BasePopover.Positioner
-			ref={ref}
-			sideOffset={sideOffset}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Popup({
-	ref,
-	backdropProps,
-	children,
-	className,
-	portalProps,
-	positionerProps,
-	style,
-	xstyle,
-	showClose = true,
-	...props
-}: PopoverPopupProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		popoverParts.panelSurface,
-		popoverParts.popup,
-		popupMotionStyles.anchoredPopup,
-		xstyle,
-	);
-
-	return (
-		<BasePopover.Portal {...portalProps}>
-			{backdropProps ? <Backdrop {...backdropProps} /> : null}
-			<Positioner {...positionerProps}>
-				<BasePopover.Popup
-					ref={ref}
-					className={attrJoin(sxClassName, className)}
-					style={mergeStyle(sxStyle, style)}
-					{...props}
-				>
-					{children}
-					{showClose && <CloseButton />}
-				</BasePopover.Popup>
-			</Positioner>
-		</BasePopover.Portal>
-	);
-}
-
-export function Viewport({ ref, className, style, xstyle, ...props }: PopoverViewportProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		popoverParts.viewport,
-		popupViewportStyles,
-		xstyle,
-	);
-
-	return (
-		<BasePopover.Viewport
-			ref={ref}
-			className={attrJoin(sxClassName, "xyz-popup-viewport", className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
-}
-
-function Backdrop({ ref, className, style, xstyle, ...props }: PopoverBackdropProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(xstyle);
-
-	return (
-		<BasePopover.Backdrop
-			ref={ref}
-			className={attrJoin(sxClassName, className) || undefined}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Title({
-	ref,
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<BasePopover.Title.Props>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(popoverText.title, xstyle);
-
-	return (
-		<BasePopover.Title
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
-}
-
-export function Description({
-	ref,
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<BasePopover.Description.Props>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(popoverText.description, xstyle);
-
-	return (
-		<BasePopover.Description
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
-}
-
-export type PopoverCloseProps = StyledProps<BasePopover.Close.Props>;
+export type PopoverCloseProps = Styled<BasePopover.Close.Props>;
 export type PopoverCloseButtonProps = Omit<
 	PopoverCloseProps,
 	"aria-label" | "children" | "render"
@@ -160,57 +37,78 @@ export type PopoverCloseButtonProps = Omit<
 	"aria-label"?: string;
 };
 
-/** Unstyled close primitive for custom buttons and footer actions. */
-export function Close({ ref, className, style, xstyle, ...props }: PopoverCloseProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(xstyle);
-
+export function Popup({
+	backdropProps,
+	children,
+	portalProps,
+	positionerProps: { sideOffset = 8, ...positioner } = {},
+	showClose = true,
+	...props
+}: PopoverPopupProps) {
 	return (
-		<BasePopover.Close
-			ref={ref}
-			className={attrJoin(sxClassName, className) || undefined}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
+		<BasePopover.Portal {...portalProps}>
+			{backdropProps ? <BasePopover.Backdrop {...rootProps(backdropProps)} /> : null}
+			<BasePopover.Positioner
+				sideOffset={sideOffset}
+				{...rootProps(positioner, popupPositionerStyles)}
+			>
+				<BasePopover.Popup
+					{...rootProps(props, parts.panel, parts.popup, popupMotionStyles.anchoredPopup)}
+				>
+					{children}
+					{showClose && <CloseButton />}
+				</BasePopover.Popup>
+			</BasePopover.Positioner>
+		</BasePopover.Portal>
+	);
+}
+
+export function Viewport(props: PopoverViewportProps) {
+	return <BasePopover.Viewport {...viewportProps(props, parts.viewport)} />;
+}
+
+export function Title(props: Styled<BasePopover.Title.Props>) {
+	return (
+		<BasePopover.Title
+			{...rootProps(props, textStyles.body, fontWeightStyles.medium, parts.title)}
 		/>
 	);
 }
 
+export function Description(props: Styled<BasePopover.Description.Props>) {
+	return <BasePopover.Description {...rootProps(props, textStyles.body, parts.description)} />;
+}
+
+/** Unstyled close primitive for custom buttons and footer actions. */
+export function Close(props: PopoverCloseProps) {
+	return <BasePopover.Close {...rootProps(props)} />;
+}
+
 /** Neutral circular X button, absolutely positioned in the popup by default. */
 export function CloseButton({
-	ref,
-	"aria-label": ariaLabel = "Close",
-	className,
+	"aria-label": label = "Close",
 	xstyle,
 	...props
 }: PopoverCloseButtonProps) {
 	return (
 		<Close
-			ref={ref}
-			aria-label={ariaLabel}
-			className={className}
+			aria-label={label}
 			nativeButton
-			render={<CloseButtonControl label={ariaLabel} xstyle={[popoverParts.closeButton, xstyle]} />}
+			render={<CloseButtonControl label={label} xstyle={[parts.closeButton, xstyle]} />}
 			{...props}
 		/>
 	);
 }
 
-export function Footer({ className, style, xstyle, ...props }: StyledProps<ComponentProps<"div">>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(popoverParts.footer, xstyle);
-
-	return (
-		<div
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Footer(props: Styled<ComponentProps<"div">>) {
+	return <div {...rootProps(props, parts.footer)} />;
 }
 
 export const Root = BasePopover.Root;
 export const Trigger = BasePopover.Trigger;
 
-const popoverParts = stylex.create({
-	panelSurface: {
+const parts = stylex.create({
+	panel: {
 		[popupVars.background]: tokens["--panel"],
 		[popupVars.border]: tokens["--border"],
 		[popupVars.foreground]: tokens["--fg"],
@@ -229,33 +127,17 @@ const popoverParts = stylex.create({
 		position: "relative",
 		maxWidth: "min(calc(100vw - 32px), 20rem)",
 	},
-	viewport: {
-		gap: tokens["--space-2"],
-		display: "flex",
-		flexDirection: "column",
-	},
+	viewport: { gap: tokens["--space-2"], display: "flex", flexDirection: "column" },
 	closeButton: {
 		position: "absolute",
 		zIndex: 1,
 		right: tokens["--space-1"],
 		top: tokens["--space-1"],
 	},
-	footer: {
-		display: "flex",
-		justifyContent: "flex-end",
-		paddingBlockStart: tokens["--space-1"],
-	},
-});
-
-const popoverTextParts = stylex.create({
+	footer: { display: "flex", justifyContent: "flex-end", paddingBlockStart: tokens["--space-1"] },
 	title: { marginTop: -1 },
 	description: { margin: 0, color: tokens["--fg-muted"] },
 });
-
-const popoverText = {
-	title: [textStyles.body, fontWeightStyles.medium, popoverTextParts.title],
-	description: [textStyles.body, popoverTextParts.description],
-} as const;
 
 export const Popover = {
 	Root,

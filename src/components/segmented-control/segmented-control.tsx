@@ -1,15 +1,14 @@
 import { Radio as BaseRadio } from "@base-ui/react/radio";
 import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
 import * as stylex from "@stylexjs/stylex";
-import { createContext, type ReactNode, useContext, useMemo } from "react";
+import type { StyleXStyles } from "@stylexjs/stylex";
+import { createContext, type ReactNode, useContext } from "react";
 import type { ButtonSize } from "@/components/button/button";
 import { typescaleStyles, fontWeightStyles } from "@/components/text/text.stylex";
 import { media } from "@/styles/constants.stylex";
 import { focusRing } from "@/styles/recipes/focus";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type BaseStyleProps, type RootStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
 export type SegmentedControlSize = Extract<ButtonSize, "sm" | "md" | "lg">;
 
@@ -17,58 +16,28 @@ const ENABLED_ACTIVE = ":active:not([data-disabled],[data-readonly])";
 const ENABLED_HOVER = ":hover:not([data-disabled],[data-readonly])";
 const UNSELECTED_ENABLED_HOVER = ":hover:not([data-checked],[data-disabled],[data-readonly])";
 
-type SegmentedControlContextValue = {
-	size: SegmentedControlSize;
-};
-
-const SegmentedControlContext = createContext<SegmentedControlContextValue | null>(null);
-
-type SegmentedControlPartStyleProps = BaseStyleProps & {
-	className?: string;
-};
+const SizeContext = createContext<SegmentedControlSize>("md");
 
 export type SegmentedControlRootProps = Omit<
 	BaseRadioGroup.Props,
-	"className" | "color" | "orientation" | "style" | keyof MarginProps
+	"color" | "orientation" | keyof RootStyleProps
 > &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
-		size?: SegmentedControlSize;
-	};
+	RootStyleProps & { size?: SegmentedControlSize };
 
-export function Root({
-	ref,
-	children,
-	className,
-	size = "md",
-	style,
-	xstyle,
-	...props
-}: SegmentedControlRootProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(segmentedControlParts.root, rootSizeStyles[size], marginStyles, xstyle);
-	const contextValue = useMemo(() => ({ size }), [size]);
-
+function Root({ size = "md", ...props }: SegmentedControlRootProps) {
 	return (
-		<SegmentedControlContext value={contextValue}>
-			<BaseRadioGroup
-				ref={ref}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...rest}
-			>
-				{children}
-			</BaseRadioGroup>
-		</SegmentedControlContext>
+		<SizeContext value={size}>
+			<BaseRadioGroup {...rootProps(props, segmentedControlParts.root, rootSizeStyles[size])} />
+		</SizeContext>
 	);
 }
 
 export type SegmentedControlItemProps = Omit<
 	BaseRadio.Root.Props,
-	"children" | "className" | "color" | "style"
+	"children" | "color" | keyof RootStyleProps
 > &
-	SegmentedControlPartStyleProps & {
+	BaseStyleProps & {
+		className?: string;
 		children: ReactNode;
 		/** Visual content positioned before the label. */
 		startSlot?: ReactNode;
@@ -76,66 +45,35 @@ export type SegmentedControlItemProps = Omit<
 		endSlot?: ReactNode;
 	};
 
-export function Item({
-	ref,
-	children,
-	className,
-	endSlot,
-	startSlot,
-	style,
-	xstyle,
-	...props
-}: SegmentedControlItemProps) {
-	const { size } = useSegmentedControlContext();
-	const sx = stylex.props(
-		focusRing.offset,
-		segmentedControlParts.item,
-		fontWeightStyles.medium,
-		itemTextSizeStyles[size],
-		itemSizeStyles[size],
-		itemRadiusStyles[size],
-		xstyle,
-	);
+function Item({ children, endSlot, startSlot, ...props }: SegmentedControlItemProps) {
+	const size = useContext(SizeContext);
+	const slot = (content: ReactNode, offset: StyleXStyles) =>
+		content == null || typeof content === "boolean" ? null : (
+			<span aria-hidden {...stylex.props(segmentedControlParts.slot, slotSizeStyles[size], offset)}>
+				{content}
+			</span>
+		);
 
 	return (
 		<BaseRadio.Root
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
+			{...rootProps(
+				props,
+				focusRing.offset,
+				segmentedControlParts.item,
+				fontWeightStyles.medium,
+				itemTextSizeStyles[size],
+				itemSizeStyles[size],
+				itemRadiusStyles[size],
+			)}
 		>
-			{renderSlot(startSlot, "start", size)}
+			{slot(startSlot, startSlotOffsetStyles[size])}
 			{children}
-			{renderSlot(endSlot, "end", size)}
+			{slot(endSlot, endSlotOffsetStyles[size])}
 		</BaseRadio.Root>
 	);
 }
 
-function useSegmentedControlContext() {
-	const context = useContext(SegmentedControlContext);
-	if (context === null) {
-		throw new Error("SegmentedControl.Item must be rendered inside SegmentedControl.Root.");
-	}
-	return context;
-}
-
-function renderSlot(slot: ReactNode, role: "start" | "end", size: SegmentedControlSize) {
-	if (slot == null || typeof slot === "boolean") {
-		return null;
-	}
-
-	const sx = stylex.props(
-		segmentedControlParts.slot,
-		slotSizeStyles[size],
-		role === "start" ? startSlotOffsetStyles[size] : endSlotOffsetStyles[size],
-	);
-
-	return (
-		<span aria-hidden className={sx.className} style={sx.style}>
-			{slot}
-		</span>
-	);
-}
+export const SegmentedControl = { Root, Item } as const;
 
 const segmentedControlParts = stylex.create({
 	root: {
@@ -284,8 +222,3 @@ const endSlotOffsetStyles = stylex.create({
 	md: { marginInlineEnd: "-0.25rem" },
 	lg: { marginInlineEnd: "-0.1875rem" },
 });
-
-export const SegmentedControl = {
-	Root,
-	Item,
-} as const;

@@ -12,19 +12,15 @@ import { ThemeProvider } from "../src/theme";
 
 type Appearance = "system" | "light" | "dark" | "mp-light";
 
-function normalizeAppearance(value: unknown): Appearance {
+function normalizeAppearance(value: string | undefined): Appearance {
 	return value === "light" || value === "dark" || value === "mp-light" ? value : "system";
-}
-
-function getInitialAppearance(): Appearance {
-	return normalizeAppearance(document.documentElement.dataset.storybookAppearance);
 }
 
 export function StorybookTheme({
 	appearance: value,
 	children,
 }: {
-	appearance: unknown;
+	appearance: string | undefined;
 	children: ReactNode;
 }) {
 	const appearance = normalizeAppearance(value);
@@ -62,11 +58,11 @@ export function StorybookDocs({ context, ...props }: ComponentProps<typeof DocsC
 		const story = context.componentStories()[0];
 		return story
 			? normalizeAppearance(context.getStoryContext(story).globals.appearance)
-			: getInitialAppearance();
+			: normalizeAppearance(document.documentElement.dataset.storybookAppearance);
 	});
 	const systemDark = useSyncExternalStore(subscribeSystemMode, isSystemDark, () => false);
 	useLayoutEffect(() => {
-		const update = ({ globals }: { globals: Record<string, unknown> }) =>
+		const update = ({ globals }: { globals: { appearance?: string } }) =>
 			setAppearance(normalizeAppearance(globals.appearance));
 		context.channel.on(GLOBALS_UPDATED, update);
 		return () => {
@@ -79,4 +75,21 @@ export function StorybookDocs({ context, ...props }: ComponentProps<typeof DocsC
 			<DocsContainer {...props} context={context} theme={dark ? themes.dark : themes.light} />
 		</StorybookTheme>
 	);
+}
+
+export function ReducedMotionFrame({
+	children,
+	reducedMotion,
+}: {
+	children: ReactNode;
+	reducedMotion: boolean;
+}) {
+	useLayoutEffect(() => {
+		if (reducedMotion) document.documentElement.dataset.reducedMotion = "reduce";
+		return () => {
+			delete document.documentElement.dataset.reducedMotion;
+		};
+	}, [reducedMotion]);
+
+	return children;
 }

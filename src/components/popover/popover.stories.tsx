@@ -1,116 +1,72 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import * as stylex from "@stylexjs/stylex";
 import { Button } from "@/components/button/button";
-import { Box, Grid, Stack } from "@/components/layout/layout";
+import { Stack } from "@/components/layout/layout";
 import { createPopoverHandle } from "@/components/popup-handles";
-import { Text } from "@/components/text/text";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Popover } from "./popover";
 import { popupMotionStyles } from "./popover.stylex";
 
-type PopupSide = "top" | "right" | "bottom" | "left";
-type PopupAlign = "start" | "center" | "end";
-type StoryArgs = {
-	_side: PopupSide;
-	_align: PopupAlign;
-	_showClose: boolean;
-};
+type Side = "top" | "right" | "bottom" | "left";
+type Align = "start" | "center" | "end";
+type StoryArgs = { _side: Side; _align: Align; _showClose: boolean };
+
+const sides: Side[] = ["top", "right", "bottom", "left"];
+const aligns: Align[] = ["start", "center", "end"];
 
 const meta = {
 	title: "Components/Popover",
-	args: {
-		_side: "bottom",
-		_align: "center",
-		_showClose: true,
-	},
+	args: { _side: "bottom", _align: "center", _showClose: true },
 	argTypes: {
-		_side: {
-			control: "inline-radio",
-			options: ["top", "right", "bottom", "left"],
-		},
-		_align: {
-			control: "inline-radio",
-			options: ["start", "center", "end"],
-		},
-		_showClose: { control: "boolean" },
+		_side: { control: "inline-radio", options: sides },
+		_align: { control: "inline-radio", options: aligns },
 	},
 } satisfies Meta<StoryArgs>;
 
 export default meta;
 type Story = StoryObj<StoryArgs>;
 
-function PopoverViewportDemo() {
-	return (
-		<>
-			<Popover.Title>Notifications</Popover.Title>
-			<Popover.Description>
-				You are all caught up. New activity will appear here.
-			</Popover.Description>
-		</>
-	);
-}
-
 export const Playground: Story = {
 	render: ({ _side, _align, _showClose }) => (
-		<Box display="grid" xstyle={storyParts.stage}>
-			<Popover.Root>
-				<Popover.Trigger render={<Button variant="secondary" />}>Open {_side}</Popover.Trigger>
-				<Popover.Popup positionerProps={{ side: _side, align: _align }} showClose={_showClose}>
-					<PopoverViewportDemo />
-				</Popover.Popup>
-			</Popover.Root>
-		</Box>
+		<Popover.Root>
+			<Popover.Trigger render={<Button variant="secondary" />}>Open {_side}</Popover.Trigger>
+			<Popover.Popup positionerProps={{ side: _side, align: _align }} showClose={_showClose}>
+				<Popover.Title>Notifications</Popover.Title>
+				<Popover.Description>
+					You are all caught up. New activity will appear here.
+				</Popover.Description>
+			</Popover.Popup>
+		</Popover.Root>
 	),
 };
-
-const positioningPlacements: Array<{ side: PopupSide; align: PopupAlign }> = [
-	{ side: "top", align: "start" },
-	{ side: "bottom", align: "start" },
-	{ side: "top", align: "center" },
-	{ side: "bottom", align: "center" },
-	{ side: "top", align: "end" },
-	{ side: "bottom", align: "end" },
-	{ side: "right", align: "start" },
-	{ side: "left", align: "start" },
-	{ side: "right", align: "center" },
-	{ side: "left", align: "center" },
-	{ side: "right", align: "end" },
-	{ side: "left", align: "end" },
-];
 
 export const Positioning: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Grid gap={4} xstyle={storyParts.positioningGrid}>
-			{positioningPlacements.map(({ side, align }) => (
-				<Box display="flex" key={`${side}-${align}`} xstyle={storyParts.positioningCell}>
-					<Popover.Root>
-						<Popover.Trigger render={<Button size="sm" variant="secondary" />}>
-							{`${side[0].toUpperCase()}${side.slice(1)} · ${align}`}
-						</Popover.Trigger>
-						<Popover.Popup positionerProps={{ side, align }} xstyle={storyParts.narrowPopup}>
-							<PopoverViewportDemo />
-						</Popover.Popup>
-					</Popover.Root>
-				</Box>
+		<Specimens>
+			{sides.map((side) => (
+				<Specimen key={side} label={side}>
+					<Stack orientation="horizontal" gap={3} wrap="wrap" align="center">
+						{aligns.map((align) => (
+							<Popover.Root key={align}>
+								<Popover.Trigger render={<Button size="sm" variant="secondary" />}>
+									{align}
+								</Popover.Trigger>
+								<Popover.Popup positionerProps={{ side, align }}>
+									<Popover.Title>{`${side} · ${align}`}</Popover.Title>
+								</Popover.Popup>
+							</Popover.Root>
+						))}
+					</Stack>
+				</Specimen>
 			))}
-		</Grid>
+		</Specimens>
 	),
 };
 
-type SharedPopoverPayload = {
-	title: string;
-	description: string;
-};
-
-const sharedPopover = createPopoverHandle<SharedPopoverPayload>();
-const sharedPanels: Array<SharedPopoverPayload & { label: string }> = [
-	{
-		label: "Inbox",
-		title: "Inbox zero!",
-		description: "No unread messages.",
-	},
+type Payload = { title: string; description: string };
+const sharedPopover = createPopoverHandle<Payload>();
+const sharedPanels = [
+	{ label: "Inbox", title: "Inbox zero!", description: "No unread messages." },
 	{
 		label: "Mentions",
 		title: "Two mentions",
@@ -125,66 +81,39 @@ const sharedPanels: Array<SharedPopoverPayload & { label: string }> = [
 
 export const SharedTriggers: Story = {
 	render: ({ _side, _align, _showClose }) => (
-		<Stack align="center" gap={3}>
-			<Text color="muted" size="1">
-				Open one popover, then move between the shared triggers.
-			</Text>
-			<Stack gap={2} orientation="horizontal" wrap="wrap">
-				{sharedPanels.map(({ label, title, description }) => (
-					<Popover.Trigger
-						key={label}
-						handle={sharedPopover}
-						payload={{ title, description }}
-						render={<Button size="sm" variant="secondary" />}
-					>
-						{label}
-					</Popover.Trigger>
-				))}
-			</Stack>
-			<Popover.Root handle={sharedPopover}>
-				{({ payload }) => (
-					<Popover.Popup
-						positionerProps={{
-							side: _side,
-							align: _align,
-							xstyle: popupMotionStyles.movingPositioner,
-						}}
-						showClose={_showClose}
-						xstyle={popupMotionStyles.movingPopup}
-					>
-						<Popover.Viewport>
-							<Popover.Title>{payload?.title}</Popover.Title>
-							<Popover.Description>{payload?.description}</Popover.Description>
-						</Popover.Viewport>
-					</Popover.Popup>
-				)}
-			</Popover.Root>
-		</Stack>
+		<Specimens>
+			<Specimen label="Open one popover, then move between the shared triggers">
+				<Stack orientation="horizontal" gap={3} wrap="wrap" align="center">
+					{sharedPanels.map(({ label, ...payload }) => (
+						<Popover.Trigger
+							key={label}
+							handle={sharedPopover}
+							payload={payload}
+							render={<Button size="sm" variant="secondary" />}
+						>
+							{label}
+						</Popover.Trigger>
+					))}
+				</Stack>
+				<Popover.Root handle={sharedPopover}>
+					{({ payload }) => (
+						<Popover.Popup
+							positionerProps={{
+								side: _side,
+								align: _align,
+								xstyle: popupMotionStyles.movingPositioner,
+							}}
+							showClose={_showClose}
+							xstyle={popupMotionStyles.movingPopup}
+						>
+							<Popover.Viewport>
+								<Popover.Title>{payload?.title}</Popover.Title>
+								<Popover.Description>{payload?.description}</Popover.Description>
+							</Popover.Viewport>
+						</Popover.Popup>
+					)}
+				</Popover.Root>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-const storyParts = stylex.create({
-	stage: {
-		alignItems: "center",
-		justifyItems: "center",
-		height: "360px",
-		width: "min(720px, calc(100vw - 48px))",
-	},
-	positioningGrid: {
-		paddingBlock: "10rem",
-		gridTemplateColumns: {
-			default: "repeat(2, minmax(0, 1fr))",
-			"@media (max-width: 900px)": "1fr",
-		},
-		width: "min(1120px, calc(100vw - 48px))",
-	},
-	positioningCell: {
-		alignItems: "center",
-		justifyContent: "center",
-		minHeight: "15rem",
-		minWidth: 0,
-	},
-	narrowPopup: {
-		maxWidth: "17rem",
-	},
-});

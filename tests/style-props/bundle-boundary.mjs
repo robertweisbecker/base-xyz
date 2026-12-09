@@ -4,10 +4,10 @@ import { build } from "vite";
 const virtualEntry = {
 	name: "style-props-bundle-boundary",
 	resolveId(id) {
-		return id === "virtual:style-props-entry" ? "\0virtual:style-props-entry" : undefined;
+		return id === "virtual:style-props-entry" ? "\0virtual:style-props-entry" : null;
 	},
 	load(id) {
-		if (id !== "\0virtual:style-props-entry") return undefined;
+		if (id !== "\0virtual:style-props-entry") return null;
 		return 'import { Kbd } from "/src/components/index.ts"; console.log(Kbd);';
 	},
 };

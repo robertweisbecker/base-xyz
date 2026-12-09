@@ -1,42 +1,19 @@
 import { Separator as BaseSeparator } from "@base-ui/react/separator";
 import * as stylex from "@stylexjs/stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type RootStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
 export type SeparatorProps = Omit<
 	BaseSeparator.Props,
-	"className" | "color" | "height" | "style" | "width" | keyof MarginProps
+	"color" | "height" | "width" | keyof RootStyleProps
 > &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
-	};
+	RootStyleProps;
 
-export function Separator({
-	ref,
-	className,
-	orientation = "horizontal",
-	style,
-	xstyle,
-	...props
-}: SeparatorProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(
-		separatorParts.root,
-		orientationVariants[orientation],
-		...marginStyles,
-		xstyle,
-	);
-
+export function Separator({ orientation = "horizontal", ...props }: SeparatorProps) {
 	return (
 		<BaseSeparator
-			ref={ref}
 			orientation={orientation}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...rest}
+			{...rootProps(props, separatorParts.root, orientationVariants[orientation])}
 		/>
 	);
 }

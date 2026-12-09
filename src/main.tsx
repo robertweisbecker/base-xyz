@@ -7,12 +7,15 @@ import { routeTree } from "./routeTree.gen";
 const router = createRouter({ routeTree, scrollRestoration: true });
 
 declare module "@tanstack/react-router" {
+	// oxlint-disable-next-line typescript/consistent-type-definitions -- module augmentation must merge into an interface
 	interface Register {
 		router: typeof router;
 	}
 }
 
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root");
+if (!root) throw new Error("Missing #root element");
+createRoot(root).render(
 	<StrictMode>
 		<RouterProvider router={router} />
 	</StrictMode>,

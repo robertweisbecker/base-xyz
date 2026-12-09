@@ -1,8 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
-import type { StyleXStyles } from "@stylexjs/stylex";
+import type { StyleArg } from "./base";
 import type { GapProps } from "./spacing.stylex";
 
-export const flexDirectionStyles = stylex.create({
+const flexDirectionStyles = stylex.create({
 	row: { flexDirection: "row" },
 	"row-reverse": { flexDirection: "row-reverse" },
 	column: { flexDirection: "column" },
@@ -21,7 +21,7 @@ export const alignItemsStyles = stylex.create({
 
 export type AlignValue = keyof typeof alignItemsStyles;
 
-export const justifyContentStyles = stylex.create({
+const justifyContentStyles = stylex.create({
 	start: { justifyContent: "start" },
 	center: { justifyContent: "center" },
 	end: { justifyContent: "end" },
@@ -33,7 +33,7 @@ export const justifyContentStyles = stylex.create({
 
 export type JustifyValue = keyof typeof justifyContentStyles;
 
-export const flexWrapStyles = stylex.create({
+const flexWrapStyles = stylex.create({
 	nowrap: { flexWrap: "nowrap" },
 	wrap: { flexWrap: "wrap" },
 	"wrap-reverse": { flexWrap: "wrap-reverse" },
@@ -61,7 +61,7 @@ export type DisplayProps = {
 
 export type Orientation = "horizontal" | "vertical";
 
-export type FlexLayoutProps = GapProps & {
+type FlexFlowProps = {
 	orientation?: Orientation;
 	reverse?: boolean;
 	align?: AlignValue;
@@ -69,19 +69,27 @@ export type FlexLayoutProps = GapProps & {
 	wrap?: WrapValue;
 };
 
-export function resolveFlexLayout(
-	props: Pick<FlexLayoutProps, "orientation" | "reverse" | "align" | "justify" | "wrap">,
-	defaultOrientation: Orientation = "vertical",
-): StyleXStyles[] {
-	const styles: StyleXStyles[] = [];
-	if (props.orientation !== undefined || props.reverse !== undefined) {
-		const axis = (props.orientation ?? defaultOrientation) === "horizontal" ? "row" : "column";
-		const direction = props.reverse ? `${axis}-reverse` : axis;
-		// SAFETY: direction is always a key of flexDirectionStyles (row, column, or their -reverse variants).
-		styles.push(flexDirectionStyles[direction as FlexDirection]);
-	}
-	if (props.align !== undefined) styles.push(alignItemsStyles[props.align]);
-	if (props.justify !== undefined) styles.push(justifyContentStyles[props.justify]);
-	if (props.wrap !== undefined) styles.push(flexWrapStyles[props.wrap]);
-	return styles;
+export type FlexLayoutProps = GapProps & FlexFlowProps;
+
+const axisByOrientation = { horizontal: "row", vertical: "column" } as const;
+
+/** Strip flex flow props; direction is emitted only when `orientation` or `reverse` is set. */
+export function extractFlex<P extends FlexFlowProps>({
+	orientation,
+	reverse,
+	align,
+	justify,
+	wrap,
+	...rest
+}: P): [StyleArg[], Omit<P, keyof FlexFlowProps>] {
+	const styles = [
+		(orientation !== undefined || reverse !== undefined) &&
+			flexDirectionStyles[
+				`${axisByOrientation[orientation ?? "vertical"]}${reverse ? "-reverse" : ""}` as const
+			],
+		align && alignItemsStyles[align],
+		justify && justifyContentStyles[justify],
+		wrap && flexWrapStyles[wrap],
+	];
+	return [styles, rest];
 }

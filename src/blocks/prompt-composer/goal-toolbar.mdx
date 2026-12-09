@@ -8,8 +8,9 @@ import * as Stories from "./goal-toolbar.stories";
 <Markdown>{`
 | Prop | Type | Description |
 | --- | --- | --- |
-| \`description\` | \`string\` | Initial goal description shown in the summary, details panel, and edit dialog. |
-| \`active\` | \`boolean\` | Whether the goal is initially running. |
+| \`defaultDescription\` | \`string\` | Initial goal description shown in the summary, details panel, and edit dialog. |
+| \`defaultActive\` | \`boolean\` | Whether the goal is initially running. |
+| \`onActiveChange\` | \`(active: boolean) => void\` | Called when the goal is paused or resumed. |
 `}</Markdown>
 
 <Source code={'import { GoalToolbar } from "@/blocks";'} language="tsx" />

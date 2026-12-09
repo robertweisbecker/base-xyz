@@ -1,36 +1,18 @@
 import { useRender } from "@base-ui/react/use-render";
 import * as stylex from "@stylexjs/stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { attrJoin } from "@/utils/attr-join";
+import type { PartProps } from "@/components/field/field";
+import { rootProps } from "@/styles/props/base";
 
-export type VisuallyHiddenProps = Omit<
-	useRender.ComponentProps<"span">,
-	"className" | "render" | "style"
-> &
-	BaseStyleProps & {
-		className?: string;
-		render?: useRender.RenderProp;
-	};
+export type VisuallyHiddenProps = PartProps<Omit<useRender.ComponentProps<"span">, "render">> & {
+	render?: useRender.RenderProp;
+};
 
-export function VisuallyHidden({
-	ref,
-	className,
-	render,
-	style,
-	xstyle,
-	...props
-}: VisuallyHiddenProps) {
-	const sx = stylex.props(styles.root, xstyle);
-
+export function VisuallyHidden({ ref, render, ...props }: VisuallyHiddenProps) {
 	return useRender<{}, HTMLElement>({
 		defaultTagName: "span",
 		ref,
 		render,
-		props: {
-			...props,
-			className: attrJoin(sx.className, className),
-			style: mergeStyle(sx.style, style),
-		},
+		props: rootProps(props, styles.root),
 	});
 }
 

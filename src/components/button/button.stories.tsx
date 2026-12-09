@@ -1,60 +1,31 @@
-import { IconArrowRight, IconPlus, IconWarning } from "fyicons";
+import { IconArrowRight, IconPlus } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import x from "@stylexjs/atoms";
-import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
-import { Callout } from "@/components/callout/callout";
 import { Stack } from "@/components/layout/layout";
-import { Link } from "@/components/link/link";
-import { Text } from "@/components/text/text";
-import { tokens } from "@/theme/tokens.stylex";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
+import { Button, type ButtonProps } from "./button";
 
-import { Button } from "./button";
-
-import { Code } from "../code";
-
+const add = <IconPlus size="1em" aria-hidden />;
 const iconOptions = {
 	None: undefined,
-	Add: <IconPlus size="1em" aria-hidden />,
+	Add: add,
 	Continue: <IconArrowRight size="1em" aria-hidden />,
 };
+const sizes = ["xs", "sm", "md", "lg"] as const;
+const variants = ["primary", "subtle", "secondary", "neutral", "ghost", "plain", "error"] as const;
+const row = { align: "center", gap: 3, orientation: "horizontal", wrap: "wrap" } as const;
 
 const meta = {
 	title: "Components/Button",
 	component: Button,
-	args: {
-		children: "Create project",
-		disabled: false,
-		endSlot: undefined,
-		loading: false,
-		loadingText: "Loading…",
-		variant: "primary",
-		size: "md",
-		shape: "default",
-		startSlot: undefined,
-	},
+	args: { children: "Create project" },
 	argTypes: {
 		children: { control: "text" },
-		disabled: { control: "boolean" },
-		loading: { control: "boolean" },
-		loadingText: { control: "text" },
-		variant: {
-			control: "select",
-			options: ["primary", "subtle", "secondary", "neutral", "ghost", "plain", "error"],
-		},
-		size: { control: "select", options: ["xs", "sm", "md", "lg"] },
+		variant: { control: "select", options: variants },
+		size: { control: "select", options: sizes },
 		shape: { control: "select", options: ["default", "pill", "circle", "square"] },
-		endSlot: {
-			control: "select",
-			mapping: iconOptions,
-			options: Object.keys(iconOptions),
-		},
-		render: { control: false },
-		startSlot: {
-			control: "select",
-			mapping: iconOptions,
-			options: Object.keys(iconOptions),
-		},
+		endSlot: { control: "select", mapping: iconOptions, options: Object.keys(iconOptions) },
+		startSlot: { control: "select", mapping: iconOptions, options: Object.keys(iconOptions) },
 	},
 	parameters: {
 		controls: {
@@ -78,171 +49,66 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-export const FullWidth: Story = {
-	parameters: { controls: { disable: true } },
-	render: () => <Button xstyle={x.width["100%"]}>Continue</Button>,
-};
+const states = [
+	["Enabled", {}],
+	["Disabled", { disabled: true }],
+	["Default loading text", { loading: true }],
+	["Custom loading text", { loading: true, loadingText: "Creating…", startSlot: add }],
+	["Loader only", { loading: true, loadingText: "" }],
+] as const satisfies readonly (readonly [string, ButtonProps])[];
 
-export const Rendering: Story = {
+export const VariantsAndStates: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack align="start" justify="start" gap={4}>
-			<Button nativeButton={false} render={<div />}>
-				Button as div (don't do this)
-			</Button>
-			<Callout
-				hue="neutral"
-				title="Rendering links"
-				icon={<IconWarning size="1em" aria-hidden />}
-				description={
-					<>
-						<Text render={<span />}>
-							Button's <Code>render</Code> prop preserves button semantics.
-							<br />
-							For navigation to a URL, use{" "}
-							<Link
-								data-testid="button-link-guidance"
-								href="/?path=/story/components-link-link-button--playground"
-								target="_top"
-							>
-								LinkButton
-							</Link>{" "}
-							instead.
-						</Text>
-					</>
-				}
-				xstyle={x.width["fit-content"]}
-			/>
-		</Stack>
+		<Specimens>
+			{states.map(([label, props]) => (
+				<Specimen key={label} label={label}>
+					<Stack {...row}>
+						{variants.map((variant) => (
+							<Button key={variant} variant={variant} {...props}>
+								{variant}
+							</Button>
+						))}
+					</Stack>
+				</Specimen>
+			))}
+		</Specimens>
 	),
 };
 
-const sizes = ["xs", "sm", "md", "lg"] as const;
-
 export const SizesAndIcons: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={5}>
+		<Specimens>
 			{sizes.map((size) => (
-				<Stack align="start" gap={2} key={size}>
-					<Text size="1" color="muted">
-						{size}
-					</Text>
-					<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
+				<Specimen key={size} label={size}>
+					<Stack {...row}>
 						<Button size={size}>Create project</Button>
-						<Button size={size} startSlot={<IconPlus size="1em" aria-hidden />} variant="secondary">
+						<Button size={size} startSlot={add} variant="secondary">
 							Create project
 						</Button>
-						<Button
-							size={size}
-							endSlot={<IconArrowRight size="1em" aria-hidden />}
-							variant="neutral"
-						>
+						<Button size={size} endSlot={iconOptions.Continue} variant="neutral">
 							Continue
 						</Button>
 					</Stack>
-				</Stack>
+				</Specimen>
 			))}
-		</Stack>
+		</Specimens>
 	),
 };
 
-const variants = ["primary", "subtle", "secondary", "neutral", "ghost", "plain", "error"] as const;
-
-export const Variants: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+export const Options: Story = {
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack align="center" gap={3} orientation="horizontal" wrap="wrap">
-			{variants.map((variant) => (
-				<Button key={variant} variant={variant}>
-					{variant}
+		<Specimens>
+			<Specimen fill label="Full width">
+				<Button xstyle={x.width["100%"]}>Continue</Button>
+			</Specimen>
+			<Specimen label="Rendered as another element (prefer LinkButton for navigation)">
+				<Button nativeButton={false} render={<div />}>
+					Button as div
 				</Button>
-			))}
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-export const States: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
-	render: () => <ButtonStates />,
-};
-
-function ButtonStates() {
-	const [loading, setLoading] = useState(false);
-
-	return (
-		<Stack align="start" gap={6} maxWidth="100%">
-			<Button size="md" variant="secondary" onClick={() => setLoading((current) => !current)}>
-				{loading ? "Stop loading" : "Start loading"}
-			</Button>
-			<div {...stylex.props(storyStyles.stateGrid)}>
-				{variants.map((variant) => (
-					<Stack align="start" gap={5} key={variant}>
-						<Text size="1" color="muted">
-							{variant}
-						</Text>
-						<StateSpecimen label="Enabled">
-							<Button size="md" variant={variant}>
-								Create project
-							</Button>
-						</StateSpecimen>
-						<StateSpecimen label="Disabled">
-							<Button disabled size="md" variant={variant}>
-								Create project
-							</Button>
-						</StateSpecimen>
-						<StateSpecimen label="Default loading text">
-							<Button loading={loading} size="md" variant={variant}>
-								Create project
-							</Button>
-						</StateSpecimen>
-						<StateSpecimen label="Custom loading text">
-							<Button
-								loading={loading}
-								loadingText="Creating…"
-								size="md"
-								startSlot={<IconPlus size="1em" aria-hidden />}
-								variant={variant}
-							>
-								Create project
-							</Button>
-						</StateSpecimen>
-						<StateSpecimen label="Loader only">
-							<Button loading={loading} loadingText="" size="md" variant={variant}>
-								Create project
-							</Button>
-						</StateSpecimen>
-					</Stack>
-				))}
-			</div>
-		</Stack>
-	);
-}
-
-function StateSpecimen({ children, label }: { children: React.ReactNode; label: string }) {
-	return (
-		<Stack align="start" gap={2}>
-			<Text size="1" color="muted">
-				{label}
-			</Text>
-			{children}
-		</Stack>
-	);
-}
-
-const storyStyles = stylex.create({
-	stateGrid: {
-		gap: tokens["--space-6"],
-		display: "grid",
-		gridTemplateColumns: "repeat(7, max-content)",
-		paddingBlockEnd: tokens["--space-2"],
-		maxWidth: "100%",
-		overflowX: "auto",
-	},
-});

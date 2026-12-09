@@ -1,34 +1,30 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps } from "react";
 import { Field } from "@/components/field/field";
-import type { FieldSize } from "@/components/field/field.types";
 import { fieldInputStyles } from "@/components/field/field.stylex";
+import type { FieldSize } from "@/components/field/field.types";
 import { useMergedRefs } from "@/hooks/use-merged-refs";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
-import { focusRing } from "@/styles/recipes/focus";
-import { attrJoin } from "@/utils/attr-join";
 import { useTextareaAutoResize } from "@/hooks/use-textarea-auto-resize";
+import { rootProps, type RootStyleProps } from "@/styles/props/base";
+import { focusRing } from "@/styles/recipes/focus";
+
+type AutoResizeProps = {
+	/** Enables content-based resizing with this minimum row count; defaults to `rows`. */
+	minRows?: number;
+	/** Enables content-based resizing with this maximum row count; content beyond this scrolls. */
+	maxRows?: number;
+};
 
 export type TextareaProps = Omit<
 	ComponentProps<"textarea">,
-	"className" | "color" | "height" | "style" | "width" | keyof MarginProps
+	"color" | "height" | "width" | keyof RootStyleProps
 > &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
-		size?: FieldSize;
-		/** Enables content-based resizing with this minimum row count; defaults to `rows`. */
-		minRows?: number;
-		/** Enables content-based resizing with this maximum row count; content beyond this scrolls. */
-		maxRows?: number;
-	};
+	RootStyleProps &
+	AutoResizeProps & { size?: FieldSize };
 
-export function Textarea({
+/** Field-registered textarea with optional row-bounded auto-resize; shared with InputGroup.Textarea. */
+export function FieldTextarea({
 	ref,
-	className,
-	style,
-	xstyle,
 	disabled,
 	id,
 	name,
@@ -39,31 +35,15 @@ export function Textarea({
 	required,
 	"aria-describedby": ariaDescribedBy,
 	"aria-invalid": ariaInvalid,
-	rows = 4,
-	size = "md",
+	rows,
 	minRows,
 	maxRows,
 	onChange,
 	...props
-}: TextareaProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const autoResizeEnabled = minRows !== undefined || maxRows !== undefined;
-	const autoResizeState = useTextareaAutoResize({
-		enabled: autoResizeEnabled,
-		rows,
-		minRows,
-		maxRows,
-	});
-	const mergedRef = useMergedRefs(ref, autoResizeState.ref);
-	const sx = stylex.props(
-		fieldInputStyles[size],
-		textareaParts.control,
-		autoResizeEnabled && textareaParts.autoResize,
-		focusRing.inset,
-		marginStyles,
-		xstyle,
-	);
-
+}: Omit<ComponentProps<"textarea">, "rows"> & AutoResizeProps & { rows: number }) {
+	const enabled = minRows !== undefined || maxRows !== undefined;
+	const autoResize = useTextareaAutoResize({ enabled, rows, minRows, maxRows });
+	const mergedRef = useMergedRefs(ref, autoResize.ref);
 	return (
 		<Field.Control
 			aria-describedby={ariaDescribedBy}
@@ -79,22 +59,36 @@ export function Textarea({
 			render={
 				<textarea
 					ref={mergedRef}
-					rows={autoResizeEnabled ? autoResizeState.minRows : rows}
+					rows={enabled ? autoResize.minRows : rows}
 					onChange={(event) => {
 						onChange?.(event);
 						// React restores the accepted controlled value after this event.
-						queueMicrotask(autoResizeState.resize);
+						queueMicrotask(autoResize.resize);
 					}}
-					className={attrJoin(sx.className, className)}
-					style={mergeStyle(sx.style, style)}
-					{...rest}
+					{...props}
 				/>
 			}
 		/>
 	);
 }
 
-const textareaParts = stylex.create({
+export function Textarea({ rows = 4, size = "md", ...props }: TextareaProps) {
+	const autoResize = props.minRows !== undefined || props.maxRows !== undefined;
+	return (
+		<FieldTextarea
+			rows={rows}
+			{...rootProps(
+				props,
+				fieldInputStyles[size],
+				styles.control,
+				autoResize && styles.autoResize,
+				focusRing.inset,
+			)}
+		/>
+	);
+}
+
+const styles = stylex.create({
 	control: {
 		fontFamily: "inherit",
 		resize: "vertical",

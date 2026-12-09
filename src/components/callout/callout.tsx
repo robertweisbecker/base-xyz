@@ -1,22 +1,19 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
-import { tokens } from "@/theme/tokens.stylex";
 import { Heading } from "@/components/heading/heading";
 import { Text } from "@/components/text/text";
 import { VisuallyHidden } from "@/components/visually-hidden/visually-hidden";
-import { attrJoin } from "@/utils/attr-join";
+import { rootProps, type RootStyleProps } from "@/styles/props/base";
+import { tokens } from "@/theme/tokens.stylex";
 
 export type CalloutHue = "accent" | "error" | "warning" | "success" | "neutral";
 export type CalloutVariant = "default" | "banner";
 
 export type CalloutProps = Omit<
 	ComponentProps<"div">,
-	"children" | "color" | "role" | "style" | "title" | "xstyle" | keyof MarginProps
+	"children" | "color" | "role" | "title" | keyof RootStyleProps
 > &
-	MarginProps &
-	BaseStyleProps & {
+	RootStyleProps & {
 		/** Renders the callout as an assertive ARIA alert. */
 		alert?: boolean;
 		/** Optional trailing action, such as a button or link. */
@@ -31,39 +28,23 @@ export type CalloutProps = Omit<
 	};
 
 export function Callout({
-	ref,
 	action,
 	alert = false,
-	className,
 	description,
 	hue = "accent",
 	icon,
-	style,
-	xstyle,
 	title,
 	variant = "default",
 	...props
 }: CalloutProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(
-		calloutParts.root,
-		calloutHueStyles[hue],
-		calloutVariantStyles[variant],
-		...marginStyles,
-		xstyle,
-	);
-	const hasVisibleTitle = title !== undefined && title !== null && title !== false && title !== "";
-
+	const hasTitle = title != null && title !== false && title !== "";
 	return (
 		<div
-			ref={ref}
-			className={attrJoin(sx.className, className)}
 			role={alert ? "alert" : undefined}
-			style={mergeStyle(sx.style, style)}
-			{...rest}
+			{...rootProps(props, calloutParts.root, calloutHueStyles[hue], calloutVariantStyles[variant])}
 		>
 			<div {...stylex.props(calloutParts.body, calloutBodyVariantStyles[variant])}>
-				{icon ? (
+				{icon && (
 					<div
 						aria-hidden
 						{...stylex.props(
@@ -74,9 +55,9 @@ export function Callout({
 					>
 						{icon}
 					</div>
-				) : null}
+				)}
 				<div {...stylex.props(calloutParts.content, calloutContentVariantStyles[variant])}>
-					{hasVisibleTitle ? (
+					{hasTitle ? (
 						<Heading
 							color="inherit"
 							size="2"
@@ -86,25 +67,25 @@ export function Callout({
 						>
 							{title}
 						</Heading>
-					) : alert ? (
-						<VisuallyHidden render={<h2 />}>Alert</VisuallyHidden>
-					) : null}
+					) : (
+						alert && <VisuallyHidden render={<h2 />}>Alert</VisuallyHidden>
+					)}
 					<Text
 						color="inherit"
 						render={<p />}
 						size={variant === "banner" ? "1" : "2"}
 						{...stylex.props(calloutParts.description)}
 						wrap="pretty"
-						truncate={variant === "banner" ? true : undefined}
+						truncate={variant === "banner"}
 					>
 						{description}
 					</Text>
 				</div>
-				{action ? (
+				{action && (
 					<div {...stylex.props(calloutParts.action, calloutActionVariantStyles[variant])}>
 						{action}
 					</div>
-				) : null}
+				)}
 			</div>
 		</div>
 	);

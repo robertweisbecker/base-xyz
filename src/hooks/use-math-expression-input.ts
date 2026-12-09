@@ -5,12 +5,10 @@ import {
 	type ChangeEvent,
 	type FocusEvent,
 	type KeyboardEvent,
-	type RefObject,
 } from "react";
 import { evaluateMathExpression } from "@/utils/evaluate-math-expression";
 
-export type MathExpressionCommitEvent =
-	FocusEvent<HTMLInputElement> | KeyboardEvent<HTMLInputElement>;
+type MathExpressionCommitEvent = FocusEvent<HTMLInputElement> | KeyboardEvent<HTMLInputElement>;
 
 export type UseMathExpressionInputOptions = {
 	/** Controlled committed value. `null` means intentionally empty. */
@@ -34,37 +32,8 @@ export type UseMathExpressionInputOptions = {
 	) => void;
 };
 
-export type UseMathExpressionInputReturn = {
-	/** The string shown in the input: the live draft, or the formatted committed value while idle. */
-	displayValue: string;
-	committedValue: number | null;
-	/** Expression-validity error owned by the hook; null while the draft is clean or valid. */
-	error: string | null;
-	isEditing: boolean;
-	inputProps: {
-		ref: RefObject<HTMLInputElement | null>;
-		value: string;
-		inputMode: "decimal" | "numeric" | "text";
-		disabled: boolean;
-		readOnly: boolean;
-		required: boolean;
-		"aria-invalid": true | undefined;
-		onChange: (event: ChangeEvent<HTMLInputElement>) => void;
-		onBlur: (event: FocusEvent<HTMLInputElement>) => void;
-		onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
-	};
-};
-
-function clampCommitted(
-	value: number | null,
-	min: number | undefined,
-	max: number | undefined,
-): number | null {
-	if (value === null) return null;
-	let next = value;
-	if (min !== undefined) next = Math.max(next, min);
-	if (max !== undefined) next = Math.min(next, max);
-	return next;
+function clampCommitted(value: number | null, min = -Infinity, max = Infinity): number | null {
+	return value === null ? null : Math.min(Math.max(value, min), max);
 }
 
 function setInputValidity(input: EventTarget | null | undefined, message: string) {
@@ -77,10 +46,6 @@ function stripFloatNoise(value: number): number {
 	if (Number.isInteger(value)) return value;
 	const rounded = Number.parseFloat(value.toPrecision(12));
 	return rounded === 0 ? 0 : rounded;
-}
-
-function formatCommitted(value: number | null): string {
-	return value === null ? "" : String(value);
 }
 
 /**
@@ -101,7 +66,7 @@ export function useMathExpressionInput({
 	invalidExpressionMessage = "Enter a valid math expression",
 	requiredMessage = "Enter a value",
 	onValueCommitted,
-}: UseMathExpressionInputOptions): UseMathExpressionInputReturn {
+}: UseMathExpressionInputOptions) {
 	const isControlled = value !== undefined;
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const [uncontrolledValue, setUncontrolledValue] = useState<number | null>(defaultValue);
@@ -111,7 +76,6 @@ export function useMathExpressionInput({
 	// ADR 0009: one pure effective value for display, commits, and callbacks.
 	// An out-of-range prop or default renders clamped without emitting a change.
 	const committedValue = clampCommitted(isControlled ? value : uncontrolledValue, min, max);
-	const displayValue = draft ?? formatCommitted(committedValue);
 
 	useLayoutEffect(() => {
 		inputRef.current?.setCustomValidity(error ?? "");
@@ -123,18 +87,26 @@ export function useMathExpressionInput({
 		const form = input.form;
 		if (!form) return;
 		function onReset() {
-			setDraft(null);
-			setError(null);
+			clearDraft();
 			if (!isControlled) setUncontrolledValue(defaultValue);
 		}
 		form.addEventListener("reset", onReset);
 		return () => form.removeEventListener("reset", onReset);
 	}, [defaultValue, isControlled]);
 
-	function settle(next: number | null, expression: string, event: MathExpressionCommitEvent) {
-		setInputValidity(event.currentTarget, "");
+	function clearDraft() {
 		setDraft(null);
 		setError(null);
+	}
+
+	function fail(message: string, event: MathExpressionCommitEvent) {
+		setError(message);
+		setInputValidity(event.currentTarget, message);
+	}
+
+	function settle(next: number | null, expression: string, event: MathExpressionCommitEvent) {
+		setInputValidity(event.currentTarget, "");
+		clearDraft();
 		if (!isControlled) setUncontrolledValue(next);
 		if (!Object.is(next, committedValue)) onValueCommitted?.(next, { expression, event });
 	}
@@ -143,45 +115,33 @@ export function useMathExpressionInput({
 		if (draft === null || disabled || readOnly) return;
 		const trimmed = draft.trim();
 		if (trimmed === "") {
-			if (required) {
-				setError(requiredMessage);
-				setInputValidity(event.currentTarget, requiredMessage);
-				return;
-			}
-			settle(null, draft, event);
+			if (required) fail(requiredMessage, event);
+			else settle(null, draft, event);
 			return;
 		}
 		const result = evaluateMathExpression(trimmed);
-		if (!result.ok) {
-			setError(invalidExpressionMessage);
-			setInputValidity(event.currentTarget, invalidExpressionMessage);
-			return;
-		}
-		settle(clampCommitted(stripFloatNoise(result.value), min, max), draft, event);
+		if (!result.ok) fail(invalidExpressionMessage, event);
+		else settle(clampCommitted(stripFloatNoise(result.value), min, max), draft, event);
 	}
 
 	return {
-		displayValue,
 		committedValue,
 		error,
-		isEditing: draft !== null,
 		inputProps: {
 			ref: inputRef,
-			value: displayValue,
+			value: draft ?? (committedValue === null ? "" : String(committedValue)),
 			inputMode,
 			disabled,
 			readOnly,
 			required,
 			"aria-invalid": error !== null ? true : undefined,
-			onChange: (event) => {
+			onChange: (event: ChangeEvent<HTMLInputElement>) => {
 				setInputValidity(event.currentTarget, "");
 				setDraft(event.target.value);
 				setError(null);
 			},
-			onBlur: (event) => {
-				commit(event);
-			},
-			onKeyDown: (event) => {
+			onBlur: (event: FocusEvent<HTMLInputElement>) => commit(event),
+			onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
 				if (event.key === "Enter" && draft !== null) {
 					// A dirty draft must commit before the form can submit;
 					// the next Enter submits the committed value.
@@ -191,8 +151,7 @@ export function useMathExpressionInput({
 				}
 				if (event.key === "Escape" && draft !== null) {
 					setInputValidity(event.currentTarget, "");
-					setDraft(null);
-					setError(null);
+					clearDraft();
 				}
 			},
 		},

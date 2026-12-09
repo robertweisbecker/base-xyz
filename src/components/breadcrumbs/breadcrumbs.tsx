@@ -5,29 +5,16 @@ import { CopyButton } from "@/components/copy-button/copy-button";
 import type { LinkColor } from "@/components/link/link";
 import { Loader } from "@/components/loader/loader";
 import { shimmerTextStyles } from "@/styles/recipes/shimmer-text.stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type BaseStyleProps, type RootStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
-type PartStyleProps = BaseStyleProps & {
-	className?: string;
-};
-
-type SlotProps = {
-	startSlot?: ReactNode;
-	endSlot?: ReactNode;
-};
+type PartStyleProps = BaseStyleProps & { className?: string };
+type SlotProps = { startSlot?: ReactNode; endSlot?: ReactNode };
 
 export type BreadcrumbsSize = "sm" | "md";
 
-export type BreadcrumbsRootProps = Omit<
-	ComponentProps<"nav">,
-	"className" | "style" | keyof MarginProps
-> &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
+export type BreadcrumbsRootProps = Omit<ComponentProps<"nav">, keyof RootStyleProps> &
+	RootStyleProps & {
 		size?: BreadcrumbsSize;
 		label?: string;
 	};
@@ -58,87 +45,39 @@ export type BreadcrumbsCopyProps = Omit<
 
 export type BreadcrumbsClipboardProps = BreadcrumbsCopyProps;
 
-export function Root({
-	ref,
-	children,
-	className,
-	label = "Breadcrumbs",
-	size = "sm",
-	style,
-	xstyle,
-	...props
-}: BreadcrumbsRootProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(parts.root, breadcrumbSizes[size], ...marginStyles, xstyle);
-
+function Root({ children, label = "Breadcrumbs", size = "sm", ...props }: BreadcrumbsRootProps) {
 	return (
-		<nav
-			ref={ref}
-			aria-label={label}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...rest}
-		>
+		<nav aria-label={label} {...rootProps(props, parts.root, breadcrumbSizes[size])}>
 			<ol {...stylex.props(parts.list)}>{children}</ol>
 		</nav>
 	);
 }
 
-export function Link({
-	ref,
-	children,
-	className,
-	startSlot,
-	endSlot,
-	color = "accent",
-	style,
-	xstyle,
-	...props
-}: BreadcrumbsLinkProps) {
-	const sx = stylex.props(parts.item, parts.link, xstyle);
-
+function Link({ children, startSlot, endSlot, color = "accent", ...props }: BreadcrumbsLinkProps) {
 	return (
 		<li {...stylex.props(parts.item)}>
 			<a
-				ref={ref}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
 				data-component="breadcrumb-link"
 				data-color={color}
-				{...props}
+				{...rootProps(props, parts.item, parts.link)}
 			>
-				{renderSlot(startSlot)}
+				<Slot slot={startSlot} />
 				<span {...stylex.props(parts.label)}>{children}</span>
-				{renderSlot(endSlot)}
+				<Slot slot={endSlot} />
 			</a>
 		</li>
 	);
 }
 
-export function Current({
-	ref,
-	children,
-	className,
-	endSlot,
-	loading,
-	startSlot,
-	style,
-	xstyle,
-	...props
-}: BreadcrumbsCurrentProps) {
-	const sx = stylex.props(parts.item, parts.current, loading && parts.loadingCurrent, xstyle);
-
+function Current({ children, endSlot, loading, startSlot, ...props }: BreadcrumbsCurrentProps) {
 	return (
 		<li {...stylex.props(parts.item)}>
 			<span
-				ref={ref}
 				aria-current={loading ? undefined : "page"}
-				aria-busy={loading ? true : undefined}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...props}
+				aria-busy={loading || undefined}
+				{...rootProps(props, parts.item, parts.current, loading && parts.loadingCurrent)}
 			>
-				{renderSlot(startSlot)}
+				<Slot slot={startSlot} />
 				{loading ? (
 					<>
 						<Loader aria-hidden />
@@ -147,36 +86,21 @@ export function Current({
 				) : (
 					<span {...stylex.props(parts.label)}>{children}</span>
 				)}
-				{renderSlot(endSlot)}
+				<Slot slot={endSlot} />
 			</span>
 		</li>
 	);
 }
 
-export function Separator({
-	ref,
-	children,
-	className,
-	style,
-	xstyle,
-	...props
-}: BreadcrumbsSeparatorProps) {
-	const sx = stylex.props(parts.separator, xstyle);
-
+function Separator({ children, ...props }: BreadcrumbsSeparatorProps) {
 	return (
-		<li
-			ref={ref}
-			aria-hidden
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		>
+		<li aria-hidden {...rootProps(props, parts.separator)}>
 			{children ?? <IconSlash size="1.25em" />}
 		</li>
 	);
 }
 
-export function Copy({ label = "Copy breadcrumb link", text, ...props }: BreadcrumbsCopyProps) {
+function Copy({ label = "Copy breadcrumb link", text, ...props }: BreadcrumbsCopyProps) {
 	return (
 		<li {...stylex.props(parts.item)}>
 			<CopyButton
@@ -191,12 +115,8 @@ export function Copy({ label = "Copy breadcrumb link", text, ...props }: Breadcr
 	);
 }
 
-export const Clipboard = Copy;
-
-function renderSlot(slot: ReactNode) {
-	if (slot == null || typeof slot === "boolean") {
-		return null;
-	}
+function Slot({ slot }: { slot: ReactNode }) {
+	if (slot == null || typeof slot === "boolean") return null;
 	return (
 		<span aria-hidden {...stylex.props(parts.slot)}>
 			{slot}
@@ -302,5 +222,5 @@ export const Breadcrumbs = {
 	Current,
 	Separator,
 	Copy,
-	Clipboard,
+	Clipboard: Copy,
 } as const;

@@ -1,8 +1,8 @@
 import { IconFolder, IconSettings } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
-import { Box, Grid, Stack } from "@/components/layout/layout";
+import { Box } from "@/components/layout/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Text } from "@/components/text/text";
 import { Tabs, type TabsSize, type TabsVariant } from "./tabs";
 
@@ -23,65 +23,30 @@ type TabsPlaygroundArgs = {
 	variant: TabsVariant;
 };
 
-type ExampleTabsProps = Partial<TabsPlaygroundArgs>;
+const playgroundArgs = {
+	activateOnFocus: false,
+	defaultValue: "overview",
+	disabled: false,
+	endSlot: undefined,
+	orientation: "horizontal",
+	size: "md",
+	startSlot: <IconFolder size="1em" aria-hidden />,
+	variant: "default",
+} satisfies TabsPlaygroundArgs;
 
 const meta = {
 	title: "Components/Tabs",
 	component: Tabs.Root,
-	args: {
-		activateOnFocus: false,
-		defaultValue: "overview",
-		disabled: false,
-		endSlot: undefined,
-		orientation: "horizontal",
-		size: "md",
-		startSlot: <IconFolder size="1em" aria-hidden />,
-		variant: "default",
-	},
+	args: playgroundArgs,
 	argTypes: {
-		activateOnFocus: { control: "boolean" },
-		defaultValue: {
-			control: "select",
-			options: ["overview", "projects", "account"],
-		},
-		disabled: { control: "boolean" },
-		endSlot: {
-			control: "select",
-			mapping: iconOptions,
-			options: Object.keys(iconOptions),
-		},
-		orientation: {
-			control: "inline-radio",
-			options: ["horizontal", "vertical"],
-		},
-		size: {
-			control: "inline-radio",
-			options: ["sm", "md", "lg"],
-		},
-		startSlot: {
-			control: "select",
-			mapping: iconOptions,
-			options: Object.keys(iconOptions),
-		},
-		variant: {
-			control: "inline-radio",
-			options: ["default", "underline"],
-		},
+		defaultValue: { control: "select", options: ["overview", "projects", "account"] },
+		endSlot: { control: "select", mapping: iconOptions, options: Object.keys(iconOptions) },
+		orientation: { control: "inline-radio", options: ["horizontal", "vertical"] },
+		size: { control: "inline-radio", options: ["sm", "md", "lg"] },
+		startSlot: { control: "select", mapping: iconOptions, options: Object.keys(iconOptions) },
+		variant: { control: "inline-radio", options: ["default", "underline"] },
 	},
-	parameters: {
-		controls: {
-			include: [
-				"activateOnFocus",
-				"defaultValue",
-				"disabled",
-				"endSlot",
-				"orientation",
-				"size",
-				"startSlot",
-				"variant",
-			],
-		},
-	},
+	parameters: { controls: { include: Object.keys(playgroundArgs) } },
 	decorators: [
 		(Story) => (
 			<Box maxWidth="48rem" width="100%">
@@ -101,81 +66,64 @@ export const Playground: Story = {
 export const Variants: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={6}>
-			<Stack gap={2} minWidth={0}>
-				<Text color="muted" size="1">
-					Default
-				</Text>
-				<ExampleTabs />
-			</Stack>
-			<Stack gap={2} minWidth={0}>
-				<Text color="muted" size="1">
-					Underline
-				</Text>
-				<ExampleTabs variant="underline" />
-			</Stack>
-		</Stack>
+		<Specimens>
+			{(["default", "underline"] as const).map((variant) => (
+				<Specimen fill key={variant} label={variant}>
+					<ExampleTabs variant={variant} />
+				</Specimen>
+			))}
+		</Specimens>
 	),
 };
 
 export const Sizes: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={6}>
+		<Specimens>
 			{(["sm", "md", "lg"] as const).map((size) => (
-				<Stack key={size} gap={2} minWidth={0}>
-					<Text color="muted" size="1">
-						{size === "sm" ? "Small" : size === "md" ? "Medium" : "Large"}
-					</Text>
-					<Tabs.Root defaultValue="overview" size={size}>
-						<Tabs.List>
-							<Tabs.Tab value="overview">Overview</Tabs.Tab>
-							<Tabs.Tab value="projects">Projects</Tabs.Tab>
-							<Tabs.Tab value="account">Account</Tabs.Tab>
-						</Tabs.List>
-					</Tabs.Root>
-				</Stack>
+				<Specimen key={size} label={size}>
+					<ExampleTabs size={size} />
+				</Specimen>
 			))}
-		</Stack>
+		</Specimens>
 	),
 };
 
 export const Orientations: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Grid gap={8} xstyle={storyStyles.orientationGrid}>
-			<Stack data-testid="horizontal-underline-tabs" gap={2} minWidth={0}>
-				<Text color="muted" size="1">
-					Horizontal
-				</Text>
-				<ExampleTabs variant="underline" />
-			</Stack>
-			<Stack data-testid="vertical-underline-tabs" gap={2} minWidth={0}>
-				<Text color="muted" size="1">
-					Vertical
-				</Text>
-				<ExampleTabs orientation="vertical" variant="underline" />
-			</Stack>
-		</Grid>
+		<Specimens>
+			{(["horizontal", "vertical"] as const).map((orientation) => (
+				<Specimen fill key={orientation} label={orientation}>
+					<Box data-testid={`${orientation}-underline-tabs`} width="100%">
+						<ExampleTabs orientation={orientation} variant="underline" />
+					</Box>
+				</Specimen>
+			))}
+		</Specimens>
 	),
 };
 
 export const States: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Tabs.Root defaultValue="selected">
-			<Tabs.List>
-				<Tabs.Tab startSlot={<IconFolder size="1em" aria-hidden />} value="selected">
-					Selected
-				</Tabs.Tab>
-				<Tabs.Tab startSlot={<IconSettings size="1em" aria-hidden />} value="unselected">
-					Unselected
-				</Tabs.Tab>
-				<Tabs.Tab disabled value="disabled">
-					Disabled
-				</Tabs.Tab>
-			</Tabs.List>
-		</Tabs.Root>
+		<Specimens>
+			<Specimen label="Selected, unselected, and disabled">
+				<Tabs.Root defaultValue="selected">
+					<Tabs.List>
+						<Tabs.Tab startSlot={<IconFolder size="1em" aria-hidden />} value="selected">
+							Selected
+						</Tabs.Tab>
+						<Tabs.Tab startSlot={<IconSettings size="1em" aria-hidden />} value="unselected">
+							Unselected
+						</Tabs.Tab>
+						<Tabs.Tab disabled value="disabled">
+							Disabled
+						</Tabs.Tab>
+					</Tabs.List>
+				</Tabs.Root>
+			</Specimen>
+		</Specimens>
 	),
 };
 
@@ -188,7 +136,7 @@ function ExampleTabs({
 	size = "md",
 	startSlot,
 	variant = "default",
-}: ExampleTabsProps) {
+}: Partial<TabsPlaygroundArgs>) {
 	return (
 		<Tabs.Root
 			key={`${defaultValue}-${orientation}-${size}-${variant}`}
@@ -220,9 +168,3 @@ function ExampleTabs({
 		</Tabs.Root>
 	);
 }
-
-const storyStyles = stylex.create({
-	orientationGrid: {
-		gridTemplateColumns: "repeat(auto-fit, minmax(18rem, 1fr))",
-	},
-});

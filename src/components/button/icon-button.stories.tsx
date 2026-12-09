@@ -1,10 +1,7 @@
 import { IconPencil, IconPlus, IconTrash } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import * as stylex from "@stylexjs/stylex";
 import { Stack } from "@/components/layout/layout";
-import { Text } from "@/components/text/text";
-import { tokens } from "@/theme/tokens.stylex";
-
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { IconButton } from "./button";
 
 const iconOptions = {
@@ -12,41 +9,20 @@ const iconOptions = {
 	Edit: <IconPencil size="1em" aria-hidden />,
 	Delete: <IconTrash size="1em" aria-hidden />,
 };
-
 const sizes = ["xs", "sm", "md", "lg"] as const;
 const variants = ["primary", "subtle", "secondary", "neutral", "ghost", "plain", "error"] as const;
+const row = { align: "center", gap: 3, orientation: "horizontal", wrap: "wrap" } as const;
 
 const meta = {
 	title: "Components/Button/Icon button",
 	component: IconButton,
-	args: {
-		closeTooltipOnClick: true,
-		disabled: false,
-		icon: iconOptions.Add,
-		label: "Add item",
-		loading: false,
-		shape: "square",
-		size: "md",
-		tooltip: "Add item",
-		variant: "neutral",
-	},
+	args: { icon: iconOptions.Add, label: "Add item", variant: "neutral" },
 	argTypes: {
-		closeTooltipOnClick: { control: "boolean" },
-		disabled: { control: "boolean" },
-		icon: {
-			control: "select",
-			mapping: iconOptions,
-			options: Object.keys(iconOptions),
-		},
-		label: { control: "text" },
-		loading: { control: "boolean" },
+		icon: { control: "select", mapping: iconOptions, options: Object.keys(iconOptions) },
 		shape: { control: "inline-radio", options: ["circle", "square"] },
 		size: { control: "inline-radio", options: sizes },
 		tooltip: { control: "text" },
-		variant: {
-			control: "select",
-			options: variants,
-		},
+		variant: { control: "select", options: variants },
 	},
 	parameters: {
 		controls: {
@@ -71,96 +47,54 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 export const SizesAndShapes: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={6}>
+		<Specimens>
 			{(["square", "circle"] as const).map((shape) => (
-				<Stack align="start" gap={2} key={shape}>
-					<Text size="1" color="muted">
-						{shape}
-					</Text>
-					<Stack align="end" gap={3} orientation="horizontal" wrap="wrap">
+				<Specimen key={shape} label={shape}>
+					<Stack {...row}>
 						{sizes.map((size) => (
-							<Stack align="center" gap={2} key={size}>
-								<Text size="1" color="muted">
-									{size}
-								</Text>
-								<IconButton
-									icon={<IconPlus size="1em" aria-hidden />}
-									label={`Add item (${size}, ${shape})`}
-									shape={shape}
-									size={size}
-									variant="neutral"
-								/>
-							</Stack>
+							<IconButton
+								key={size}
+								icon={iconOptions.Add}
+								label={`Add item (${size}, ${shape})`}
+								shape={shape}
+								size={size}
+								variant="neutral"
+							/>
 						))}
 					</Stack>
-				</Stack>
+				</Specimen>
 			))}
-		</Stack>
+		</Specimens>
 	),
 };
+
+const states = [
+	["Enabled", {}],
+	["Disabled", { disabled: true }],
+	["Loading", { loading: true }],
+] as const;
 
 export const States: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<div {...stylex.props(storyStyles.stateGrid)}>
-			{variants.map((variant) => (
-				<Stack align="start" gap={5} key={variant}>
-					<Text size="1" color="muted">
-						{variant}
-					</Text>
-					<StateSpecimen label="Enabled">
-						<IconButton
-							icon={<IconPencil size="1em" aria-hidden />}
-							label={`Edit project (${variant})`}
-							variant={variant}
-						/>
-					</StateSpecimen>
-					<StateSpecimen label="Disabled">
-						<IconButton
-							disabled
-							icon={<IconPencil size="1em" aria-hidden />}
-							label={`Edit project (${variant}, disabled)`}
-							variant={variant}
-						/>
-					</StateSpecimen>
-					<StateSpecimen label="Loading">
-						<IconButton
-							icon={<IconPencil size="1em" aria-hidden />}
-							label={`Edit project (${variant}, loading)`}
-							loading
-							variant={variant}
-						/>
-					</StateSpecimen>
-				</Stack>
+		<Specimens>
+			{states.map(([state, props]) => (
+				<Specimen key={state} label={state}>
+					<Stack {...row}>
+						{variants.map((variant) => (
+							<IconButton
+								key={variant}
+								icon={iconOptions.Edit}
+								label={`Edit project (${variant}, ${state})`}
+								variant={variant}
+								{...props}
+							/>
+						))}
+					</Stack>
+				</Specimen>
 			))}
-		</div>
+		</Specimens>
 	),
 };
-
-function StateSpecimen({ children, label }: { children: React.ReactNode; label: string }) {
-	return (
-		<Stack align="start" gap={2}>
-			<Text size="1" color="muted">
-				{label}
-			</Text>
-			{children}
-		</Stack>
-	);
-}
-
-const storyStyles = stylex.create({
-	stateGrid: {
-		gap: tokens["--space-6"],
-		display: "grid",
-		gridTemplateColumns: "repeat(7, max-content)",
-		paddingBlockEnd: tokens["--space-2"],
-		maxWidth: "100%",
-		overflowX: "auto",
-	},
-});

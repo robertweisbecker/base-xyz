@@ -1,21 +1,18 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
-import { tokens } from "@/theme/tokens.stylex";
 import { Heading } from "@/components/heading/heading";
 import { Text } from "@/components/text/text";
-import { attrJoin } from "@/utils/attr-join";
+import { rootProps, type RootStyleProps } from "@/styles/props/base";
+import { tokens } from "@/theme/tokens.stylex";
 
 export type EmptyStateSize = "sm" | "md" | "lg";
 export type EmptyStateHeadingLevel = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 
 export type EmptyStateProps = Omit<
 	ComponentProps<"div">,
-	"children" | "color" | "height" | "style" | "title" | "width" | "xstyle" | keyof MarginProps
+	"children" | "color" | "height" | "title" | "width" | keyof RootStyleProps
 > &
-	MarginProps &
-	BaseStyleProps & {
+	RootStyleProps & {
 		/** Actions or other supporting content rendered below the description. */
 		children?: ReactNode;
 		description?: ReactNode;
@@ -26,57 +23,50 @@ export type EmptyStateProps = Omit<
 		title: ReactNode;
 	};
 
+const typeScale = {
+	sm: { title: "2", description: "1", gap: 1 },
+	md: { title: "4", description: "2", gap: 2 },
+	lg: { title: "5", description: "3", gap: 3 },
+} as const satisfies Record<EmptyStateSize, { title: string; description: string; gap: number }>;
+
 export function EmptyState({
 	children,
-	className,
 	description,
-	headingLevel = "h2",
+	headingLevel: Title = "h2",
 	icon,
 	size = "md",
-	style,
-	xstyle,
 	title,
 	...props
 }: EmptyStateProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const rootSx = stylex.props(emptyStateStyles.root, rootSizeStyles[size], ...marginStyles, xstyle);
-	const Title = headingLevel;
-
 	return (
-		<div
-			className={attrJoin(rootSx.className, className)}
-			style={mergeStyle(rootSx.style, style)}
-			{...rest}
-		>
-			{icon ? (
-				<div {...stylex.props(emptyStateStyles.icon, iconSizeStyles[size])}>{icon}</div>
-			) : null}
+		<div {...rootProps(props, emptyStateStyles.root, rootSizeStyles[size])}>
+			{icon && <div {...stylex.props(emptyStateStyles.icon, iconSizeStyles[size])}>{icon}</div>}
 			<div {...stylex.props(emptyStateStyles.message)}>
 				<Heading
 					textAlign="center"
 					render={<Title />}
-					size={size === "sm" ? "2" : size === "md" ? "4" : "5"}
+					size={typeScale[size].title}
 					{...stylex.props(emptyStateStyles.title)}
 				>
 					{title}
 				</Heading>
-				{description ? (
+				{description && (
 					<Text
 						textAlign="center"
 						color="muted"
 						render={<p />}
-						size={size === "sm" ? "1" : size === "md" ? "2" : "3"}
+						size={typeScale[size].description}
 						{...stylex.props(emptyStateStyles.description)}
-						mt={size === "sm" ? 1 : size === "md" ? 2 : 3}
+						mt={typeScale[size].gap}
 						wrap="pretty"
 					>
 						{description}
 					</Text>
-				) : null}
+				)}
 			</div>
-			{children ? (
+			{children && (
 				<div {...stylex.props(emptyStateStyles.actions, actionSizeStyles[size])}>{children}</div>
-			) : null}
+			)}
 		</div>
 	);
 }

@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/icons";
 import { focusRing } from "@/styles/recipes/focus";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
+import { rootProps } from "@/styles/props/base";
 import { ratingStarMarker } from "./rating.stylex";
 
 const DEFAULT_COUNT = 5;
@@ -33,47 +33,37 @@ export type RatingProps = Omit<
 	onValueChange?: BaseRadioGroup.Props<number>["onValueChange"];
 	className?: string;
 	/** StyleX overrides, applied after the component's own styles. */
-	style?: StyleXStyles;
+	xstyle?: StyleXStyles;
 };
 
 export function Rating({
-	ref,
-	className,
 	count,
 	defaultValue,
-	icon,
-	pressedIcon,
+	icon = DEFAULT_ICON,
+	pressedIcon = icon === DEFAULT_ICON ? DEFAULT_PRESSED_ICON : icon,
 	value,
 	label = "Rating",
 	onValueChange,
 	onPointerLeave,
-	style,
 	disabled,
 	readOnly,
 	...props
 }: RatingProps) {
-	const [uncontrolledValue, setUncontrolledValue] = useState<number | undefined>(defaultValue);
+	const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
 	const [hoveredValue, setHoveredValue] = useState<number | null>(null);
-	const itemCount = normalizeCount(count);
-	const itemValues = Array.from({ length: itemCount }, (_, index) => index + 1);
+	const itemCount =
+		count === undefined || !Number.isFinite(count)
+			? DEFAULT_COUNT
+			: Math.min(MAX_COUNT, Math.max(2, Math.floor(count)));
 	const selectedValue = value ?? uncontrolledValue;
 	const effectiveValue =
 		selectedValue === undefined
 			? undefined
 			: Math.min(itemCount, Math.max(1, Math.floor(selectedValue)));
-	const restingIcon = icon === undefined ? DEFAULT_ICON : icon;
-	const selectedIcon =
-		pressedIcon === undefined
-			? icon === undefined
-				? DEFAULT_PRESSED_ICON
-				: restingIcon
-			: pressedIcon;
-	const groupSx = stylex.props(ratingStyles.group, style);
 
 	return (
 		<BaseRadioGroup
-			ref={ref}
-			{...props}
+			{...rootProps(props, ratingStyles.group)}
 			value={effectiveValue}
 			disabled={disabled}
 			readOnly={readOnly}
@@ -84,45 +74,37 @@ export function Rating({
 			}}
 			onValueChange={(nextValue, eventDetails) => {
 				onValueChange?.(nextValue, eventDetails);
-				if (value === undefined && !eventDetails.isCanceled) {
-					setUncontrolledValue(nextValue);
-				}
+				if (value === undefined && !eventDetails.isCanceled) setUncontrolledValue(nextValue);
 			}}
-			className={attrJoin(groupSx.className, className)}
-			style={groupSx.style}
 		>
-			{itemValues.map((starValue) => (
-				<BaseRadio.Root
-					key={starValue}
-					value={starValue}
-					aria-label={`${starValue} out of ${itemCount} stars`}
-					data-rating-hovered={hoveredValue === starValue ? "" : undefined}
-					onPointerEnter={(event) => {
-						if (event.pointerType !== "touch" && !disabled && !readOnly) {
-							setHoveredValue(starValue);
-						}
-					}}
-					{...stylex.props(
-						ratingStarMarker,
-						ratingStyles.star,
-						starValue === 1 && ratingStyles.firstStar,
-						hoveredValue !== null && starValue <= hoveredValue && ratingStyles.starHover,
-						effectiveValue !== undefined &&
-							effectiveValue >= starValue &&
-							ratingStyles.starSelected,
-						focusRing.offset,
-					)}
-				>
-					{effectiveValue !== undefined && effectiveValue >= starValue ? selectedIcon : restingIcon}
-				</BaseRadio.Root>
-			))}
+			{Array.from({ length: itemCount }, (_, index) => {
+				const starValue = index + 1;
+				const selected = effectiveValue !== undefined && effectiveValue >= starValue;
+				return (
+					<BaseRadio.Root
+						key={starValue}
+						value={starValue}
+						aria-label={`${starValue} out of ${itemCount} stars`}
+						data-rating-hovered={hoveredValue === starValue ? "" : undefined}
+						onPointerEnter={(event) => {
+							if (event.pointerType !== "touch" && !disabled && !readOnly)
+								setHoveredValue(starValue);
+						}}
+						{...stylex.props(
+							ratingStarMarker,
+							ratingStyles.star,
+							starValue === 1 && ratingStyles.firstStar,
+							hoveredValue !== null && starValue <= hoveredValue && ratingStyles.starHover,
+							selected && ratingStyles.starSelected,
+							focusRing.offset,
+						)}
+					>
+						{selected ? pressedIcon : icon}
+					</BaseRadio.Root>
+				);
+			})}
 		</BaseRadioGroup>
 	);
-}
-
-function normalizeCount(count: number | undefined) {
-	if (count === undefined || !Number.isFinite(count)) return DEFAULT_COUNT;
-	return Math.min(MAX_COUNT, Math.max(2, Math.floor(count)));
 }
 
 const ratingStyles = stylex.create({

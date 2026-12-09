@@ -4,7 +4,6 @@ import * as stylex from "@stylexjs/stylex";
 import {
 	createContext,
 	useContext,
-	useMemo,
 	type ComponentProps,
 	type ReactNode,
 	type RefObject,
@@ -16,14 +15,13 @@ import {
 	menuItemSizeStyles,
 	menuItemStyles,
 	menuItemVariantStyles,
+	type MenuItemVariant,
 } from "@/components/menu/menu-item.stylex";
-import type { MenuItemVariant } from "@/components/menu/menu.types";
 import { popupMotionStyles, popupPositionerStyles } from "@/components/popover/popover.stylex";
 import { Tooltip } from "@/components/tooltip/tooltip";
+import { rootProps, type BaseStyleProps } from "@/styles/props/base";
 import { focusRing } from "@/styles/recipes/focus";
 import { pressable } from "@/styles/recipes/transitions";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { attrJoin } from "@/utils/attr-join";
 import {
 	comboboxActionSizeVariants,
 	comboboxGroupSizeVariants,
@@ -34,256 +32,167 @@ import {
 	inputVariants,
 } from "./combobox.stylex";
 
-type StyledProps<T> = Omit<T, "className" | "style"> &
-	BaseStyleProps & {
-		className?: string;
-	};
+type Styled<T> = Omit<T, "className" | "style"> & BaseStyleProps & { className?: string };
 
-type ComboboxMultipleMode = boolean | undefined;
-
-type ComboboxContextValue = {
-	multiple: boolean;
-	readOnly: boolean;
-	size: FieldSize;
-};
-
-const ComboboxContext = createContext<ComboboxContextValue>({
+type RootContextValue = { multiple: boolean; readOnly: boolean; size: FieldSize };
+const RootContext = createContext<RootContextValue>({
 	multiple: false,
 	readOnly: false,
 	size: "md",
 });
-const ComboboxChipsContext = createContext(false);
+const ChipsContext = createContext(false);
 
 export type ComboboxRootProps<
 	Value,
-	Multiple extends ComboboxMultipleMode = false,
-> = BaseCombobox.Root.Props<Value, Multiple> & {
-	size?: FieldSize;
+	Multiple extends boolean | undefined = false,
+> = BaseCombobox.Root.Props<Value, Multiple> & { size?: FieldSize };
+export type ComboboxLabelProps = Omit<LabelProps, "variant">;
+export type ComboboxInputGroupVariant = "input" | "chips";
+export type ComboboxInputGroupProps = Styled<BaseCombobox.InputGroup.Props> & {
+	variant?: ComboboxInputGroupVariant;
 };
+export type ComboboxInputProps = Styled<BaseCombobox.Input.Props>;
+export type ComboboxChipsProps = Styled<BaseCombobox.Chips.Props>;
+export type ComboboxChipProps = Styled<BaseCombobox.Chip.Props> & {
+	/** Visual content positioned before the chip label. */
+	startSlot?: ReactNode;
+	/** Optional removal control positioned after the chip label. */
+	endSlot?: ReactNode;
+};
+export type ComboboxChipRemoveProps = Styled<BaseCombobox.ChipRemove.Props>;
+export type ComboboxChipOverflowProps = Omit<ComponentProps<typeof Tooltip.Trigger>, "children"> & {
+	anchor: RefObject<Element | null>;
+	children: ReactNode;
+	label: ReactNode;
+};
+export type ComboboxPositionerProps = Styled<BaseCombobox.Positioner.Props>;
+export type ComboboxPopupProps = Styled<BaseCombobox.Popup.Props> & {
+	portalProps?: Omit<BaseCombobox.Portal.Props, "children">;
+	positionerProps?: ComboboxPositionerProps;
+};
+export type ComboboxListProps = Styled<BaseCombobox.List.Props>;
+export type ComboboxItemVariant = MenuItemVariant;
+export type ComboboxItemProps = Omit<Styled<BaseCombobox.Item.Props>, "children"> & {
+	children?: ReactNode;
+	/** Shows a plus affordance in the shared indicator slot for a creatable item. */
+	creatable?: boolean;
+	variant?: ComboboxItemVariant;
+};
+export type ComboboxEmptyProps = Styled<BaseCombobox.Empty.Props>;
 
-export function Root<Value, Multiple extends ComboboxMultipleMode = false>({
+export function Root<Value, Multiple extends boolean | undefined = false>({
 	multiple,
 	readOnly = false,
 	size = "md",
 	...props
 }: ComboboxRootProps<Value, Multiple>) {
-	const contextValue = useMemo(
-		() => ({ multiple: multiple === true, readOnly, size }),
-		[multiple, readOnly, size],
-	);
-
 	return (
-		<ComboboxContext.Provider value={contextValue}>
+		<RootContext value={{ multiple: multiple === true, readOnly, size }}>
 			<BaseCombobox.Root multiple={multiple} readOnly={readOnly} {...props} />
-		</ComboboxContext.Provider>
+		</RootContext>
 	);
 }
-
-export type ComboboxLabelProps = Omit<LabelProps, "variant">;
 
 /** Labels an external Combobox input inside an explicit Field.Root. */
 export function Label(props: ComboboxLabelProps) {
 	return <FieldLabel {...props} />;
 }
 
-export type ComboboxInputGroupVariant = "input" | "chips";
-
-export type ComboboxInputGroupProps = StyledProps<BaseCombobox.InputGroup.Props> & {
-	variant?: ComboboxInputGroupVariant;
-};
-
-export function InputGroup({
-	ref,
-	children,
-	className,
-	style,
-	xstyle,
-	variant = "input",
-	...props
-}: ComboboxInputGroupProps) {
-	const { multiple, size } = useContext(ComboboxContext);
+export function InputGroup({ children, variant = "input", ...props }: ComboboxInputGroupProps) {
+	const { multiple, size } = useContext(RootContext);
 	const withChips = variant === "chips";
-	const sx = stylex.props(
-		fieldStyles.input,
-		fieldTextStyles[size],
-		comboboxParts.inputGroup,
-		fieldControlSizes[size],
-		comboboxGroupSizeVariants[size],
-		focusRing.within,
-		withChips && inputGroupVariants.withChips,
-		multiple && inputGroupVariants.multiple,
-		comboboxMarker,
-		xstyle,
-	);
-
 	return (
-		<ComboboxChipsContext.Provider value={withChips}>
+		<ChipsContext value={withChips}>
 			<BaseCombobox.InputGroup
-				ref={ref}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...props}
+				{...rootProps(
+					props,
+					fieldStyles.input,
+					fieldTextStyles[size],
+					comboboxParts.inputGroup,
+					fieldControlSizes[size],
+					comboboxGroupSizeVariants[size],
+					focusRing.within,
+					withChips && inputGroupVariants.withChips,
+					multiple && inputGroupVariants.multiple,
+					comboboxMarker,
+				)}
 			>
 				{children}
-				<Actions />
+				<div {...stylex.props(comboboxParts.actions)}>
+					{multiple ? (
+						<Clear>Clear all</Clear>
+					) : (
+						<BaseCombobox.Value>
+							{(value) => (value == null ? <Trigger /> : <Clear />)}
+						</BaseCombobox.Value>
+					)}
+				</div>
 			</BaseCombobox.InputGroup>
-		</ComboboxChipsContext.Provider>
+		</ChipsContext>
 	);
 }
 
-export type ComboboxInputProps = StyledProps<BaseCombobox.Input.Props>;
-
-export function Input({ ref, className, style, xstyle, ...props }: ComboboxInputProps) {
-	const { readOnly, size } = useContext(ComboboxContext);
-	const withinChips = useContext(ComboboxChipsContext);
-	const sx = stylex.props(
-		fieldStyles.inputUnstyled,
-		fieldStyles.inputDefault,
-		fieldTextStyles[size],
-		comboboxParts.input,
-		comboboxInputSizeVariants[size],
-		withinChips && inputVariants.withChips,
-		readOnly && comboboxParts.inputReadOnly,
-		xstyle,
-	);
-
+export function Input(props: ComboboxInputProps) {
+	const { readOnly, size } = useContext(RootContext);
 	return (
 		<BaseCombobox.Input
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
+			{...rootProps(
+				props,
+				fieldStyles.inputUnstyled,
+				fieldStyles.inputDefault,
+				fieldTextStyles[size],
+				comboboxParts.input,
+				comboboxInputSizeVariants[size],
+				useContext(ChipsContext) && inputVariants.withChips,
+				readOnly && comboboxParts.inputReadOnly,
+			)}
 		/>
 	);
 }
 
-function Actions() {
-	const { multiple } = useContext(ComboboxContext);
-	const action = multiple ? (
-		<Clear>Clear all</Clear>
-	) : (
-		<BaseCombobox.Value>
-			{(value: unknown) => (value == null ? <Trigger /> : <Clear />)}
-		</BaseCombobox.Value>
-	);
-
-	return <div {...stylex.props(comboboxParts.actions)}>{action}</div>;
-}
-
-type ComboboxClearProps = StyledProps<BaseCombobox.Clear.Props>;
-
-function Clear({
-	ref,
-	"aria-label": ariaLabel,
-	children,
-	className,
-	style,
-	xstyle,
-	...props
-}: ComboboxClearProps) {
-	const { size } = useContext(ComboboxContext);
-	const hasVisibleLabel = children != null;
-	const sx = stylex.props(
+/** Action button styles; a visible text label switches from the square icon box to a text link. */
+function useActionStyles(textLabel: boolean) {
+	const { size } = useContext(RootContext);
+	return [
 		comboboxParts.action,
-		hasVisibleLabel ? comboboxParts.textAction : comboboxActionSizeVariants[size],
+		textLabel ? comboboxParts.textAction : comboboxActionSizeVariants[size],
 		focusRing.offset,
 		pressable.transition,
-		xstyle,
-	);
+	] as const;
+}
 
+function Clear({ children }: { children?: ReactNode }) {
 	return (
 		<BaseCombobox.Clear
-			ref={ref}
-			aria-label={ariaLabel ?? (children == null ? "Clear selection" : undefined)}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
+			aria-label={children == null ? "Clear selection" : undefined}
+			{...stylex.props(useActionStyles(children != null))}
 		>
 			{children ?? <IconCircleXFill aria-hidden size="1.25em" />}
 		</BaseCombobox.Clear>
 	);
 }
 
-type ComboboxTriggerProps = StyledProps<BaseCombobox.Trigger.Props>;
-
-function Trigger({
-	ref,
-	"aria-label": ariaLabel,
-	children,
-	className,
-	style,
-	xstyle,
-	...props
-}: ComboboxTriggerProps) {
-	const { size } = useContext(ComboboxContext);
-	const sx = stylex.props(
-		comboboxParts.action,
-		comboboxActionSizeVariants[size],
-		focusRing.offset,
-		pressable.transition,
-		xstyle,
-	);
-
+function Trigger() {
 	return (
-		<BaseCombobox.Trigger
-			ref={ref}
-			aria-label={ariaLabel ?? (children == null ? "Show options" : undefined)}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		>
-			{children ?? <IconChevronDown aria-hidden size="1em" />}
+		<BaseCombobox.Trigger aria-label="Show options" {...stylex.props(useActionStyles(false))}>
+			<IconChevronDown aria-hidden size="1em" />
 		</BaseCombobox.Trigger>
 	);
 }
 
 export const Value = BaseCombobox.Value;
 
-export type ComboboxChipsProps = StyledProps<BaseCombobox.Chips.Props>;
-
-export function Chips({ ref, children, className, style, xstyle, ...props }: ComboboxChipsProps) {
-	const sx = stylex.props(comboboxParts.chips, xstyle);
-
+export function Chips({ children, ...props }: ComboboxChipsProps) {
 	return (
-		<ComboboxChipsContext.Provider value>
-			<BaseCombobox.Chips
-				ref={ref}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...props}
-			>
-				{children}
-			</BaseCombobox.Chips>
-		</ComboboxChipsContext.Provider>
+		<ChipsContext value>
+			<BaseCombobox.Chips {...rootProps(props, comboboxParts.chips)}>{children}</BaseCombobox.Chips>
+		</ChipsContext>
 	);
 }
 
-export type ComboboxChipProps = StyledProps<BaseCombobox.Chip.Props> & {
-	/** Visual content positioned before the chip label. */
-	startSlot?: ReactNode;
-	/** Optional removal control positioned after the chip label. */
-	endSlot?: ReactNode;
-};
-
-export function Chip({
-	children,
-	className,
-	endSlot,
-	ref,
-	startSlot,
-	style,
-	xstyle,
-	...props
-}: ComboboxChipProps) {
-	const sx = stylex.props(comboboxParts.chip, comboboxMarker, xstyle);
-
+export function Chip({ children, endSlot, startSlot, ...props }: ComboboxChipProps) {
 	return (
-		<BaseCombobox.Chip
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		>
+		<BaseCombobox.Chip {...rootProps(props, comboboxParts.chip, comboboxMarker)}>
 			{startSlot != null ? (
 				<span aria-hidden {...stylex.props(comboboxParts.chipSlot)}>
 					{startSlot}
@@ -295,49 +204,30 @@ export function Chip({
 	);
 }
 
-export type ComboboxChipRemoveProps = StyledProps<BaseCombobox.ChipRemove.Props>;
-
 export function ChipRemove({
-	ref,
 	"aria-label": ariaLabel,
 	"aria-labelledby": ariaLabelledBy,
 	children,
-	className,
-	style,
-	xstyle,
 	...props
 }: ComboboxChipRemoveProps) {
-	const sx = stylex.props(
-		comboboxParts.action,
-		comboboxParts.chipRemove,
-		focusRing.offset,
-		pressable.transition,
-		xstyle,
-	);
-
 	return (
 		<BaseCombobox.ChipRemove
-			ref={ref}
 			aria-label={
 				ariaLabel ?? (children == null && ariaLabelledBy == null ? "Remove selection" : undefined)
 			}
 			aria-labelledby={ariaLabelledBy}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
+			{...rootProps(
+				props,
+				comboboxParts.action,
+				comboboxParts.chipRemove,
+				focusRing.offset,
+				pressable.transition,
+			)}
 		>
 			{children ?? <IconX aria-hidden size={12} />}
 		</BaseCombobox.ChipRemove>
 	);
 }
-
-type TooltipTriggerProps = ComponentProps<typeof Tooltip.Trigger>;
-
-export type ComboboxChipOverflowProps = Omit<TooltipTriggerProps, "children"> & {
-	anchor: RefObject<Element | null>;
-	children: ReactNode;
-	label: ReactNode;
-};
 
 export function ChipOverflow({
 	anchor,
@@ -358,112 +248,52 @@ export function ChipOverflow({
 	);
 }
 
-export type ComboboxPositionerProps = StyledProps<BaseCombobox.Positioner.Props>;
-
-export type ComboboxPopupProps = StyledProps<BaseCombobox.Popup.Props> & {
-	portalProps?: Omit<BaseCombobox.Portal.Props, "children">;
-	positionerProps?: ComboboxPositionerProps;
-};
-
 export function Popup({
-	ref,
-	children,
-	className,
 	portalProps,
-	positionerProps,
-	style,
-	xstyle,
+	positionerProps: { align = "center", side = "bottom", sideOffset = 6, ...positioner } = {},
 	...props
 }: ComboboxPopupProps) {
-	const {
-		align = "center",
-		className: positionerClassName,
-		side = "bottom",
-		sideOffset = 6,
-		style: positionerStyle,
-		xstyle: positionerXstyle,
-		...otherPositionerProps
-	} = positionerProps ?? {};
-	const sx = stylex.props(
-		comboboxParts.panelSurface,
-		comboboxParts.popup,
-		popupMotionStyles.anchoredPopup,
-		xstyle,
-	);
-	const positionerSx = stylex.props(popupPositionerStyles, positionerXstyle);
-
 	return (
 		<BaseCombobox.Portal {...portalProps}>
 			<BaseCombobox.Positioner
 				align={align}
 				side={side}
 				sideOffset={sideOffset}
-				className={attrJoin(positionerSx.className, positionerClassName)}
-				style={mergeStyle(positionerSx.style, positionerStyle)}
-				{...otherPositionerProps}
+				{...rootProps(positioner, popupPositionerStyles)}
 			>
 				<BaseCombobox.Popup
-					ref={ref}
-					className={attrJoin(sx.className, className)}
-					style={mergeStyle(sx.style, style)}
-					{...props}
-				>
-					{children}
-				</BaseCombobox.Popup>
+					{...rootProps(
+						props,
+						comboboxParts.panelSurface,
+						comboboxParts.popup,
+						popupMotionStyles.anchoredPopup,
+					)}
+				/>
 			</BaseCombobox.Positioner>
 		</BaseCombobox.Portal>
 	);
 }
 
-export type ComboboxListProps = StyledProps<BaseCombobox.List.Props>;
-
-export function List({ ref, className, style, xstyle, ...props }: ComboboxListProps) {
-	const sx = stylex.props(comboboxParts.list, xstyle);
-
-	return (
-		<BaseCombobox.List
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+export function List(props: ComboboxListProps) {
+	return <BaseCombobox.List {...rootProps(props, comboboxParts.list)} />;
 }
 
-export type ComboboxItemVariant = MenuItemVariant;
-
-export type ComboboxItemProps = Omit<StyledProps<BaseCombobox.Item.Props>, "children"> & {
-	children?: ReactNode;
-	/** Shows a plus affordance in the shared indicator slot for a creatable item. */
-	creatable?: boolean;
-	variant?: ComboboxItemVariant;
-};
-
 export function Item({
-	ref,
 	children,
-	className,
 	creatable = false,
-	style,
-	xstyle,
 	variant = "default",
 	...props
 }: ComboboxItemProps) {
-	const { size } = useContext(ComboboxContext);
-	const sx = stylex.props(
-		menuItemStyles.item,
-		menuItemSizeStyles[size],
-		menuItemVariantStyles[variant],
-		focusRing.inset,
-		xstyle,
-	);
-
+	const { size } = useContext(RootContext);
 	return (
 		<BaseCombobox.Item
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
+			{...rootProps(
+				props,
+				menuItemStyles.item,
+				menuItemSizeStyles[size],
+				menuItemVariantStyles[variant],
+				focusRing.inset,
+			)}
 		>
 			{creatable ? (
 				<span
@@ -482,19 +312,8 @@ export function Item({
 	);
 }
 
-export type ComboboxEmptyProps = StyledProps<BaseCombobox.Empty.Props>;
-
-export function Empty({ ref, className, style, xstyle, ...props }: ComboboxEmptyProps) {
-	const sx = stylex.props(comboboxParts.empty, xstyle);
-
-	return (
-		<BaseCombobox.Empty
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+export function Empty(props: ComboboxEmptyProps) {
+	return <BaseCombobox.Empty {...rootProps(props, comboboxParts.empty)} />;
 }
 
 export const Combobox = {

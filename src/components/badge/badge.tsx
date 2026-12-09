@@ -1,15 +1,113 @@
 import { useRender } from "@base-ui/react/use-render";
 import * as stylex from "@stylexjs/stylex";
+import type { StyleXStyles } from "@stylexjs/stylex";
 import type { ReactNode } from "react";
+import { Tooltip } from "@/components/tooltip/tooltip";
+import { VisuallyHidden } from "@/components/visually-hidden/visually-hidden";
 import { useTextTruncation } from "@/hooks/use-text-truncation";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type RootStyleProps } from "@/styles/props/base";
 import { focusRing } from "@/styles/recipes/focus";
 import { tokens } from "@/theme/tokens.stylex";
 
-import { Tooltip } from "@/components/tooltip/tooltip";
-import { VisuallyHidden } from "@/components/visually-hidden/visually-hidden";
-import { attrJoin } from "@/utils/attr-join";
+export type BadgeVariant = "subtle" | "elevated" | "solid";
+export type BadgeHue = "accent" | "error" | "neutral" | "warning" | "success";
+export type BadgeSize = keyof typeof sizeVariants;
+export type BadgeShape = keyof typeof shapeVariants;
+
+type BadgeSharedProps = Omit<
+	useRender.ComponentProps<"span">,
+	"children" | "color" | "height" | "render" | "width" | keyof RootStyleProps
+> &
+	RootStyleProps & {
+		hue?: BadgeHue;
+		render?: useRender.RenderProp;
+		shape?: BadgeShape;
+		size?: BadgeSize;
+		tooltip?: string | false;
+		variant?: BadgeVariant;
+	};
+
+export type BadgeProps = BadgeSharedProps &
+	(
+		| { children: ReactNode; endSlot?: ReactNode; label?: never; startSlot?: ReactNode }
+		| { children?: undefined; endSlot?: never; label: string; startSlot: ReactNode }
+	);
+
+export function Badge({
+	ref,
+	children,
+	endSlot,
+	hue = "neutral",
+	label,
+	render,
+	shape = "default",
+	size = "md",
+	startSlot,
+	tabIndex,
+	tooltip,
+	variant = "subtle",
+	...props
+}: BadgeProps) {
+	const truncation = useTextTruncation<HTMLSpanElement>({ normalizeWhitespace: true });
+	const iconOnly = children == null;
+	const autoTooltip = iconOnly ? label : truncation.isTruncated && truncation.fullText;
+	const tooltipText = tooltip === false ? "" : (tooltip ?? (autoTooltip || ""));
+	const hasTooltip = tooltipText.length > 0;
+	const slot = (content: ReactNode, labeledOffset: StyleXStyles) =>
+		content != null && (
+			<span
+				aria-hidden
+				{...stylex.props(
+					badgeParts.slot,
+					iconOnly ? iconOnlySlotSizes[size] : labeledSlotSizes[size],
+					variant !== "solid" && slotColors[hue],
+					!iconOnly && labeledOffset,
+				)}
+			>
+				{content}
+			</span>
+		);
+
+	const element = useRender<{}, HTMLElement>({
+		defaultTagName: "span",
+		render,
+		ref,
+		props: {
+			...rootProps(
+				props,
+				badgeParts.root,
+				focusRing.offset,
+				variant === "elevated" && variantAppearance.elevated,
+				hueColors[`${hue}-${variant}`],
+				sizeVariants[size],
+				shapeVariants[shape],
+			),
+			tabIndex: tabIndex ?? (hasTooltip ? 0 : undefined),
+			children: (
+				<>
+					{slot(startSlot, startSlotOffsets[size])}
+					{!iconOnly && (
+						<span ref={truncation.ref} {...stylex.props(badgeParts.label)}>
+							{children}
+						</span>
+					)}
+					{iconOnly && label && <VisuallyHidden>{label}</VisuallyHidden>}
+					{slot(endSlot, endSlotOffsets[size])}
+				</>
+			),
+		},
+	});
+
+	return (
+		<Tooltip.Root disabled={!hasTooltip}>
+			<Tooltip.Trigger
+				render={element}
+				{...stylex.props(hasTooltip && badgeParts.tooltipTrigger)}
+			/>
+			<Tooltip.Popup positionerProps={{ side: "inline-start" }}>{tooltipText}</Tooltip.Popup>
+		</Tooltip.Root>
+	);
+}
 
 const badgeParts = stylex.create({
 	root: {
@@ -104,58 +202,58 @@ const variantAppearance = stylex.create({
 });
 
 const hueColors = stylex.create({
-	accentSubtle: {
+	"accent-subtle": {
 		backgroundColor: tokens["--bg-accent-hover"],
 		color: tokens["--fg-accent"],
 	},
-	accentElevated: {
+	"accent-elevated": {
 		color: tokens["--fg-accent"],
 	},
-	accentSolid: {
+	"accent-solid": {
 		backgroundColor: tokens["--bg-primary"],
 		color: tokens["--fg-accent-contrast"],
 	},
-	errorSubtle: {
+	"error-subtle": {
 		backgroundColor: tokens["--bg-error"],
 		color: tokens["--fg-error"],
 	},
-	errorElevated: {
+	"error-elevated": {
 		color: tokens["--fg-error"],
 	},
-	errorSolid: {
+	"error-solid": {
 		backgroundColor: tokens["--bg-error-primary"],
 		color: tokens["--fg-error-contrast"],
 	},
-	warningSubtle: {
+	"warning-subtle": {
 		backgroundColor: tokens["--bg-warning-subtle"],
 		color: tokens["--fg-warning"],
 	},
-	warningElevated: {
+	"warning-elevated": {
 		color: tokens["--fg-warning"],
 	},
-	warningSolid: {
+	"warning-solid": {
 		backgroundColor: tokens["--bg-warning-primary"],
 		color: tokens["--fg-warning-contrast"],
 	},
-	successSubtle: {
+	"success-subtle": {
 		backgroundColor: tokens["--bg-success"],
 		color: tokens["--fg-success"],
 	},
-	successElevated: {
+	"success-elevated": {
 		color: tokens["--fg-success"],
 	},
-	successSolid: {
+	"success-solid": {
 		backgroundColor: tokens["--bg-success-primary"],
 		color: tokens["--fg-success-contrast"],
 	},
-	neutralSubtle: {
+	"neutral-subtle": {
 		backgroundColor: tokens["--color-gray-c3"],
 		color: tokens["--fg-muted"],
 	},
-	neutralElevated: {
+	"neutral-elevated": {
 		color: tokens["--fg"],
 	},
-	neutralSolid: {
+	"neutral-solid": {
 		backgroundColor: tokens["--bg-neutral"],
 		color: tokens["--fg-neutral-contrast"],
 	},
@@ -209,170 +307,3 @@ const shapeVariants = stylex.create({
 		aspectRatio: 1,
 	},
 });
-
-const stylesByHue = {
-	accent: {
-		subtle: hueColors.accentSubtle,
-		elevated: hueColors.accentElevated,
-		solid: hueColors.accentSolid,
-	},
-	error: {
-		subtle: hueColors.errorSubtle,
-		elevated: hueColors.errorElevated,
-		solid: hueColors.errorSolid,
-	},
-	neutral: {
-		subtle: hueColors.neutralSubtle,
-		elevated: hueColors.neutralElevated,
-		solid: hueColors.neutralSolid,
-	},
-	warning: {
-		subtle: hueColors.warningSubtle,
-		elevated: hueColors.warningElevated,
-		solid: hueColors.warningSolid,
-	},
-	success: {
-		subtle: hueColors.successSubtle,
-		elevated: hueColors.successElevated,
-		solid: hueColors.successSolid,
-	},
-} as const;
-
-export type BadgeVariant = keyof (typeof stylesByHue)["neutral"];
-export type BadgeHue = keyof typeof stylesByHue;
-export type BadgeSize = keyof typeof sizeVariants;
-export type BadgeShape = keyof typeof shapeVariants;
-
-type BadgeSharedProps = Omit<
-	useRender.ComponentProps<"span">,
-	"className" | "children" | "color" | "height" | "render" | "style" | "width" | keyof MarginProps
-> &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
-		hue?: BadgeHue;
-		render?: useRender.RenderProp;
-		shape?: BadgeShape;
-		size?: BadgeSize;
-		variant?: BadgeVariant;
-	};
-
-type BadgeWithLabelProps = BadgeSharedProps & {
-	children: ReactNode;
-	endSlot?: ReactNode;
-	label?: never;
-	startSlot?: ReactNode;
-	tooltip?: string | false;
-};
-
-type BadgeIconOnlyProps = BadgeSharedProps & {
-	children?: undefined;
-	endSlot?: never;
-	label: string;
-	startSlot: ReactNode;
-	tooltip?: string | false;
-};
-
-export type BadgeProps = BadgeWithLabelProps | BadgeIconOnlyProps;
-
-export function Badge({
-	ref,
-	children,
-	className,
-	endSlot,
-	hue = "neutral",
-	label,
-	render,
-	shape = "default",
-	size = "md",
-	startSlot,
-	style,
-	xstyle,
-	tabIndex,
-	tooltip,
-	variant = "subtle",
-	...props
-}: BadgeProps) {
-	const truncation = useTextTruncation<HTMLSpanElement>({ normalizeWhitespace: true });
-	const { marginStyles, rest } = extractMarginProps(props);
-
-	const sx = stylex.props(
-		badgeParts.root,
-		focusRing.offset,
-		variant === "elevated" && variantAppearance.elevated,
-		stylesByHue[hue][variant],
-		sizeVariants[size],
-		shapeVariants[shape],
-		...marginStyles,
-		xstyle,
-	);
-	const iconOnly = children == null;
-	const resolvedTooltipText =
-		tooltip === false
-			? ""
-			: (tooltip ?? (iconOnly ? (label ?? "") : truncation.isTruncated ? truncation.fullText : ""));
-	const hasTooltip = resolvedTooltipText.length > 0;
-
-	const element = useRender<{}, HTMLElement>({
-		defaultTagName: "span",
-		render,
-		ref,
-		props: {
-			...rest,
-			className: attrJoin(sx.className, className),
-			style: mergeStyle(sx.style, style),
-			tabIndex: tabIndex ?? (hasTooltip ? 0 : undefined),
-			children: (
-				<>
-					{renderSlot(startSlot, "start", size, iconOnly, hue, variant)}
-					{children != null ? (
-						<span ref={truncation.ref} {...stylex.props(badgeParts.label)}>
-							{children}
-						</span>
-					) : null}
-					{iconOnly && label ? <VisuallyHidden>{label}</VisuallyHidden> : null}
-					{renderSlot(endSlot, "end", size, iconOnly, hue, variant)}
-				</>
-			),
-		},
-	});
-
-	return (
-		<Tooltip.Root disabled={!hasTooltip}>
-			<Tooltip.Trigger
-				render={element}
-				{...stylex.props(hasTooltip && badgeParts.tooltipTrigger)}
-			/>
-			<Tooltip.Popup positionerProps={{ side: "inline-start" }}>
-				{resolvedTooltipText}
-			</Tooltip.Popup>
-		</Tooltip.Root>
-	);
-}
-
-function renderSlot(
-	slot: ReactNode,
-	position: "start" | "end",
-	size: BadgeSize,
-	iconOnly: boolean,
-	hue: BadgeHue,
-	variant: BadgeVariant,
-) {
-	if (slot == null) {
-		return null;
-	}
-
-	const sx = stylex.props(
-		badgeParts.slot,
-		iconOnly ? iconOnlySlotSizes[size] : labeledSlotSizes[size],
-		variant !== "solid" && slotColors[hue],
-		!iconOnly && position === "start" && startSlotOffsets[size],
-		!iconOnly && position === "end" && endSlotOffsets[size],
-	);
-
-	return (
-		<span aria-hidden className={sx.className} style={sx.style}>
-			{slot}
-		</span>
-	);
-}

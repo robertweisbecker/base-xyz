@@ -44,26 +44,12 @@ const styles = stylex.create({
 			"[data-side='top']": "180deg",
 			default: "0deg",
 		},
-		bottom: {
-			"[data-side='top']": "-8px",
-			default: "auto",
-		},
-		left: {
-			"[data-side='right']": "-13px",
-			default: "auto",
-		},
-		right: {
-			"[data-side='left']": "-13px",
-			default: "auto",
-		},
-		top: {
-			"[data-side='bottom']": "-8px",
-			default: "auto",
-		},
+		bottom: { "[data-side='top']": "-8px", default: "auto" },
+		left: { "[data-side='right']": "-13px", default: "auto" },
+		right: { "[data-side='left']": "-13px", default: "auto" },
+		top: { "[data-side='bottom']": "-8px", default: "auto" },
 	},
-	arrowFill: {
-		fill: tokens["--tooltip"],
-	},
+	arrowFill: { fill: tokens["--tooltip"] },
 	arrowOuterStroke: {
 		fill: `light-dark(${tokens["--border"]}, transparent)`,
 	},

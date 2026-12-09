@@ -10,7 +10,7 @@ import {
 	type DataTableColumnDef,
 	type DataTableFilter,
 } from "@/components";
-import { ExperimentPage, ExperimentSection } from "./experiment-page";
+import { ExperimentPage, ExperimentSection } from "./experiments-layout";
 
 type Deployment = {
 	environment: "Preview" | "Production" | "Staging";
@@ -56,6 +56,12 @@ const deployments: Deployment[] = [
 	},
 ];
 
+const statusHues = {
+	Building: "warning",
+	Deployed: "success",
+	Failed: "error",
+} as const satisfies Record<Deployment["status"], string>;
+
 const columns: Array<DataTableColumnDef<Deployment>> = [
 	{
 		accessorKey: "url",
@@ -69,7 +75,11 @@ const columns: Array<DataTableColumnDef<Deployment>> = [
 	{
 		accessorKey: "status",
 		header: "Status",
-		cell: ({ row }) => <DeploymentStatus status={row.original.status} />,
+		cell: ({ row }) => (
+			<Badge hue={statusHues[row.original.status]} size="sm" variant="subtle">
+				{row.original.status}
+			</Badge>
+		),
 	},
 	{
 		accessorKey: "environment",
@@ -111,6 +121,11 @@ const filters: DataTableFilter[] = [
 		options: ["Production", "Preview", "Staging"].map((value) => ({ label: value, value })),
 	},
 ];
+
+const builds = [
+	["8bc21ea", "codex/experiment-routes", "accent", "Running", "1m 42s"],
+	["3gt9m11", "main", "neutral", "Queued", "—"],
+] as const;
 
 export function TablesPage() {
 	return (
@@ -156,40 +171,23 @@ export function TablesPage() {
 								</Table.Row>
 							</Table.Header>
 							<Table.Body>
-								<Table.Row>
-									<Table.Cell>8bc21ea</Table.Cell>
-									<Table.Cell>codex/experiment-routes</Table.Cell>
-									<Table.Cell>
-										<Badge hue="accent" variant="subtle">
-											Running
-										</Badge>
-									</Table.Cell>
-									<Table.Cell numeric>1m 42s</Table.Cell>
-								</Table.Row>
-								<Table.Row>
-									<Table.Cell>3gt9m11</Table.Cell>
-									<Table.Cell>main</Table.Cell>
-									<Table.Cell>
-										<Badge hue="neutral" variant="subtle">
-											Queued
-										</Badge>
-									</Table.Cell>
-									<Table.Cell numeric>—</Table.Cell>
-								</Table.Row>
+								{builds.map(([commit, branch, hue, status, duration]) => (
+									<Table.Row key={commit}>
+										<Table.Cell>{commit}</Table.Cell>
+										<Table.Cell>{branch}</Table.Cell>
+										<Table.Cell>
+											<Badge hue={hue} variant="subtle">
+												{status}
+											</Badge>
+										</Table.Cell>
+										<Table.Cell numeric>{duration}</Table.Cell>
+									</Table.Row>
+								))}
 							</Table.Body>
 						</Table.Content>
 					</Table.Container>
 				</Table.Root>
 			</ExperimentSection>
 		</ExperimentPage>
-	);
-}
-
-function DeploymentStatus({ status }: { status: Deployment["status"] }) {
-	const hue = status === "Deployed" ? "success" : status === "Failed" ? "error" : "warning";
-	return (
-		<Badge hue={hue} size="sm" variant="subtle">
-			{status}
-		</Badge>
 	);
 }

@@ -1,6 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
-
-const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 export type TextareaAutoResizeOptions = {
 	enabled: boolean;
@@ -9,12 +7,7 @@ export type TextareaAutoResizeOptions = {
 	maxRows?: number;
 };
 
-export type TextareaAutoResizeReturn = {
-	minRows: number;
-	maxRows: number | undefined;
-	ref: (element: HTMLTextAreaElement | null) => void;
-	resize: () => void;
-};
+type RowBounds = { enabled: boolean; minRows: number; maxRows: number | undefined };
 
 function normalizeRows(value: number | undefined, fallback: number): number {
 	return typeof value === "number" && Number.isFinite(value) && value > 0
@@ -22,9 +15,35 @@ function normalizeRows(value: number | undefined, fallback: number): number {
 		: fallback;
 }
 
-function parsePixels(value: string): number {
+function pixels(value: string): number {
 	const parsed = Number.parseFloat(value);
 	return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function lineHeightOf({ fontSize, lineHeight }: CSSStyleDeclaration): number {
+	if (lineHeight === "normal" || lineHeight === "") return pixels(fontSize) * 1.2;
+	return lineHeight.endsWith("px") ? pixels(lineHeight) : pixels(lineHeight) * pixels(fontSize);
+}
+
+function resizeTextarea(
+	textarea: HTMLTextAreaElement | null,
+	{ enabled, minRows, maxRows }: RowBounds,
+) {
+	if (!enabled || !textarea) return;
+	const style = window.getComputedStyle(textarea);
+	const border = pixels(style.borderTopWidth) + pixels(style.borderBottomWidth);
+	const padding = pixels(style.paddingTop) + pixels(style.paddingBottom);
+	const isBorderBox = style.boxSizing === "border-box";
+	const lineHeight = lineHeightOf(style);
+	const boxSpacing = isBorderBox ? padding + border : 0;
+
+	// Reset before reading scrollHeight so deleting content can shrink the control.
+	textarea.style.height = "auto";
+	const content = isBorderBox ? textarea.scrollHeight + border : textarea.scrollHeight - padding;
+	const height = Math.max(content, lineHeight * minRows + boxSpacing);
+	const maxHeight = maxRows === undefined ? Infinity : lineHeight * maxRows + boxSpacing;
+	textarea.style.overflowY = height > maxHeight ? "auto" : "hidden";
+	textarea.style.height = `${Math.min(height, maxHeight)}px`;
 }
 
 /** Grow a textarea while preserving a row-based minimum and optional maximum. */
@@ -33,100 +52,42 @@ export function useTextareaAutoResize({
 	rows,
 	minRows: minRowsProp,
 	maxRows: maxRowsProp,
-}: TextareaAutoResizeOptions): TextareaAutoResizeReturn {
+}: TextareaAutoResizeOptions) {
 	const minRows = normalizeRows(minRowsProp, normalizeRows(rows, 1));
 	const maxRowsValue = normalizeRows(maxRowsProp, 0);
 	const maxRows = maxRowsValue > 0 ? Math.max(maxRowsValue, minRows) : undefined;
-	const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-	const enabledRef = useRef(enabled);
-	const minRowsRef = useRef(minRows);
-	const maxRowsRef = useRef(maxRows);
+	const ref = useRef<HTMLTextAreaElement | null>(null);
+	const bounds = useRef<RowBounds>({ enabled, minRows, maxRows });
+	const resize = useCallback(() => resizeTextarea(ref.current, bounds.current), []);
 
-	useIsomorphicLayoutEffect(() => {
-		enabledRef.current = enabled;
-		minRowsRef.current = minRows;
-		maxRowsRef.current = maxRows;
-	}, [enabled, maxRows, minRows]);
-
-	const resize = useCallback(() => {
-		const textarea = textareaRef.current;
-		if (!enabledRef.current || !textarea || typeof window === "undefined") return;
-
-		const computedStyle = window.getComputedStyle(textarea);
-		const borderHeight =
-			parsePixels(computedStyle.borderTopWidth) + parsePixels(computedStyle.borderBottomWidth);
-		const paddingHeight =
-			parsePixels(computedStyle.paddingTop) + parsePixels(computedStyle.paddingBottom);
-		const isBorderBox = computedStyle.boxSizing === "border-box";
-		const lineHeight = getLineHeight(computedStyle.fontSize, computedStyle.lineHeight);
-		const boxSpacing = isBorderBox ? paddingHeight + borderHeight : 0;
-
-		// Reset before reading scrollHeight so deleting content can shrink the control.
-		textarea.style.height = "auto";
-		let height = isBorderBox
-			? textarea.scrollHeight + borderHeight
-			: textarea.scrollHeight - paddingHeight;
-		height = Math.max(height, lineHeight * minRowsRef.current + boxSpacing);
-
-		const currentMaxRows = maxRowsRef.current;
-		if (currentMaxRows !== undefined) {
-			const maxHeight = lineHeight * currentMaxRows + boxSpacing;
-			const isOverflowing = height > maxHeight;
-			height = Math.min(height, maxHeight);
-			textarea.style.overflowY = isOverflowing ? "auto" : "hidden";
-		} else {
-			textarea.style.overflowY = "hidden";
-		}
-
-		textarea.style.height = `${height}px`;
-	}, []);
-
-	const ref = useCallback((element: HTMLTextAreaElement | null) => {
-		textareaRef.current = element;
-	}, []);
-
-	// Covers controlled values, typography changes, size changes, and caller
-	// styles that affect the textarea's layout.
-	useIsomorphicLayoutEffect(() => {
-		if (enabled) resize();
+	// Covers controlled values, typography changes, size changes, and caller styles.
+	useLayoutEffect(() => {
+		bounds.current = { enabled, minRows, maxRows };
+		resize();
 	});
 
-	useIsomorphicLayoutEffect(() => {
-		if (!enabled) return;
-		const textarea = textareaRef.current;
-		if (!textarea) return;
-
+	useLayoutEffect(() => {
+		const textarea = ref.current;
+		if (!enabled || !textarea) return;
 		let lastWidth = textarea.clientWidth;
-		const observer =
-			typeof ResizeObserver === "undefined"
-				? null
-				: new ResizeObserver(() => {
-						if (textarea.clientWidth === lastWidth) return;
-						lastWidth = textarea.clientWidth;
-						resize();
-					});
-
+		const observer = new ResizeObserver(() => {
+			if (textarea.clientWidth === lastWidth) return;
+			lastWidth = textarea.clientWidth;
+			resize();
+		});
+		// Form controls receive their default values after the reset event.
 		const handleReset = (event: Event) => {
-			// Form controls receive their default values after the reset event.
 			if (event.target === textarea.form) requestAnimationFrame(resize);
 		};
-		const { ownerDocument } = textarea;
-
-		observer?.observe(textarea);
-		ownerDocument.addEventListener("reset", handleReset, true);
+		observer.observe(textarea);
+		textarea.ownerDocument.addEventListener("reset", handleReset, true);
 		return () => {
-			observer?.disconnect();
-			ownerDocument.removeEventListener("reset", handleReset, true);
+			observer.disconnect();
+			textarea.ownerDocument.removeEventListener("reset", handleReset, true);
 			textarea.style.height = "";
 			textarea.style.overflowY = "";
 		};
 	}, [enabled, resize]);
 
 	return { minRows, maxRows, ref, resize };
-}
-
-function getLineHeight(fontSize: string, lineHeightValue: string): number {
-	if (lineHeightValue === "normal" || lineHeightValue === "") return parsePixels(fontSize) * 1.2;
-	if (lineHeightValue.endsWith("px")) return parsePixels(lineHeightValue);
-	return parsePixels(lineHeightValue) * parsePixels(fontSize);
 }

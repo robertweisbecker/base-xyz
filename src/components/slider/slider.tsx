@@ -1,52 +1,33 @@
 import { Slider as BaseSlider } from "@base-ui/react/slider";
 import * as stylex from "@stylexjs/stylex";
-import { createContext, type ComponentPropsWithoutRef, useContext, useMemo } from "react";
+import { createContext, type ComponentPropsWithoutRef, type ReactNode, useContext } from "react";
 import { media } from "@/styles/constants.stylex";
 import { fieldStyles } from "@/components/field/field.stylex";
 import { typescaleStyles, fontWeightStyles } from "@/components/text/text.stylex";
 import { focusRing } from "@/styles/recipes/focus";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type BaseStyleProps, type RootStyleProps } from "@/styles/props/base";
 
 type SliderValue = number | readonly number[];
+type PartProps<T> = Omit<T, keyof RootStyleProps> & BaseStyleProps & { className?: string };
 
 export type SliderSize = "sm" | "md" | "lg";
 
 export type SliderRootProps<Value extends SliderValue = SliderValue> = Omit<
 	BaseSlider.Root.Props<Value>,
-	"className" | "style" | "thumbAlignment" | keyof MarginProps
+	"thumbAlignment" | keyof RootStyleProps
 > &
-	MarginProps &
-	BaseStyleProps & {
-		size?: SliderSize;
-		className?: string;
-	};
+	RootStyleProps & { size?: SliderSize };
 
-export type SliderHeaderProps = StyledDivProps;
-export type SliderRowProps = StyledDivProps;
-export type SliderLabelProps = StyledPartProps<BaseSlider.Label.Props>;
-export type SliderValueProps = StyledPartProps<BaseSlider.Value.Props>;
-export type SliderControlProps = StyledPartProps<BaseSlider.Control.Props> & {
-	/** Renders the standard marker layer. Pass options to display every N slider steps. */
-	markers?: boolean | SliderMarkersOptions;
-};
-export type SliderThumbProps = StyledPartProps<BaseSlider.Thumb.Props>;
 export type SliderMarkersOptions = {
 	/** Renders one marker for every N slider steps. */
 	every?: number;
 };
 
-type StyledPartProps<Props> = Omit<Props, "className" | "style"> &
-	BaseStyleProps & {
-		className?: string;
-	};
-
-type StyledDivProps = Omit<ComponentPropsWithoutRef<"div">, "className" | "style"> &
-	BaseStyleProps & {
-		className?: string;
-	};
+type SliderControlProps = PartProps<BaseSlider.Control.Props> & {
+	/** Renders the standard marker layer. Pass options to display every N slider steps. */
+	markers?: boolean | SliderMarkersOptions;
+};
 
 type SliderContextValue = {
 	format: Intl.NumberFormatOptions | undefined;
@@ -57,33 +38,27 @@ type SliderContextValue = {
 	step: number;
 };
 
-const MAX_SLIDER_MARKERS = 200;
+const SliderContext = createContext<SliderContextValue>({
+	format: undefined,
+	locale: undefined,
+	max: 100,
+	min: 0,
+	orientation: "horizontal",
+	step: 1,
+});
 
-const SliderContext = createContext<SliderContextValue | null>(null);
-
-export function Root<Value extends SliderValue = number>({
-	className,
-	style,
-	xstyle,
-	size: sliderSize = "md",
+function Root<Value extends SliderValue = number>({
+	size = "md",
 	min = 0,
 	max = 100,
 	step = 1,
 	orientation = "horizontal",
 	format,
 	locale,
-	children,
 	...props
 }: SliderRootProps<Value>) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(sliderParts.root, sizeVariants[sliderSize], marginStyles, xstyle);
-	const contextValue = useMemo(
-		() => ({ format, locale, max, min, orientation, step }),
-		[format, locale, max, min, orientation, step],
-	);
-
 	return (
-		<SliderContext value={contextValue}>
+		<SliderContext value={{ format, locale, max, min, orientation, step }}>
 			<BaseSlider.Root
 				min={min}
 				max={max}
@@ -92,207 +67,124 @@ export function Root<Value extends SliderValue = number>({
 				format={format}
 				locale={locale}
 				thumbAlignment="edge"
-				data-size={sliderSize}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...rest}
-			>
-				{children}
-			</BaseSlider.Root>
+				data-size={size}
+				{...rootProps(props, sliderParts.root, sizeVariants[size])}
+			/>
 		</SliderContext>
 	);
 }
 
-export function Header({ className, style, xstyle, ...props }: SliderHeaderProps) {
-	const sx = stylex.props(sliderParts.header, xstyle);
-	return (
-		<div
-			{...props}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		/>
-	);
+function Header(props: PartProps<ComponentPropsWithoutRef<"div">>) {
+	return <div {...rootProps(props, sliderParts.header)} />;
 }
 
-export function Label({ className, style, xstyle, ...props }: SliderLabelProps) {
-	const sx = stylex.props(fieldStyles.itemLabel, sliderParts.label, xstyle);
-	return (
-		<BaseSlider.Label
-			{...props}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		/>
-	);
+function Label(props: PartProps<BaseSlider.Label.Props>) {
+	return <BaseSlider.Label {...rootProps(props, fieldStyles.itemLabel, sliderParts.label)} />;
 }
 
-export function Value({ children, className, style, xstyle, ...props }: SliderValueProps) {
-	const { format, locale, max, min } = useSliderContext();
-	const formatter = useMemo(() => new Intl.NumberFormat(locale, format), [format, locale]);
-	const sx = stylex.props(
-		typescaleStyles["2"],
-		fontWeightStyles.regular,
-		sliderParts.value,
-		xstyle,
-	);
+function Value({ children, ...props }: PartProps<BaseSlider.Value.Props>) {
+	const { format, locale, max, min } = useContext(SliderContext);
+	const formatter = new Intl.NumberFormat(locale, format);
+	const content = (formattedValues: readonly string[], values: readonly number[]): ReactNode =>
+		children
+			? children(formattedValues, values)
+			: values.map((value, index) => formattedValues[index] || value).join(" – ");
+	// Invisible min/max renderings reserve the widest width so the label never shifts while dragging.
+	const reserve = (bound: number, values: readonly number[]) => {
+		const bounds = values.map(() => bound);
+		return (
+			<span aria-hidden {...stylex.props(sliderParts.valueReserve)}>
+				{content(bounds.map(formatter.format), bounds)}
+			</span>
+		);
+	};
 
 	return (
 		<BaseSlider.Value
-			{...props}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
+			{...rootProps(props, typescaleStyles["2"], fontWeightStyles.regular, sliderParts.value)}
 		>
-			{(formattedValues, values) => {
-				const minValues = values.map(() => min);
-				const maxValues = values.map(() => max);
-
-				return (
-					<>
-						<span aria-hidden {...stylex.props(sliderParts.valueReserve)}>
-							{renderValueContent(children, minValues.map(formatter.format), minValues)}
-						</span>
-						<span aria-hidden {...stylex.props(sliderParts.valueReserve)}>
-							{renderValueContent(children, maxValues.map(formatter.format), maxValues)}
-						</span>
-						<span {...stylex.props(sliderParts.valueContent)}>
-							{renderValueContent(children, formattedValues, values)}
-						</span>
-					</>
-				);
-			}}
+			{(formattedValues, values) => (
+				<>
+					{reserve(min, values)}
+					{reserve(max, values)}
+					<span {...stylex.props(sliderParts.valueContent)}>
+						{content(formattedValues, values)}
+					</span>
+				</>
+			)}
 		</BaseSlider.Value>
 	);
 }
 
-export function Row({ className, style, xstyle, ...props }: SliderRowProps) {
-	const sx = stylex.props(sliderParts.row, xstyle);
-	return (
-		<div
-			{...props}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		/>
-	);
+function Row(props: PartProps<ComponentPropsWithoutRef<"div">>) {
+	return <div {...rootProps(props, sliderParts.row)} />;
 }
 
-export function Control({
-	children,
-	className,
-	markers = false,
-	style,
-	xstyle,
-	...props
-}: SliderControlProps) {
-	const sx = stylex.props(sliderParts.control, xstyle);
-	const trackSx = stylex.props(sliderParts.track);
-	const indicatorSx = stylex.props(sliderParts.indicator);
-
+function Control({ children, markers = false, ...props }: SliderControlProps) {
 	return (
-		<BaseSlider.Control
-			{...props}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		>
-			<BaseSlider.Track className={trackSx.className} style={trackSx.style}>
-				<BaseSlider.Indicator className={indicatorSx.className} style={indicatorSx.style} />
-				{markers ? <Markers every={markers === true ? 1 : markers.every} /> : null}
+		<BaseSlider.Control {...rootProps(props, sliderParts.control)}>
+			<BaseSlider.Track {...stylex.props(sliderParts.track)}>
+				<BaseSlider.Indicator {...stylex.props(sliderParts.indicator)} />
+				{markers && <Markers every={markers === true ? 1 : markers.every} />}
 			</BaseSlider.Track>
 			{children}
 		</BaseSlider.Control>
 	);
 }
 
+/** ADR 0007: decorative markers are capped; the slider's values and keyboard steps are untouched. */
+const MAX_SLIDER_MARKERS = 200;
+
 function Markers({ every = 1 }: SliderMarkersOptions) {
-	const { max, min, orientation, step } = useSliderContext();
-	const markerValues = getMarkerValues(min, max, step, every);
-	const sx = stylex.props(sliderParts.markers);
+	const { max, min, orientation, step } = useContext(SliderContext);
+	const position =
+		orientation === "horizontal"
+			? sliderParts.horizontalMarkerPosition
+			: sliderParts.verticalMarkerPosition;
 
 	return (
-		<div aria-hidden data-orientation={orientation} className={sx.className} style={sx.style}>
-			{markerValues.map((markerValue) => {
-				const markerPosition = `${getMarkerPosition(markerValue, min, max)}%`;
-				const markerPositionStyle =
-					orientation === "horizontal"
-						? sliderParts.horizontalMarkerPosition(markerPosition)
-						: sliderParts.verticalMarkerPosition(markerPosition);
-
-				return (
-					<span
-						key={markerValue}
-						data-slider-marker=""
-						{...stylex.props(sliderParts.marker, markerPositionStyle)}
-					/>
-				);
-			})}
+		<div aria-hidden data-orientation={orientation} {...stylex.props(sliderParts.markers)}>
+			{getMarkerValues(min, max, step, every).map((value) => (
+				<span
+					key={value}
+					data-slider-marker=""
+					{...stylex.props(sliderParts.marker, position(`${getMarkerPosition(value, min, max)}%`))}
+				/>
+			))}
 		</div>
 	);
 }
 
-export function Thumb({ className, style, xstyle, ...props }: SliderThumbProps) {
-	const sx = stylex.props(focusRing.offset, sliderParts.thumb, xstyle);
-	return (
-		<BaseSlider.Thumb
-			{...props}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		/>
-	);
-}
-
-function useSliderContext() {
-	const context = useContext(SliderContext);
-	if (context === null) {
-		throw new Error("Slider parts must be rendered inside Slider.Root.");
-	}
-	return context;
+function Thumb(props: PartProps<BaseSlider.Thumb.Props>) {
+	return <BaseSlider.Thumb {...rootProps(props, focusRing.offset, sliderParts.thumb)} />;
 }
 
 function getMarkerValues(min: number, max: number, step: number, every: number) {
+	const stepCount = Math.floor(Number(((max - min) / step).toPrecision(12)));
 	if (
-		!Number.isFinite(min) ||
-		!Number.isFinite(max) ||
-		!Number.isFinite(step) ||
-		!Number.isFinite(every) ||
+		![min, max, step, every, stepCount].every(Number.isFinite) ||
 		max < min ||
-		!(step > 0) ||
-		!(every > 0)
+		step <= 0 ||
+		every <= 0
 	) {
 		return [];
 	}
 
-	const rawStepCount = (max - min) / step;
-	if (!Number.isFinite(rawStepCount)) return [];
-
-	const stepCount = Math.floor(Number(rawStepCount.toPrecision(12)));
 	const requestedInterval = Math.max(1, Math.round(every));
 	const minimumSafeInterval = Math.max(1, Math.ceil(stepCount / (MAX_SLIDER_MARKERS - 1)));
 	const markerInterval =
 		requestedInterval * Math.max(1, Math.ceil(minimumSafeInterval / requestedInterval));
-	const markerValues: number[] = [];
-
-	for (let stepIndex = 0; stepIndex <= stepCount; stepIndex += markerInterval) {
-		markerValues.push(Number((min + stepIndex * step).toPrecision(12)));
-	}
-
-	return markerValues;
+	return Array.from({ length: Math.floor(stepCount / markerInterval) + 1 }, (_, index) =>
+		Number((min + index * markerInterval * step).toPrecision(12)),
+	);
 }
 
 function getMarkerPosition(value: number, min: number, max: number) {
 	const range = max - min;
-	if (!(range > 0)) return 0;
-	return Math.min(100, Math.max(0, ((value - min) / range) * 100));
+	return range > 0 ? Math.min(100, Math.max(0, ((value - min) / range) * 100)) : 0;
 }
 
-function renderValueContent(
-	children: BaseSlider.Value.Props["children"],
-	formattedValues: readonly string[],
-	values: readonly number[],
-) {
-	if (children) {
-		return children(formattedValues, values);
-	}
-
-	return values.map((value, index) => formattedValues[index] || value).join(" – ");
-}
+export const Slider = { Root, Header, Label, Value, Row, Control, Thumb } as const;
 
 const sliderParts = stylex.create({
 	root: {
@@ -504,13 +396,3 @@ const sizeVariants = stylex.create({
 		"--_slider-visual-size": tokens["--space-7"],
 	},
 });
-
-export const Slider = {
-	Root,
-	Header,
-	Label,
-	Value,
-	Row,
-	Control,
-	Thumb,
-} as const;

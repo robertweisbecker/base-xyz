@@ -1,9 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import { createElement, type ComponentProps, type ReactNode } from "react";
 import { Box, Heading, Separator, Stack, Text } from "@/components";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
+import { rootProps, type BaseStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
 export type PageHeaderHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -14,37 +13,28 @@ export type PageHeaderProps = Omit<ComponentProps<"section">, "style" | "title">
 		description?: ReactNode;
 		endSlot?: ReactNode;
 		headingLevel?: PageHeaderHeadingLevel;
-		titleAddon?: ReactNode | string;
+		titleAddon?: ReactNode;
 		navSlot?: ReactNode;
-		startSlot?: ReactNode | string;
+		startSlot?: ReactNode;
 		title: string;
 	};
 
 export function PageHeader({
 	actions,
 	breadcrumbs,
-	className,
 	description,
 	endSlot,
 	headingLevel = 1,
 	titleAddon,
 	navSlot,
 	startSlot,
-
-	style,
 	title,
-	xstyle,
 	...props
 }: PageHeaderProps) {
-	const sx = stylex.props(parts.root, xstyle);
 	const titleNode = createElement(`h${headingLevel}`, stylex.props(parts.title), title);
 
 	return (
-		<section
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		>
+		<section {...rootProps(props, parts.root)}>
 			<Stack gap={4}>
 				{breadcrumbs ? <Box {...stylex.props(parts.breadcrumbs)}>{breadcrumbs}</Box> : null}
 				<Box {...stylex.props(parts.content)}>
@@ -119,10 +109,6 @@ const parts = stylex.create({
 	title: {
 		margin: 0,
 		color: tokens["--fg"],
-		// fontSize: tokens["--font-size-5"],
-		// fontWeight: tokens["--font-weight-semibold"],
-		// letterSpacing: tokens["--letter-spacing-5"],
-		// lineHeight: tokens["--line-height-5"],
 		textWrap: "balance",
 	},
 	description: {

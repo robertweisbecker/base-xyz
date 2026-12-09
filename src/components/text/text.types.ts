@@ -16,19 +16,5 @@ export type TypographyColor =
 	| "inverse"
 	| "inverse-muted";
 export type TypographyWrap = "wrap" | "nowrap" | "pretty" | "balance" | "truncate";
-export type TextType = "body" | "large" | "label" | "code" | "supporting" | "display";
-export type HeadingLevel = "1" | "2" | "3" | "4" | "5" | "6";
-
 export type TextStyleProps = MarginProps &
 	Pick<TypographyProps, "fontFamily" | "fontWeight" | "textAlign">;
-
-export type TypographyStyleProps = TextStyleProps & {
-	color?: TypographyColor;
-	fontFamily?: TypographyFontFamily;
-	fontWeight?: TypographyFontWeight;
-	size?: TypographySize;
-	truncate?: boolean;
-	wrap?: TypographyWrap;
-	textStyle?: TextType;
-	tabular?: boolean;
-};

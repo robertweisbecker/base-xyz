@@ -1,38 +1,18 @@
 import { IconArrowRight, IconPlus } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
-import { CodeBlock, Collapsible, Separator } from "@/components";
-import { Stack } from "@/components/layout/layout";
-import { Text } from "@/components/text/text";
-
+import { CodeBlock, Collapsible } from "@/components";
 import { WorkflowProgress as Timeline, type WorkflowProgressStatus } from "./workflow-progress";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 
 const meta = {
 	title: "Blocks/Workflow progress",
 	component: Timeline.Root,
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 } satisfies Meta<typeof Timeline.Root>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-function Details({ children }: { children: ReactNode }) {
-	return (
-		<Collapsible.Root>
-			<Collapsible.Trigger size="xs" variant="link">
-				Show details
-				<Collapsible.Icon />
-			</Collapsible.Trigger>
-			<Collapsible.Panel>
-				<Collapsible.Content>
-					<CodeBlock>{children}</CodeBlock>
-				</Collapsible.Content>
-			</Collapsible.Panel>
-		</Collapsible.Root>
-	);
-}
 
 function Activity({
 	status,
@@ -51,7 +31,7 @@ function Activity({
 	icon?: ReactNode;
 	meta?: string;
 	startSlot?: ReactNode;
-	details?: ReactNode;
+	details?: string;
 }) {
 	return (
 		<Timeline.Item status={status}>
@@ -65,7 +45,19 @@ function Activity({
 						<Timeline.Status endSlot={endSlot} icon={icon} startSlot={startSlot} />
 					</Timeline.Metadata>
 				</Timeline.Header>
-				{details ? <Details>{details}</Details> : null}
+				{details ? (
+					<Collapsible.Root>
+						<Collapsible.Trigger size="xs" variant="link">
+							Show details
+							<Collapsible.Icon />
+						</Collapsible.Trigger>
+						<Collapsible.Panel>
+							<Collapsible.Content>
+								<CodeBlock>{details}</CodeBlock>
+							</Collapsible.Content>
+						</Collapsible.Panel>
+					</Collapsible.Root>
+				) : null}
 			</Timeline.Content>
 		</Timeline.Item>
 	);
@@ -73,8 +65,8 @@ function Activity({
 
 export const Examples: Story = {
 	render: () => (
-		<Stack gap={6} maxWidth="46rem">
-			<Example title="Active workflow">
+		<Specimens>
+			<Specimen label="Active workflow" fill>
 				<Timeline.Root aria-label="Active agent workflow">
 					<Activity
 						status="complete"
@@ -103,11 +95,9 @@ export const Examples: Story = {
 						description="Typecheck, lint, and build Storybook."
 					/>
 				</Timeline.Root>
-			</Example>
+			</Specimen>
 
-			<Separator />
-
-			<Example title="Failed workflow">
+			<Specimen label="Failed workflow" fill>
 				<Timeline.Root aria-label="Failed agent workflow">
 					<Activity status="complete" title="Searched component files" meta="420ms" />
 					<Activity
@@ -120,18 +110,7 @@ export const Examples: Story = {
 						}
 					/>
 				</Timeline.Root>
-			</Example>
-		</Stack>
+			</Specimen>
+		</Specimens>
 	),
 };
-
-function Example({ children, title }: { children: ReactNode; title: string }) {
-	return (
-		<Stack gap={3}>
-			<Text size="1" color="muted">
-				{title}
-			</Text>
-			{children}
-		</Stack>
-	);
-}

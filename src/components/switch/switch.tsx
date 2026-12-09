@@ -2,11 +2,9 @@ import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps } from "react";
 import { media } from "@/styles/constants.stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type RootStyleProps } from "@/styles/props/base";
 import { focusRing } from "@/styles/recipes/focus";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
 export type SwitchSize = "sm" | "md" | "lg";
 
@@ -15,30 +13,16 @@ const ENABLED_ACTIVE = ":active:not([data-disabled],[data-readonly])";
 
 export type SwitchProps = Omit<
 	ComponentProps<typeof BaseSwitch.Root>,
-	"children" | "className" | "color" | "style" | keyof MarginProps
+	"children" | "color" | keyof RootStyleProps
 > &
-	MarginProps &
-	BaseStyleProps & {
-		size?: SwitchSize;
-		className?: string;
-	};
+	RootStyleProps & { size?: SwitchSize };
 
-export function Switch({ className, style, xstyle, size = "md", ...props }: SwitchProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(
-		switchParts.track,
-		sizeVariants[size],
-		focusRing.offset,
-		marginStyles,
-		xstyle,
-	);
+export function Switch({ size = "md", ...props }: SwitchProps) {
 	return (
 		<BaseSwitch.Root
 			nativeButton
 			render={<button type="button" />}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...rest}
+			{...rootProps(props, switchParts.track, sizeVariants[size], focusRing.offset)}
 		>
 			<BaseSwitch.Thumb {...stylex.props(switchParts.thumb)} />
 		</BaseSwitch.Root>

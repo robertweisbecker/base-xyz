@@ -1,28 +1,44 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Box, Stack } from "@/components/layout";
+import type { ComponentProps } from "react";
+import { Box } from "@/components/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Meter } from "./meter";
+
+/** `display`: omitted renders the default value, `null` hides it, a string replaces it. */
+type Example = ComponentProps<typeof Meter.Root> & { label: string; display?: string | null };
+
+function MeterExample({ label, display, ...props }: Example) {
+	return (
+		<Meter.Root {...props}>
+			<Meter.Label>{label}</Meter.Label>
+			{display !== null && (
+				<Meter.Value>{display === undefined ? undefined : () => display}</Meter.Value>
+			)}
+			<Meter.Track>
+				<Meter.Indicator />
+			</Meter.Track>
+		</Meter.Root>
+	);
+}
+
+function Examples({ examples }: { examples: readonly Example[] }) {
+	return (
+		<Specimens>
+			{examples.map((example) => (
+				<Specimen fill key={example.label} label={example.label}>
+					<MeterExample {...example} />
+				</Specimen>
+			))}
+		</Specimens>
+	);
+}
 
 const meta = {
 	title: "Components/Meter",
 	component: Meter.Root,
-	args: {
-		value: 64,
-		variant: "bar",
-	},
-	argTypes: {
-		format: { control: false },
-		getAriaValueText: { control: false },
-		locale: { control: false },
-		variant: { control: false },
-		value: {
-			control: { type: "range", min: 0, max: 100, step: 1 },
-		},
-	},
-	parameters: {
-		controls: {
-			include: ["value", "min", "max", "low", "high", "optimum"],
-		},
-	},
+	args: { value: 64, variant: "bar" },
+	argTypes: { value: { control: { type: "range", min: 0, max: 100, step: 1 } } },
+	parameters: { controls: { include: ["value", "min", "max", "low", "high", "optimum"] } },
 	decorators: [
 		(Story) => (
 			<Box maxWidth="28rem" width="full">
@@ -30,137 +46,67 @@ const meta = {
 			</Box>
 		),
 	],
-	render: (args) => (
-		<Meter.Root {...args}>
-			<Meter.Label>Storage used</Meter.Label>
-			<Meter.Value />
-			<Meter.Track>
-				<Meter.Indicator />
-			</Meter.Track>
-		</Meter.Root>
-	),
+	render: (args) => <MeterExample label="Storage used" {...args} />,
 } satisfies Meta<typeof Meter.Root>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const confidenceThresholds = {
-	high: 2,
-	low: 1,
-	optimum: 3,
-} as const;
+export const Playground: Story = { args: { high: 80, low: 50, optimum: 20 } };
 
-export const Playground: Story = {
-	args: {
-		high: 80,
-		low: 50,
-		optimum: 20,
-	},
-};
+const confidence = { high: 2, low: 1, optimum: 3, max: 3, variant: "segmented" } as const;
+const storage = { high: 80, low: 50, max: 100, optimum: 20 } as const;
 
 export const Variants: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={8}>
-			<Meter.Root value={64}>
-				<Meter.Label>Storage used</Meter.Label>
-				<Meter.Value />
-				<Meter.Track>
-					<Meter.Indicator />
-				</Meter.Track>
-			</Meter.Root>
-			<Meter.Root
-				{...confidenceThresholds}
-				aria-valuetext="High confidence"
-				max={3}
-				value={3}
-				variant="segmented"
-			>
-				<Meter.Label>High confidence</Meter.Label>
-				<Meter.Track>
-					<Meter.Indicator />
-				</Meter.Track>
-			</Meter.Root>
-			<Meter.Root
-				{...confidenceThresholds}
-				aria-valuetext="Needs review"
-				max={3}
-				value={2}
-				variant="segmented"
-			>
-				<Meter.Label>Switch to vanilla_madagascar</Meter.Label>
-				<Meter.Value>{() => "Needs review"}</Meter.Value>
-				<Meter.Track>
-					<Meter.Indicator />
-				</Meter.Track>
-			</Meter.Root>
-			<Meter.Root
-				{...confidenceThresholds}
-				aria-valuetext="No signal"
-				max={3}
-				value={0}
-				variant="segmented"
-			>
-				<Meter.Label>Full restock across every SKU</Meter.Label>
-				<Meter.Value>{() => "No signal"}</Meter.Value>
-				<Meter.Track>
-					<Meter.Indicator />
-				</Meter.Track>
-			</Meter.Root>
-		</Stack>
+		<Examples
+			examples={[
+				{ label: "Storage used", value: 64 },
+				{
+					...confidence,
+					"aria-valuetext": "High confidence",
+					display: null,
+					label: "High confidence",
+					value: 3,
+				},
+				{
+					...confidence,
+					"aria-valuetext": "Needs review",
+					display: "Needs review",
+					label: "Switch to vanilla_madagascar",
+					value: 2,
+				},
+				{
+					...confidence,
+					"aria-valuetext": "No signal",
+					display: "No signal",
+					label: "Full restock across every SKU",
+					value: 0,
+				},
+			]}
+		/>
 	),
 };
 
 export const RangesAndThresholds: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Stack gap={8}>
-			<Meter.Root value={0}>
-				<Meter.Label>Empty range</Meter.Label>
-				<Meter.Value />
-				<Meter.Track>
-					<Meter.Indicator />
-				</Meter.Track>
-			</Meter.Root>
-			<Meter.Root aria-valuetext="18 of 25 seats used" max={25} value={18}>
-				<Meter.Label>Seats in use</Meter.Label>
-				<Meter.Value>{() => "18 of 25"}</Meter.Value>
-				<Meter.Track>
-					<Meter.Indicator />
-				</Meter.Track>
-			</Meter.Root>
-			<Meter.Root high={80} low={50} max={100} optimum={20} value={35}>
-				<Meter.Label>Healthy storage use</Meter.Label>
-				<Meter.Value />
-				<Meter.Track>
-					<Meter.Indicator />
-				</Meter.Track>
-			</Meter.Root>
-			<Meter.Root high={80} low={50} max={100} optimum={20} value={65}>
-				<Meter.Label>Storage use approaching capacity</Meter.Label>
-				<Meter.Value />
-				<Meter.Track>
-					<Meter.Indicator />
-				</Meter.Track>
-			</Meter.Root>
-			<Meter.Root high={80} low={50} max={100} optimum={20} value={90}>
-				<Meter.Label>Storage use over threshold</Meter.Label>
-				<Meter.Value />
-				<Meter.Track>
-					<Meter.Indicator />
-				</Meter.Track>
-			</Meter.Root>
-			<Meter.Root value={100}>
-				<Meter.Label>Full range</Meter.Label>
-				<Meter.Value />
-				<Meter.Track>
-					<Meter.Indicator />
-				</Meter.Track>
-			</Meter.Root>
-		</Stack>
+		<Examples
+			examples={[
+				{ label: "Empty range", value: 0 },
+				{
+					"aria-valuetext": "18 of 25 seats used",
+					display: "18 of 25",
+					label: "Seats in use",
+					max: 25,
+					value: 18,
+				},
+				{ ...storage, label: "Healthy storage use", value: 35 },
+				{ ...storage, label: "Storage use approaching capacity", value: 65 },
+				{ ...storage, label: "Storage use over threshold", value: 90 },
+				{ label: "Full range", value: 100 },
+			]}
+		/>
 	),
 };

@@ -3,34 +3,32 @@ import {
 	IconArchive,
 	IconArrowExternal,
 	IconBookOpen,
-	IconChatRound,
-	IconCreditCard,
 	IconDuplicateSticky,
 	IconEnvelopeSimple,
 	IconFilePlus,
-	IconLifeRing,
 	IconLink,
 	IconMeter,
 	IconPencil,
-	IconRepeat,
-	IconSettings,
 	IconShareAndroid,
-	IconSignOut,
 	IconTrash,
 } from "fyicons";
 import type { ReactNode } from "react";
-import * as stylex from "@stylexjs/stylex";
 import { Button } from "@/components/button/button";
-import { Grid, Stack } from "@/components/layout";
-import { Separator } from "@/components/separator/separator";
-import { Text } from "@/components/text/text";
-import { Menu } from "./menu";
-import type { MenuItemSize, MenuItemVariant } from "./menu.types";
-import { menuItemStyles, menuItemVariantStyles } from "./menu-item.stylex";
+import { Stack } from "@/components/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
+import {
+	Menu,
+	type MenuItemProps,
+	type MenuItemSize,
+	type MenuItemVariant,
+	type MenuRootProps,
+} from "./menu";
 
+const sides = ["top", "right", "bottom", "left"] as const;
+const aligns = ["start", "center", "end"] as const;
 type MenuStoryArgs = {
-	_side: "top" | "right" | "bottom" | "left";
-	_align: "start" | "center" | "end";
+	_side: (typeof sides)[number];
+	_align: (typeof aligns)[number];
 	defaultOpen: boolean;
 	_showShortcuts: boolean;
 	_showSelectionItems: boolean;
@@ -52,18 +50,8 @@ const meta = {
 		size: "md",
 	},
 	argTypes: {
-		_side: {
-			control: "inline-radio",
-			options: ["top", "right", "bottom", "left"],
-		},
-		_align: {
-			control: "inline-radio",
-			options: ["start", "center", "end"],
-		},
-		defaultOpen: { control: "boolean" },
-		_showShortcuts: { control: "boolean" },
-		_showSelectionItems: { control: "boolean" },
-		_disabledItem: { control: "boolean" },
+		_side: { control: "inline-radio", options: sides },
+		_align: { control: "inline-radio", options: aligns },
 		_itemVariant: { control: "select", options: ["default", "primary", "error"] },
 		size: { control: "inline-radio", options: ["sm", "md", "lg"] },
 	},
@@ -72,559 +60,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<MenuStoryArgs>;
 
-export const Playground: Story = {
-	render: ({
-		_side,
-		_align,
-		defaultOpen,
-		_showShortcuts,
-		_showSelectionItems,
-		_disabledItem,
-		_itemVariant,
-		size,
-	}) => (
-		<Menu.Root
-			key={`${_side}-${_align}-${defaultOpen}-${_showShortcuts}-${_showSelectionItems}-${_disabledItem}-${_itemVariant}-${size}`}
-			defaultOpen={defaultOpen}
-			size={size}
-		>
-			<Menu.Trigger render={<Button endSlot={<Menu.TriggerIcon />} variant="neutral" />}>
-				Open menu
-			</Menu.Trigger>
-			<Menu.Popup positionerProps={{ side: _side, align: _align }}>
-				<Menu.Item variant={_itemVariant}>
-					<Menu.ItemIcon>
-						<IconFilePlus size="1em" />
-					</Menu.ItemIcon>
-					<Menu.ItemLabel>New file</Menu.ItemLabel>
-					{_showShortcuts ? <Menu.ItemShortcut>⌘N</Menu.ItemShortcut> : null}
-				</Menu.Item>
-				<Menu.Item variant={_itemVariant}>
-					<Menu.ItemIcon>
-						<IconDuplicateSticky size="1em" />
-					</Menu.ItemIcon>
-					<Menu.ItemLabel>Duplicate</Menu.ItemLabel>
-					{_showShortcuts ? <Menu.ItemShortcut>⌘D</Menu.ItemShortcut> : null}
-				</Menu.Item>
-				<Menu.Item disabled={_disabledItem} variant={_itemVariant}>
-					<Menu.ItemIcon>
-						<IconArchive size="1em" />
-					</Menu.ItemIcon>
-					<Menu.ItemLabel>Move to archive</Menu.ItemLabel>
-				</Menu.Item>
-				{_showSelectionItems ? (
-					<>
-						<Menu.Separator />
-						<Menu.Group>
-							<Menu.GroupLabel>View</Menu.GroupLabel>
-							<Menu.CheckboxItem defaultChecked>
-								<Menu.ItemLabel>Show sidebar</Menu.ItemLabel>
-							</Menu.CheckboxItem>
-						</Menu.Group>
-						<Menu.Separator />
-						<Menu.Group>
-							<Menu.GroupLabel>Sort by</Menu.GroupLabel>
-							<Menu.RadioGroup defaultValue="updated">
-								<Menu.RadioItem value="updated">
-									<Menu.ItemLabel>Last updated</Menu.ItemLabel>
-								</Menu.RadioItem>
-								<Menu.RadioItem value="name">
-									<Menu.ItemLabel>Name</Menu.ItemLabel>
-								</Menu.RadioItem>
-							</Menu.RadioGroup>
-						</Menu.Group>
-					</>
-				) : null}
-			</Menu.Popup>
-		</Menu.Root>
-	),
-};
-
-export const ItemVariants: Story = {
-	parameters: {
-		controls: { disable: true },
-		docs: {
-			story: {
-				height: "520px",
-				inline: false,
-			},
-		},
-	},
-	render: () => (
-		<Menu.Root defaultOpen>
-			<Menu.Trigger render={<Button endSlot={<Menu.TriggerIcon />} variant="neutral" />}>
-				Item variants
-			</Menu.Trigger>
-			<Menu.Popup positionerProps={{ align: "start" }} xstyle={storyStyles.itemVariantsMenu}>
-				<Menu.Group>
-					<Menu.GroupLabel>Actions</Menu.GroupLabel>
-					<Menu.Item>
-						<Menu.ItemIcon>
-							<IconFilePlus size="1em" />
-						</Menu.ItemIcon>
-						<Menu.ItemLabel>Default item</Menu.ItemLabel>
-						<Menu.ItemShortcut>⌘N</Menu.ItemShortcut>
-					</Menu.Item>
-					<Menu.Item variant="primary">
-						<Menu.ItemIcon>
-							<IconPencil size="1em" />
-						</Menu.ItemIcon>
-						<Menu.ItemLabel>Primary item</Menu.ItemLabel>
-						<Menu.ItemShortcut>⌘R</Menu.ItemShortcut>
-					</Menu.Item>
-					<Menu.Item disabled>
-						<Menu.ItemIcon>
-							<IconArchive size="1em" />
-						</Menu.ItemIcon>
-						<Menu.ItemLabel>Disabled item</Menu.ItemLabel>
-					</Menu.Item>
-					<Menu.Item variant="error">
-						<Menu.ItemIcon>
-							<IconTrash size="1em" />
-						</Menu.ItemIcon>
-						<Menu.ItemLabel>Error item</Menu.ItemLabel>
-					</Menu.Item>
-				</Menu.Group>
-				<Menu.Separator />
-				<Menu.Group>
-					<Menu.GroupLabel>Links and nested items</Menu.GroupLabel>
-					<Menu.LinkItem href="#documentation">
-						<Menu.ItemIcon>
-							<IconBookOpen size="1em" />
-						</Menu.ItemIcon>
-						<Menu.ItemLabel>Link item</Menu.ItemLabel>
-						<Menu.ItemShortcut>
-							<IconArrowExternal size="1em" aria-hidden />
-						</Menu.ItemShortcut>
-					</Menu.LinkItem>
-					<Menu.SubmenuRoot>
-						<Menu.SubmenuTrigger>
-							<Menu.ItemIcon>
-								<IconShareAndroid size="1em" />
-							</Menu.ItemIcon>
-							<Menu.ItemLabel>Submenu trigger</Menu.ItemLabel>
-						</Menu.SubmenuTrigger>
-						<Menu.Popup positionerProps={{ align: "start", side: "inline-end" }}>
-							<Menu.Item>
-								<Menu.ItemIcon>
-									<IconLink size="1em" />
-								</Menu.ItemIcon>
-								<Menu.ItemLabel>Copy link</Menu.ItemLabel>
-							</Menu.Item>
-							<Menu.Item>
-								<Menu.ItemIcon>
-									<IconEnvelopeSimple size="1em" />
-								</Menu.ItemIcon>
-								<Menu.ItemLabel>Email</Menu.ItemLabel>
-							</Menu.Item>
-						</Menu.Popup>
-					</Menu.SubmenuRoot>
-				</Menu.Group>
-				<Menu.Separator />
-				<Menu.CollapsibleGroup defaultOpen>
-					<Menu.CollapsibleGroupTrigger>
-						<Menu.ItemIcon>
-							<IconMeter size="1em" />
-						</Menu.ItemIcon>
-						<Menu.ItemLabel>Collapsible group trigger</Menu.ItemLabel>
-					</Menu.CollapsibleGroupTrigger>
-					<Menu.CollapsibleGroupPanel>
-						<Menu.CheckboxItem defaultChecked>
-							<Menu.ItemLabel>Checkbox item</Menu.ItemLabel>
-							<Menu.ItemShortcut>On</Menu.ItemShortcut>
-						</Menu.CheckboxItem>
-						<Menu.RadioGroup defaultValue="compact">
-							<Menu.RadioItem value="compact">
-								<Menu.ItemLabel>Radio item selected</Menu.ItemLabel>
-							</Menu.RadioItem>
-							<Menu.RadioItem value="comfortable">
-								<Menu.ItemLabel>Radio item</Menu.ItemLabel>
-							</Menu.RadioItem>
-						</Menu.RadioGroup>
-					</Menu.CollapsibleGroupPanel>
-				</Menu.CollapsibleGroup>
-			</Menu.Popup>
-		</Menu.Root>
-	),
-};
-
-export const SharedRowParity: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
-	render: () => (
-		<Grid columns={3} gap={6} maxWidth="54rem">
-			{(["Menu source", "Select borrower", "Combobox borrower"] as const).map((owner, index) => (
-				<Stack gap={2} key={owner}>
-					<Text color="muted" size="1">
-						{owner}
-					</Text>
-					<div
-						data-highlighted={index === 1 ? "" : undefined}
-						{...stylex.props(
-							menuItemStyles.item,
-							menuItemVariantStyles.default,
-							storyStyles.parityRow,
-						)}
-					>
-						<span aria-hidden {...stylex.props(menuItemStyles.indicator)} />
-						<span {...stylex.props(menuItemStyles.label)}>Shared selectable row</span>
-					</div>
-				</Stack>
-			))}
-		</Grid>
-	),
-};
-
-const positioningPlacements: Array<Pick<MenuStoryArgs, "_side" | "_align">> = [
-	{ _side: "top", _align: "start" },
-	{ _side: "bottom", _align: "start" },
-	{ _side: "top", _align: "center" },
-	{ _side: "bottom", _align: "center" },
-	{ _side: "top", _align: "end" },
-	{ _side: "bottom", _align: "end" },
-	{ _side: "right", _align: "start" },
-	{ _side: "left", _align: "start" },
-	{ _side: "right", _align: "center" },
-	{ _side: "left", _align: "center" },
-	{ _side: "right", _align: "end" },
-	{ _side: "left", _align: "end" },
-];
-
-export const Positioning: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
-	render: () => (
-		<Grid columns={2} gap={4} xstyle={storyStyles.positioningGrid}>
-			{positioningPlacements.map(({ _side, _align }) => (
-				<Stack
-					align="center"
-					justify="center"
-					key={`${_side}-${_align}`}
-					xstyle={storyStyles.positioningCell}
-				>
-					<PositionedMenu _side={_side} _align={_align} />
-				</Stack>
-			))}
-		</Grid>
-	),
-};
-
-export const MenuTypes: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
-	render: () => (
-		<Stack gap={8}>
-			<Stack gap={2} align="start">
-				<Text color="muted" size="1">
-					Actions
-				</Text>
-				<MenuExample trigger="Project actions">
-					<Menu.Item variant="primary">
-						<Menu.ItemIcon>
-							<IconPencil size="1em" />
-						</Menu.ItemIcon>
-						<Menu.ItemLabel>Rename</Menu.ItemLabel>
-					</Menu.Item>
-					<Menu.Item>
-						<Menu.ItemIcon>
-							<IconDuplicateSticky size="1em" />
-						</Menu.ItemIcon>
-						<Menu.ItemLabel>Duplicate</Menu.ItemLabel>
-					</Menu.Item>
-					<Menu.Separator />
-					<Menu.Item variant="error">
-						<Menu.ItemIcon>
-							<IconTrash size="1em" />
-						</Menu.ItemIcon>
-						<Menu.ItemLabel>Delete</Menu.ItemLabel>
-					</Menu.Item>
-				</MenuExample>
-			</Stack>
-			<Separator />
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Links
-				</Text>
-				<MenuExample trigger="Resources">
-					<Menu.LinkItem href="#documentation">
-						<Menu.ItemIcon>
-							<IconBookOpen size="1em" />
-						</Menu.ItemIcon>
-						<Menu.ItemLabel>Documentation</Menu.ItemLabel>
-					</Menu.LinkItem>
-					<Menu.LinkItem href="#support">
-						<Menu.ItemIcon>
-							<IconLifeRing size="1em" />
-						</Menu.ItemIcon>
-						<Menu.ItemLabel>Support</Menu.ItemLabel>
-					</Menu.LinkItem>
-				</MenuExample>
-			</Stack>
-			<Separator />
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Submenu
-				</Text>
-				<MenuExample trigger="Project actions">
-					<Menu.Item>
-						<Menu.ItemIcon>
-							<IconPencil size="1em" />
-						</Menu.ItemIcon>
-						<Menu.ItemLabel>Rename</Menu.ItemLabel>
-					</Menu.Item>
-					<Menu.Item>
-						<Menu.ItemIcon>
-							<IconDuplicateSticky size="1em" />
-						</Menu.ItemIcon>
-						<Menu.ItemLabel>Duplicate</Menu.ItemLabel>
-					</Menu.Item>
-					<Menu.SubmenuRoot>
-						<Menu.SubmenuTrigger openOnHover>
-							<Menu.ItemIcon>
-								<IconShareAndroid size="1em" />
-							</Menu.ItemIcon>
-							<Menu.ItemLabel>Share</Menu.ItemLabel>
-						</Menu.SubmenuTrigger>
-						<Menu.Popup positionerProps={{ align: "start", side: "inline-end" }}>
-							<Menu.Item>
-								<Menu.ItemIcon>
-									<IconLink size="1em" />
-								</Menu.ItemIcon>
-								<Menu.ItemLabel>Copy link</Menu.ItemLabel>
-							</Menu.Item>
-							<Menu.Item>
-								<Menu.ItemIcon>
-									<IconEnvelopeSimple size="1em" />
-								</Menu.ItemIcon>
-								<Menu.ItemLabel>Email</Menu.ItemLabel>
-							</Menu.Item>
-							<Menu.Item>
-								<Menu.ItemIcon>
-									<IconChatRound size="1em" />
-								</Menu.ItemIcon>
-								<Menu.ItemLabel>Messages</Menu.ItemLabel>
-							</Menu.Item>
-						</Menu.Popup>
-					</Menu.SubmenuRoot>
-				</MenuExample>
-			</Stack>
-			<Separator />
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Radio items
-				</Text>
-				<MenuExample trigger="Sort by">
-					<Menu.Group>
-						<Menu.GroupLabel>Sort by</Menu.GroupLabel>
-						<Menu.RadioGroup defaultValue="updated">
-							<Menu.RadioItem value="updated">
-								<Menu.ItemLabel>Last updated</Menu.ItemLabel>
-							</Menu.RadioItem>
-							<Menu.RadioItem value="name">
-								<Menu.ItemLabel>Name</Menu.ItemLabel>
-							</Menu.RadioItem>
-							<Menu.RadioItem value="created">
-								<Menu.ItemLabel>Date created</Menu.ItemLabel>
-							</Menu.RadioItem>
-						</Menu.RadioGroup>
-					</Menu.Group>
-				</MenuExample>
-			</Stack>
-			<Separator />
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Checkbox items
-				</Text>
-				<MenuExample trigger="View options">
-					<Menu.Group>
-						<Menu.GroupLabel>Panels</Menu.GroupLabel>
-						<Menu.CheckboxItem defaultChecked>
-							<Menu.ItemLabel>Sidebar</Menu.ItemLabel>
-						</Menu.CheckboxItem>
-						<Menu.CheckboxItem>
-							<Menu.ItemLabel>Minimap</Menu.ItemLabel>
-						</Menu.CheckboxItem>
-						<Menu.CheckboxItem defaultChecked>
-							<Menu.ItemLabel>Status bar</Menu.ItemLabel>
-						</Menu.CheckboxItem>
-					</Menu.Group>
-				</MenuExample>
-			</Stack>
-			<Separator />
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Switch items
-				</Text>
-				<MenuExample trigger="Preferences">
-					<Menu.Group>
-						<Menu.GroupLabel>Preferences</Menu.GroupLabel>
-						<Menu.SwitchItem defaultChecked>
-							<Menu.ItemLabel>Auto save</Menu.ItemLabel>
-						</Menu.SwitchItem>
-						<Menu.SwitchItem>
-							<Menu.ItemLabel>Notifications</Menu.ItemLabel>
-						</Menu.SwitchItem>
-						<Menu.SwitchItem defaultChecked>
-							<Menu.ItemLabel>Dark mode</Menu.ItemLabel>
-						</Menu.SwitchItem>
-					</Menu.Group>
-				</MenuExample>
-			</Stack>
-			<Separator />
-			<Stack gap={2}>
-				<Text color="muted" size="1">
-					Complex
-				</Text>
-				<MenuExample trigger="File options">
-					<Menu.Group>
-						<Menu.GroupLabel>Actions</Menu.GroupLabel>
-						<Menu.Item>
-							<Menu.ItemIcon>
-								<IconPencil size="1em" />
-							</Menu.ItemIcon>
-							<Menu.ItemLabel>Rename</Menu.ItemLabel>
-						</Menu.Item>
-						<Menu.Item>
-							<Menu.ItemIcon>
-								<IconDuplicateSticky size="1em" />
-							</Menu.ItemIcon>
-							<Menu.ItemLabel>Duplicate</Menu.ItemLabel>
-						</Menu.Item>
-					</Menu.Group>
-					<Menu.Separator />
-					<Menu.Group>
-						<Menu.GroupLabel>View</Menu.GroupLabel>
-						<Menu.CheckboxItem defaultChecked>
-							<Menu.ItemLabel>Sidebar</Menu.ItemLabel>
-						</Menu.CheckboxItem>
-						<Menu.CheckboxItem>
-							<Menu.ItemLabel>Minimap</Menu.ItemLabel>
-						</Menu.CheckboxItem>
-					</Menu.Group>
-					<Menu.Separator />
-					<Menu.Group>
-						<Menu.GroupLabel>Sort by</Menu.GroupLabel>
-						<Menu.RadioGroup defaultValue="name">
-							<Menu.RadioItem value="name">
-								<Menu.ItemLabel>Name</Menu.ItemLabel>
-							</Menu.RadioItem>
-							<Menu.RadioItem value="updated">
-								<Menu.ItemLabel>Last updated</Menu.ItemLabel>
-							</Menu.RadioItem>
-						</Menu.RadioGroup>
-					</Menu.Group>
-				</MenuExample>
-			</Stack>
-		</Stack>
-	),
-};
-
-export const CollapsibleGroup: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
-	render: () => (
-		<Menu.Root>
-			<Menu.Trigger render={<Button endSlot={<Menu.TriggerIcon />} variant="neutral" />}>
-				Account
-			</Menu.Trigger>
-			<Menu.Popup positionerProps={{ align: "start" }} xstyle={storyStyles.accountMenu}>
-				<Menu.Item>
-					<Menu.ItemIcon>
-						<IconCreditCard size="1em" />
-					</Menu.ItemIcon>
-					<Menu.ItemLabel>Billing</Menu.ItemLabel>
-				</Menu.Item>
-				<Menu.Separator />
-				<Menu.CollapsibleGroup defaultOpen>
-					<Menu.CollapsibleGroupTrigger>
-						<Menu.ItemIcon>
-							<IconMeter size="1em" />
-						</Menu.ItemIcon>
-						<Menu.ItemLabel>Usage remaining</Menu.ItemLabel>
-					</Menu.CollapsibleGroupTrigger>
-					<Menu.CollapsibleGroupPanel>
-						<Menu.Item closeOnClick={false}>
-							<Menu.ItemLabel>Weekly</Menu.ItemLabel>
-							<Menu.ItemShortcut>93% Aug 3</Menu.ItemShortcut>
-						</Menu.Item>
-						<Menu.LinkItem href="#upgrade">
-							<Menu.ItemLabel>Upgrade for more usage</Menu.ItemLabel>
-							<Menu.ItemShortcut>
-								<IconArrowExternal size="1em" aria-hidden />
-							</Menu.ItemShortcut>
-						</Menu.LinkItem>
-						<Menu.SubmenuRoot>
-							<Menu.SubmenuTrigger>
-								<Menu.ItemLabel>1 available reset</Menu.ItemLabel>
-							</Menu.SubmenuTrigger>
-							<Menu.Popup positionerProps={{ align: "start", side: "inline-end" }}>
-								<Menu.Item>
-									<Menu.ItemIcon>
-										<IconRepeat size="1em" />
-									</Menu.ItemIcon>
-									<Menu.ItemLabel>Use reset</Menu.ItemLabel>
-								</Menu.Item>
-								<Menu.Item>
-									<Menu.ItemLabel>Reset details</Menu.ItemLabel>
-								</Menu.Item>
-							</Menu.Popup>
-						</Menu.SubmenuRoot>
-						<Menu.LinkItem href="#usage">
-							<Menu.ItemLabel>Learn more</Menu.ItemLabel>
-							<Menu.ItemShortcut>
-								<IconArrowExternal aria-hidden size={14} />
-							</Menu.ItemShortcut>
-						</Menu.LinkItem>
-					</Menu.CollapsibleGroupPanel>
-				</Menu.CollapsibleGroup>
-				<Menu.Separator />
-				<Menu.Item>
-					<Menu.ItemIcon>
-						<IconSettings size="1em" />
-					</Menu.ItemIcon>
-					<Menu.ItemLabel>Settings</Menu.ItemLabel>
-					<Menu.ItemShortcut>⌘,</Menu.ItemShortcut>
-				</Menu.Item>
-				<Menu.Item variant="error">
-					<Menu.ItemIcon>
-						<IconSignOut size="1em" />
-					</Menu.ItemIcon>
-					<Menu.ItemLabel>Log out</Menu.ItemLabel>
-				</Menu.Item>
-			</Menu.Popup>
-		</Menu.Root>
-	),
-};
-
-function PositionedMenu({ _side, _align }: Pick<MenuStoryArgs, "_side" | "_align">) {
+function ExampleMenu({
+	children,
+	trigger,
+	...props
+}: Omit<MenuRootProps, "children"> & { children: ReactNode; trigger: string }) {
 	return (
-		<Menu.Root>
-			<Menu.Trigger render={<Button endSlot={<Menu.TriggerIcon />} size="sm" variant="neutral" />}>
-				{`${_side[0].toUpperCase()}${_side.slice(1)} · ${_align}`}
-			</Menu.Trigger>
-			<Menu.Popup positionerProps={{ side: _side, align: _align }}>
-				<Menu.Item>
-					<Menu.ItemLabel>Rename</Menu.ItemLabel>
-				</Menu.Item>
-				<Menu.Item>
-					<Menu.ItemLabel>Duplicate</Menu.ItemLabel>
-				</Menu.Item>
-				<Menu.Separator />
-				<Menu.Item variant="error">
-					<Menu.ItemLabel>Delete</Menu.ItemLabel>
-				</Menu.Item>
-			</Menu.Popup>
-		</Menu.Root>
-	);
-}
-
-function MenuExample({ children, trigger }: { children: ReactNode; trigger: string }) {
-	return (
-		<Menu.Root>
+		<Menu.Root {...props}>
 			<Menu.Trigger render={<Button endSlot={<Menu.TriggerIcon />} variant="neutral" />}>
 				{trigger}
 			</Menu.Trigger>
@@ -633,26 +75,168 @@ function MenuExample({ children, trigger }: { children: ReactNode; trigger: stri
 	);
 }
 
-const storyStyles = stylex.create({
-	positioningGrid: {
-		paddingBlock: "10rem",
-		gridTemplateColumns: {
-			default: "repeat(2, minmax(0, 1fr))",
-			"@media (max-width: 900px)": "1fr",
-		},
-		width: "min(1120px, calc(100vw - 48px))",
-	},
-	positioningCell: {
-		minHeight: "14rem",
-		minWidth: 0,
-	},
-	accountMenu: {
-		width: "20rem",
-	},
-	itemVariantsMenu: {
-		width: "22rem",
-	},
-	parityRow: {
-		width: "100%",
-	},
-});
+type RowProps = MenuItemProps & { icon?: ReactNode; label: string; shortcut?: ReactNode };
+
+function Row({ icon, label, shortcut, ...props }: RowProps) {
+	return (
+		<Menu.Item {...props}>
+			{icon ? <Menu.ItemIcon>{icon}</Menu.ItemIcon> : null}
+			<Menu.ItemLabel>{label}</Menu.ItemLabel>
+			{shortcut ? <Menu.ItemShortcut>{shortcut}</Menu.ItemShortcut> : null}
+		</Menu.Item>
+	);
+}
+
+export const Playground: Story = {
+	render: (args) => (
+		<Menu.Root key={JSON.stringify(args)} defaultOpen={args.defaultOpen} size={args.size}>
+			<Menu.Trigger render={<Button endSlot={<Menu.TriggerIcon />} variant="neutral" />}>
+				Open menu
+			</Menu.Trigger>
+			<Menu.Popup positionerProps={{ side: args._side, align: args._align }}>
+				{(
+					[
+						["New file", IconFilePlus, "⌘N", false],
+						["Duplicate", IconDuplicateSticky, "⌘D", false],
+						["Move to archive", IconArchive, undefined, args._disabledItem],
+					] as const
+				).map(([label, Glyph, shortcut, disabled]) => (
+					<Row
+						key={label}
+						disabled={disabled}
+						icon={<Glyph size="1em" />}
+						label={label}
+						shortcut={args._showShortcuts && shortcut}
+						variant={args._itemVariant}
+					/>
+				))}
+				{args._showSelectionItems ? <SelectionItems /> : null}
+			</Menu.Popup>
+		</Menu.Root>
+	),
+};
+
+function SelectionItems() {
+	return (
+		<>
+			<Menu.Separator />
+			<Menu.Group>
+				<Menu.GroupLabel>View</Menu.GroupLabel>
+				<Menu.CheckboxItem defaultChecked>
+					<Menu.ItemLabel>Show sidebar</Menu.ItemLabel>
+				</Menu.CheckboxItem>
+				<Menu.SwitchItem defaultChecked>
+					<Menu.ItemLabel>Auto save</Menu.ItemLabel>
+				</Menu.SwitchItem>
+			</Menu.Group>
+			<Menu.Separator />
+			<Menu.Group>
+				<Menu.GroupLabel>Sort by</Menu.GroupLabel>
+				<Menu.RadioGroup defaultValue="updated">
+					<Menu.RadioItem value="updated">
+						<Menu.ItemLabel>Last updated</Menu.ItemLabel>
+					</Menu.RadioItem>
+					<Menu.RadioItem value="name">
+						<Menu.ItemLabel>Name</Menu.ItemLabel>
+					</Menu.RadioItem>
+				</Menu.RadioGroup>
+			</Menu.Group>
+		</>
+	);
+}
+
+export const Examples: Story = {
+	parameters: { controls: { disable: true } },
+	render: () => (
+		<Specimens>
+			<Specimen label="Item variants">
+				<ExampleMenu trigger="Project actions">
+					<Row icon={<IconFilePlus size="1em" />} label="Default item" />
+					<Row icon={<IconPencil size="1em" />} label="Primary item" variant="primary" />
+					<Row icon={<IconArchive size="1em" />} label="Disabled item" disabled />
+					<Row icon={<IconTrash size="1em" />} label="Error item" variant="error" />
+				</ExampleMenu>
+			</Specimen>
+			<Specimen label="Links and submenus">
+				<ExampleMenu trigger="Resources">
+					<Menu.LinkItem href="#documentation">
+						<Menu.ItemIcon>
+							<IconBookOpen size="1em" />
+						</Menu.ItemIcon>
+						<Menu.ItemLabel>Documentation</Menu.ItemLabel>
+						<Menu.ItemShortcut>
+							<IconArrowExternal size="1em" aria-hidden />
+						</Menu.ItemShortcut>
+					</Menu.LinkItem>
+					<Menu.SubmenuRoot>
+						<Menu.SubmenuTrigger openOnHover>
+							<Menu.ItemIcon>
+								<IconShareAndroid size="1em" />
+							</Menu.ItemIcon>
+							<Menu.ItemLabel>Share</Menu.ItemLabel>
+						</Menu.SubmenuTrigger>
+						<Menu.Popup positionerProps={{ align: "start", side: "inline-end" }}>
+							<Row icon={<IconLink size="1em" />} label="Copy link" />
+							<Row icon={<IconEnvelopeSimple size="1em" />} label="Email" />
+						</Menu.Popup>
+					</Menu.SubmenuRoot>
+				</ExampleMenu>
+			</Specimen>
+			<Specimen label="Checkbox, switch, and radio items">
+				<ExampleMenu trigger="View options">
+					<SelectionItems />
+				</ExampleMenu>
+			</Specimen>
+			<Specimen label="Collapsible group">
+				<ExampleMenu trigger="Account">
+					<Menu.CollapsibleGroup defaultOpen>
+						<Menu.CollapsibleGroupTrigger>
+							<Menu.ItemIcon>
+								<IconMeter size="1em" />
+							</Menu.ItemIcon>
+							<Menu.ItemLabel>Usage remaining</Menu.ItemLabel>
+						</Menu.CollapsibleGroupTrigger>
+						<Menu.CollapsibleGroupPanel>
+							<Menu.Item closeOnClick={false}>
+								<Menu.ItemLabel>Weekly</Menu.ItemLabel>
+								<Menu.ItemShortcut>93% Aug 3</Menu.ItemShortcut>
+							</Menu.Item>
+							<Menu.LinkItem href="#upgrade">
+								<Menu.ItemLabel>Upgrade for more usage</Menu.ItemLabel>
+							</Menu.LinkItem>
+						</Menu.CollapsibleGroupPanel>
+					</Menu.CollapsibleGroup>
+					<Menu.Separator />
+					<Row label="Log out" variant="error" />
+				</ExampleMenu>
+			</Specimen>
+		</Specimens>
+	),
+};
+
+export const Positioning: Story = {
+	parameters: { controls: { disable: true } },
+	render: () => (
+		<Specimens>
+			{sides.map((side) => (
+				<Specimen key={side} label={side}>
+					<Stack orientation="horizontal" gap={3} wrap="wrap" align="center">
+						{aligns.map((align) => (
+							<Menu.Root key={align}>
+								<Menu.Trigger
+									render={<Button endSlot={<Menu.TriggerIcon />} size="sm" variant="neutral" />}
+								>
+									{align}
+								</Menu.Trigger>
+								<Menu.Popup positionerProps={{ side, align }}>
+									<Row label="Rename" />
+									<Row label="Duplicate" />
+								</Menu.Popup>
+							</Menu.Root>
+						))}
+					</Stack>
+				</Specimen>
+			))}
+		</Specimens>
+	),
+};

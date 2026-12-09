@@ -1,12 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import x from "@stylexjs/atoms";
-import * as stylex from "@stylexjs/stylex";
-import { Box, Grid, Stack } from "@/components/layout/layout";
+import { Button } from "@/components/button/button";
+import { Box } from "@/components/layout/layout";
+import { Specimen, Specimens } from "@/components/storybook/specimen";
 import { Text } from "@/components/text/text";
 import { tokens } from "@/theme/tokens.stylex";
-
-import { Button } from "@/components/button/button";
-import { Card, type CardSize, type CardVariant } from "./card";
+import { Card, type CardRootProps } from "./card";
 
 const sizes = ["sm", "md", "lg"] as const;
 const variants = ["elevated", "outline", "muted"] as const;
@@ -14,25 +13,12 @@ const variants = ["elevated", "outline", "muted"] as const;
 const meta = {
 	title: "Components/Card",
 	component: Card.Root,
-	args: {
-		size: "md",
-		variant: "elevated",
-	},
+	args: { size: "md", variant: "elevated" },
 	argTypes: {
-		variant: {
-			control: "inline-radio",
-			options: variants,
-		},
-		size: {
-			control: "inline-radio",
-			options: sizes,
-		},
+		variant: { control: "inline-radio", options: variants },
+		size: { control: "inline-radio", options: sizes },
 	},
-	parameters: {
-		controls: {
-			include: ["variant", "size"],
-		},
-	},
+	parameters: { controls: { include: ["variant", "size"] } },
 	decorators: [
 		(Story) => (
 			<Box maxWidth="64rem">
@@ -46,71 +32,63 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {
-	render: ({ size, variant }) => (
-		<CardExample size={size ?? "md"} variant={variant ?? "elevated"} />
-	),
+	render: (args) => <CardExample {...args} />,
 };
 
 export const HorizontalLayout: Story = {
 	parameters: { controls: { disable: true } },
 	render: () => (
-		<Card.Root xstyle={[x.flexDirection.row, x.gap._0]}>
-			<Card.Header xstyle={[x.gap(tokens["--space-2"]), x.justifyContent.center]}>
-				<Card.Title>Horizontal card</Card.Title>
-				<Card.Description>Uses direct overrides without a dedicated variant.</Card.Description>
-			</Card.Header>
-			<Card.Content xstyle={x.flexGrow._1}>
-				Content expands without a dedicated horizontal variant.
-			</Card.Content>
-			<Card.Footer xstyle={[x.gap(tokens["--space-2"]), x.justifyContent["flex-end"]]}>
-				<Button size="sm" variant="secondary">
-					Cancel
-				</Button>
-				<Button size="sm">Save</Button>
-			</Card.Footer>
-		</Card.Root>
+		<Specimens>
+			<Specimen label="Horizontal layout through xstyle overrides" fill>
+				<Card.Root xstyle={[x.flexDirection.row, x.gap._0]}>
+					<Card.Header xstyle={[x.gap(tokens["--space-2"]), x.justifyContent.center]}>
+						<Card.Title>Horizontal card</Card.Title>
+						<Card.Description>Uses direct overrides without a dedicated variant.</Card.Description>
+					</Card.Header>
+					<Card.Content xstyle={x.flexGrow._1}>
+						Content expands without a dedicated horizontal variant.
+					</Card.Content>
+					<Card.Footer xstyle={[x.gap(tokens["--space-2"]), x.justifyContent["flex-end"]]}>
+						<Button size="sm" variant="secondary">
+							Cancel
+						</Button>
+						<Button size="sm">Save</Button>
+					</Card.Footer>
+				</Card.Root>
+			</Specimen>
+		</Specimens>
 	),
 };
 
 export const Variants: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Grid align="start" gap={4} xstyle={styles.cards}>
+		<Specimens>
 			{variants.map((variant) => (
-				<Stack align="start" gap={2} key={variant}>
-					<Text size="1" color="muted">
-						{variant}
-					</Text>
+				<Specimen key={variant} label={variant}>
 					<CardExample variant={variant} />
-				</Stack>
+				</Specimen>
 			))}
-		</Grid>
+		</Specimens>
 	),
 };
 
 export const Sizes: Story = {
-	parameters: {
-		controls: { disable: true },
-	},
+	parameters: { controls: { disable: true } },
 	render: () => (
-		<Grid align="start" gap={4} xstyle={styles.cards}>
+		<Specimens>
 			{sizes.map((size) => (
-				<Stack align="start" gap={2} key={size}>
-					<Text size="1" color="muted">
-						{size}
-					</Text>
-					<CardExample size={size} variant="elevated" />
-				</Stack>
+				<Specimen key={size} label={size}>
+					<CardExample size={size} />
+				</Specimen>
 			))}
-		</Grid>
+		</Specimens>
 	),
 };
 
-function CardExample({ size = "md", variant }: { size?: CardSize; variant: CardVariant }) {
+function CardExample(props: Pick<CardRootProps, "size" | "variant">) {
 	return (
-		<Card.Root size={size} variant={variant}>
+		<Card.Root {...props}>
 			<Card.Header>
 				<Card.Title>Team workspace</Card.Title>
 				<Card.Description>Invite collaborators and organize shared project files.</Card.Description>
@@ -125,9 +103,3 @@ function CardExample({ size = "md", variant }: { size?: CardSize; variant: CardV
 		</Card.Root>
 	);
 }
-
-const styles = stylex.create({
-	cards: {
-		gridTemplateColumns: "repeat(auto-fit, minmax(min(16rem, 100%), 1fr))",
-	},
-});

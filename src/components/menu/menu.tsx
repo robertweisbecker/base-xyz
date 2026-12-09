@@ -3,233 +3,106 @@ import { Collapsible as BaseCollapsible } from "@base-ui/react/collapsible";
 import { IconCheck, IconChevronRight } from "fyicons";
 import * as stylex from "@stylexjs/stylex";
 import { createContext, useContext, type ComponentProps, type ReactNode } from "react";
-import { fontFamilyStyles, textStyles, fontWeightStyles } from "@/components/text/text.stylex";
-import { tokens } from "@/theme/tokens.stylex";
-import {
-	popupMotionStyles,
-	popupPositionerStyles,
-	popupViewportStyles,
-} from "@/components/popover/popover.stylex";
-import { popupVars } from "@/components/popover/popover-vars.stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-
 import { Collapsible } from "@/components/collapsible/collapsible";
 import { Icon } from "@/components/icons";
-import { menuItemSizeStyles, menuItemStyles, menuItemVariantStyles } from "./menu-item.stylex";
-import { menuTriggerMarker } from "./menu.stylex";
-import type { MenuItemSize, MenuItemVariant } from "./menu.types";
-import { attrJoin } from "@/utils/attr-join";
+import { viewportProps } from "@/components/popover/popover";
+import { popupMotionStyles, popupPositionerStyles } from "@/components/popover/popover.stylex";
+import { popupVars } from "@/components/popover/popover-vars.stylex";
+import { fontFamilyStyles, fontWeightStyles, textStyles } from "@/components/text/text.stylex";
+import { rootProps, type BaseStyleProps } from "@/styles/props/base";
+import { tokens } from "@/theme/tokens.stylex";
+import {
+	menuItemSizeStyles,
+	menuItemStyles,
+	menuItemVariantStyles,
+	menuTriggerMarker,
+	type MenuItemSize,
+	type MenuItemVariant,
+} from "./menu-item.stylex";
+
+export type { MenuItemSize, MenuItemVariant } from "./menu-item.stylex";
+
+type Styled<T> = Omit<T, "className" | "style"> & BaseStyleProps & { className?: string };
 
 const MenuSizeContext = createContext<MenuItemSize>("md");
 
-type StyledProps<T> = Omit<T, "className" | "style" | "xstyle"> &
-	BaseStyleProps & { className?: string };
-
-export type { MenuItemSize, MenuItemVariant } from "./menu.types";
 export type MenuRootProps<Payload = unknown> = Omit<BaseMenu.Root.Props<Payload>, "size"> & {
 	size?: MenuItemSize;
 };
-export type MenuTriggerProps = StyledProps<BaseMenu.Trigger.Props>;
-export type MenuPositionerProps = StyledProps<BaseMenu.Positioner.Props>;
-export type MenuViewportProps = StyledProps<BaseMenu.Viewport.Props>;
-export type MenuPopupProps = StyledProps<BaseMenu.Popup.Props> & {
+export type MenuTriggerProps = Styled<BaseMenu.Trigger.Props>;
+export type MenuPositionerProps = Styled<BaseMenu.Positioner.Props>;
+export type MenuViewportProps = Styled<BaseMenu.Viewport.Props>;
+export type MenuPopupProps = Styled<BaseMenu.Popup.Props> & {
 	portalProps?: Omit<BaseMenu.Portal.Props, "children">;
 	positionerProps?: MenuPositionerProps;
 };
-
-export type MenuItemProps = StyledProps<BaseMenu.Item.Props> & {
-	variant?: MenuItemVariant;
-};
-export type MenuTriggerIconProps = StyledProps<ComponentProps<"svg">>;
-export type CollapsibleGroupProps = StyledProps<BaseCollapsible.Root.Props>;
+export type MenuItemProps = Styled<BaseMenu.Item.Props> & { variant?: MenuItemVariant };
+export type MenuTriggerIconProps = Styled<ComponentProps<"svg">>;
+export type CollapsibleGroupProps = Styled<BaseCollapsible.Root.Props>;
 export type CollapsibleGroupTriggerProps = Omit<
 	MenuItemProps,
 	"closeOnClick" | "nativeButton" | "render" | "variant"
 >;
-export type CollapsibleGroupPanelProps = StyledProps<BaseCollapsible.Panel.Props>;
+export type CollapsibleGroupPanelProps = Styled<BaseCollapsible.Panel.Props>;
+
+/** Row styles at the Root's size; every item kind shares them. */
+function useRow(variant: MenuItemVariant = "default") {
+	const size = useContext(MenuSizeContext);
+	return [menuItemStyles.item, menuItemSizeStyles[size], menuItemVariantStyles[variant]] as const;
+}
 
 export function Root<Payload = unknown>({
 	modal = false,
-	children,
 	size = "md",
 	...props
 }: MenuRootProps<Payload>) {
 	return (
-		<MenuSizeContext.Provider value={size}>
-			<BaseMenu.Root modal={modal} {...props}>
-				{children}
-			</BaseMenu.Root>
-		</MenuSizeContext.Provider>
+		<MenuSizeContext value={size}>
+			<BaseMenu.Root modal={modal} {...props} />
+		</MenuSizeContext>
 	);
 }
 
-export function Trigger({ ref, className, style, xstyle, ...props }: MenuTriggerProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(menuTriggerMarker, xstyle);
-
-	return (
-		<BaseMenu.Trigger
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
-}
-
-function useMenuItemSizeStyle() {
-	return menuItemSizeStyles[useContext(MenuSizeContext)];
-}
-
-function Positioner({
-	ref,
-	align = "center",
-	alignOffset,
-	className,
-	style,
-	xstyle,
-	sideOffset = 6,
-	...props
-}: MenuPositionerProps) {
-	const defaultAlignOffset = align === "center" ? undefined : -2;
-	const { className: sxClassName, style: sxStyle } = stylex.props(popupPositionerStyles, xstyle);
-
-	return (
-		<BaseMenu.Positioner
-			ref={ref}
-			align={align}
-			alignOffset={alignOffset ?? defaultAlignOffset}
-			sideOffset={sideOffset}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Trigger(props: MenuTriggerProps) {
+	return <BaseMenu.Trigger {...rootProps(props, menuTriggerMarker)} />;
 }
 
 export function Popup({
-	ref,
-	children,
-	className,
 	portalProps,
-	positionerProps,
-	style,
-	xstyle,
+	positionerProps: { align = "center", alignOffset, sideOffset = 6, ...positioner } = {},
 	...props
 }: MenuPopupProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		menuParts.panelSurface,
-		menuParts.popup,
-		popupMotionStyles.anchoredPopup,
-		xstyle,
-	);
-
 	return (
 		<BaseMenu.Portal {...portalProps}>
-			<Positioner {...positionerProps}>
+			<BaseMenu.Positioner
+				align={align}
+				alignOffset={alignOffset ?? (align === "center" ? undefined : -2)}
+				sideOffset={sideOffset}
+				{...rootProps(positioner, popupPositionerStyles)}
+			>
 				<BaseMenu.Popup
-					ref={ref}
-					className={attrJoin(sxClassName, className)}
-					style={mergeStyle(sxStyle, style)}
-					{...props}
-				>
-					{children}
-				</BaseMenu.Popup>
-			</Positioner>
+					{...rootProps(props, parts.panel, parts.popup, popupMotionStyles.anchoredPopup)}
+				/>
+			</BaseMenu.Positioner>
 		</BaseMenu.Portal>
 	);
 }
 
-export function Viewport({ ref, className, style, xstyle, ...props }: MenuViewportProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		menuParts.viewport,
-		popupViewportStyles,
-		xstyle,
-	);
-
-	return (
-		<BaseMenu.Viewport
-			ref={ref}
-			className={attrJoin(sxClassName, "xyz-popup-viewport", className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Viewport(props: MenuViewportProps) {
+	return <BaseMenu.Viewport {...viewportProps(props, parts.viewport)} />;
 }
 
-export function Item({
-	ref,
-	className,
-	style,
-	xstyle,
-	variant = "default",
-	...props
-}: MenuItemProps) {
-	const sizeStyle = useMenuItemSizeStyle();
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		menuItemStyles.item,
-		sizeStyle,
-		menuItemVariantStyles[variant],
-		xstyle,
-	);
-
-	return (
-		<BaseMenu.Item
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Item({ variant, ...props }: MenuItemProps) {
+	return <BaseMenu.Item {...rootProps(props, useRow(variant))} />;
 }
 
-export function LinkItem({
-	ref,
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<BaseMenu.LinkItem.Props>) {
-	const sizeStyle = useMenuItemSizeStyle();
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		menuItemStyles.item,
-		sizeStyle,
-		menuItemVariantStyles.default,
-		xstyle,
-	);
-
-	return (
-		<BaseMenu.LinkItem
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function LinkItem(props: Styled<BaseMenu.LinkItem.Props>) {
+	return <BaseMenu.LinkItem {...rootProps(props, useRow())} />;
 }
 
-export function CheckboxItem({
-	ref,
-	children,
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<BaseMenu.CheckboxItem.Props>) {
-	const sizeStyle = useMenuItemSizeStyle();
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		menuItemStyles.item,
-		sizeStyle,
-		menuItemVariantStyles.default,
-		xstyle,
-	);
-
+export function CheckboxItem({ children, ...props }: Styled<BaseMenu.CheckboxItem.Props>) {
 	return (
-		<BaseMenu.CheckboxItem
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		>
+		<BaseMenu.CheckboxItem {...rootProps(props, useRow())}>
 			<BaseMenu.CheckboxItemIndicator keepMounted {...stylex.props(menuItemStyles.indicator)}>
 				<IconCheck width="1em" height="1lh" />
 			</BaseMenu.CheckboxItemIndicator>
@@ -238,38 +111,16 @@ export function CheckboxItem({
 	);
 }
 
-export function SwitchItem({
-	ref,
-	children,
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<BaseMenu.CheckboxItem.Props>) {
-	const sizeStyle = useMenuItemSizeStyle();
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		menuItemStyles.item,
-		sizeStyle,
-		menuItemVariantStyles.default,
-		xstyle,
-	);
-
+/** A `menuitemcheckbox` drawn as a switch. */
+export function SwitchItem({ children, ...props }: Styled<BaseMenu.CheckboxItem.Props>) {
 	return (
-		<BaseMenu.CheckboxItem
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		>
+		<BaseMenu.CheckboxItem {...rootProps(props, useRow())}>
 			<BaseMenu.CheckboxItemIndicator
 				keepMounted
-				{...stylex.props(menuParts.switchIndicator)}
-				render={(indicatorProps, state) => (
+				{...stylex.props(parts.switchTrack)}
+				render={(indicatorProps, { checked }) => (
 					<span {...indicatorProps}>
-						<span
-							data-checked={state.checked ? "" : undefined}
-							{...stylex.props(menuParts.switchThumb)}
-						/>
+						<span data-checked={checked ? "" : undefined} {...stylex.props(parts.switchThumb)} />
 					</span>
 				)}
 			/>
@@ -278,202 +129,70 @@ export function SwitchItem({
 	);
 }
 
-export function RadioItem({
-	ref,
-	children,
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<BaseMenu.RadioItem.Props>) {
-	const sizeStyle = useMenuItemSizeStyle();
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		menuItemStyles.item,
-		sizeStyle,
-		menuItemVariantStyles.default,
-		xstyle,
-	);
-
+export function RadioItem({ children, ...props }: Styled<BaseMenu.RadioItem.Props>) {
 	return (
-		<BaseMenu.RadioItem
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		>
+		<BaseMenu.RadioItem {...rootProps(props, useRow())}>
 			<BaseMenu.RadioItemIndicator keepMounted {...stylex.props(menuItemStyles.indicator)}>
-				<span {...stylex.props(menuParts.indicatorDot)} />
+				<span {...stylex.props(parts.dot)} />
 			</BaseMenu.RadioItemIndicator>
 			{children}
 		</BaseMenu.RadioItem>
 	);
 }
 
-export function SubmenuTrigger({
-	ref,
-	children,
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<BaseMenu.SubmenuTrigger.Props>) {
-	const sizeStyle = useMenuItemSizeStyle();
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		menuItemStyles.item,
-		sizeStyle,
-		menuItemVariantStyles.default,
-		menuParts.submenuTrigger,
-		xstyle,
-	);
-
+export function SubmenuTrigger({ children, ...props }: Styled<BaseMenu.SubmenuTrigger.Props>) {
 	return (
-		<BaseMenu.SubmenuTrigger
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		>
+		<BaseMenu.SubmenuTrigger {...rootProps(props, useRow(), parts.submenuTrigger)}>
 			{children}
-			<IconChevronRight aria-hidden size="1em" {...stylex.props(menuParts.submenuIcon)} />
+			<IconChevronRight aria-hidden size="1em" {...stylex.props(parts.endIcon)} />
 		</BaseMenu.SubmenuTrigger>
 	);
 }
 
-export function CollapsibleGroup({
-	ref,
-	className,
-	style,
-	xstyle,
-	...props
-}: CollapsibleGroupProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		menuParts.collapsibleGroup,
-		xstyle,
-	);
-
-	return (
-		<BaseCollapsible.Root
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function CollapsibleGroup(props: CollapsibleGroupProps) {
+	return <BaseCollapsible.Root {...rootProps(props, parts.collapsibleGroup)} />;
 }
 
-export function CollapsibleGroupTrigger({
-	ref,
-	children,
-	className,
-	style,
-	xstyle,
-	...props
-}: CollapsibleGroupTriggerProps) {
-	const sizeStyle = useMenuItemSizeStyle();
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		menuItemStyles.item,
-		sizeStyle,
-		menuItemVariantStyles.default,
-		menuParts.collapsibleGroupTrigger,
-		stylex.defaultMarker(),
-		xstyle,
-	);
-
+export function CollapsibleGroupTrigger({ children, ...props }: CollapsibleGroupTriggerProps) {
 	return (
 		<BaseMenu.Item
-			ref={ref}
 			render={<BaseCollapsible.Trigger />}
 			closeOnClick={false}
 			nativeButton
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
+			{...rootProps(props, useRow(), parts.collapsibleTrigger, stylex.defaultMarker())}
 		>
 			{children}
-			<Collapsible.Icon {...stylex.props(menuParts.submenuIcon)} />
+			<Collapsible.Icon {...stylex.props(parts.endIcon)} />
 		</BaseMenu.Item>
 	);
 }
 
 export function CollapsibleGroupPanel({
-	ref,
-	className,
-	style,
-	xstyle,
 	keepMounted = true,
-	render,
+	render = ({ hidden: _hidden, ...groupProps }, { open }) => (
+		<BaseMenu.Group {...groupProps} aria-hidden={!open || undefined} inert={!open || undefined} />
+	),
 	...props
 }: CollapsibleGroupPanelProps) {
-	const panelRender =
-		render ??
-		((panelProps, state) => {
-			const { hidden: _hidden, ...groupProps } = panelProps;
-
-			return (
-				<BaseMenu.Group
-					{...groupProps}
-					aria-hidden={state.open ? undefined : true}
-					inert={state.open ? undefined : true}
-				/>
-			);
-		});
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		menuParts.collapsibleGroupPanel,
-		xstyle,
-	);
-
 	return (
 		<BaseCollapsible.Panel
-			ref={ref}
 			keepMounted={keepMounted}
-			render={panelRender}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
+			render={render}
+			{...rootProps(props, parts.collapsiblePanel)}
 		/>
 	);
 }
 
-export function GroupLabel({
-	ref,
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<BaseMenu.GroupLabel.Props>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		menuText.groupLabel,
-		menuParts.groupLabel,
-		xstyle,
-	);
-
+export function GroupLabel(props: Styled<BaseMenu.GroupLabel.Props>) {
 	return (
 		<BaseMenu.GroupLabel
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
+			{...rootProps(props, textStyles.supporting, fontWeightStyles.medium, parts.groupLabel)}
 		/>
 	);
 }
 
-export function Separator({
-	ref,
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<BaseMenu.Separator.Props>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(menuParts.separator, xstyle);
-
-	return (
-		<BaseMenu.Separator
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Separator(props: Styled<BaseMenu.Separator.Props>) {
+	return <BaseMenu.Separator {...rootProps(props, parts.separator)} />;
 }
 
 export function ItemLabel({ children }: { children: ReactNode }) {
@@ -482,45 +201,37 @@ export function ItemLabel({ children }: { children: ReactNode }) {
 
 export function ItemIcon({ children }: { children: ReactNode }) {
 	return (
-		<span aria-hidden {...stylex.props(menuParts.itemIcon)}>
+		<span aria-hidden {...stylex.props(parts.itemIcon)}>
 			{children}
 		</span>
 	);
 }
 
-export function TriggerIcon({
-	ref,
-	children: _children,
-	className,
-	style,
-	xstyle,
-	...props
-}: MenuTriggerIconProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(menuParts.triggerIcon, xstyle);
-
+export function ItemShortcut({ children }: { children: ReactNode }) {
 	return (
-		<Icon.ChevronDown
-			ref={ref}
-			aria-hidden
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			width="1em"
-			height="1em"
-			{...props}
-		/>
+		<kbd {...stylex.props(textStyles.supporting, fontFamilyStyles.sans, parts.shortcut)}>
+			{children}
+		</kbd>
 	);
 }
 
-export function ItemShortcut({ children }: { children: ReactNode }) {
-	return <kbd {...stylex.props(menuText.shortcut, menuParts.itemShortcut)}>{children}</kbd>;
+export function TriggerIcon({ children: _children, ...props }: MenuTriggerIconProps) {
+	return (
+		<Icon.ChevronDown
+			aria-hidden
+			width="1em"
+			height="1em"
+			{...rootProps(props, parts.triggerIcon)}
+		/>
+	);
 }
 
 export const Group = BaseMenu.Group;
 export const RadioGroup = BaseMenu.RadioGroup;
 export const SubmenuRoot = BaseMenu.SubmenuRoot;
 
-const menuParts = stylex.create({
-	panelSurface: {
+const parts = stylex.create({
+	panel: {
 		[popupVars.background]: `color-mix(in srgb, ${tokens["--elevated"]} 84%, transparent)`,
 		[popupVars.border]: tokens["--border"],
 		[popupVars.foreground]: tokens["--fg"],
@@ -530,20 +241,9 @@ const menuParts = stylex.create({
 		boxShadow: tokens["--shadow-md"],
 		color: popupVars.foreground,
 	},
-	popup: {
-		padding: tokens["--space-1"],
-		outline: "0",
-		minWidth: "8rem",
-	},
-	viewport: {
-		display: "flex",
-		flexDirection: "column",
-	},
-	itemShortcut: {
-		gridColumn: "3",
-		justifySelf: "end",
-		opacity: 0.6,
-	},
+	popup: { padding: tokens["--space-1"], outline: "0", minWidth: "8rem" },
+	viewport: { display: "flex", flexDirection: "column" },
+	shortcut: { gridColumn: "3", justifySelf: "end", opacity: 0.6 },
 	itemIcon: {
 		gridColumn: "1",
 		alignItems: "center",
@@ -580,17 +280,9 @@ const menuParts = stylex.create({
 			default: tokens["--fg"],
 		},
 	},
-	submenuIcon: {
-		gridColumn: "3",
-		color: tokens["--fg-subtle"],
-		justifySelf: "end",
-	},
-	collapsibleGroup: {
-		display: "flex",
-		flexDirection: "column",
-		width: "100%",
-	},
-	collapsibleGroupTrigger: {
+	endIcon: { gridColumn: "3", color: tokens["--fg-subtle"], justifySelf: "end" },
+	collapsibleGroup: { display: "flex", flexDirection: "column", width: "100%" },
+	collapsibleTrigger: {
 		borderColor: "transparent",
 		borderStyle: "solid",
 		borderWidth: "0",
@@ -608,16 +300,13 @@ const menuParts = stylex.create({
 		textAlign: "start",
 		width: "100%",
 	},
-	collapsibleGroupPanel: {
+	collapsiblePanel: {
 		overflow: "hidden",
 		display: "block",
 		transitionDuration: tokens["--motion-duration-short"],
 		transitionProperty: "height",
 		transitionTimingFunction: tokens["--motion-ease-out"],
-		visibility: {
-			'[aria-hidden="true"]': "hidden",
-			default: "visible",
-		},
+		visibility: { '[aria-hidden="true"]': "hidden", default: "visible" },
 		height: {
 			'[aria-hidden="true"]': 0,
 			"[data-ending-style]": 0,
@@ -626,20 +315,17 @@ const menuParts = stylex.create({
 		},
 		minWidth: "var(--collapsible-panel-width)",
 	},
-	indicatorDot: {
+	dot: {
 		borderRadius: tokens["--radius-full"],
 		backgroundColor: "currentColor",
 		height: tokens["--space-2"],
 		width: tokens["--space-2"],
 	},
-	switchIndicator: {
+	switchTrack: {
 		borderRadius: tokens["--radius-full"],
 		gridColumn: "1",
 		alignItems: "center",
-		backgroundColor: {
-			"[data-checked]": tokens["--bg-primary"],
-			default: tokens["--bg-neutral"],
-		},
+		backgroundColor: { "[data-checked]": tokens["--bg-primary"], default: tokens["--bg-neutral"] },
 		display: "inline-flex",
 		justifySelf: "start",
 		marginInlineStart: "-0.33rem",
@@ -654,10 +340,7 @@ const menuParts = stylex.create({
 		marginInline: "0.125rem",
 		aspectRatio: 1,
 		backgroundColor: tokens["--color-white"],
-		transform: {
-			"[data-checked]": `translateX(${tokens["--space-2"]})`,
-			default: "translateX(0)",
-		},
+		transform: { "[data-checked]": `translateX(${tokens["--space-2"]})`, default: "translateX(0)" },
 		transitionDuration: "inherit",
 		transitionProperty: "transform",
 		transitionTimingFunction: "inherit",
@@ -677,11 +360,6 @@ const menuParts = stylex.create({
 		height: "1px",
 	},
 });
-
-const menuText = {
-	shortcut: [textStyles.supporting, fontFamilyStyles.sans],
-	groupLabel: [textStyles.supporting, fontWeightStyles.medium],
-} as const;
 
 export const Menu = {
 	Root,

@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import type { StyleXStyles } from "@stylexjs/stylex";
+import type { StyleArg } from "./base";
 import { tokens } from "@/theme/tokens.stylex";
 import { resolveSpacingValue, type SpaceStep } from "./spacing.stylex";
 
@@ -26,7 +26,7 @@ const widthFractions = {
 } as const;
 
 /** CSS-var indirection keeps xstyle and media-query overrides winning over inline style. */
-export const dynamicSizingStyles = stylex.create({
+const sizingStyles = stylex.create({
 	width: (value: string) => ({ width: value }),
 	height: (value: string) => ({ height: value }),
 	minWidth: (value: string) => ({ minWidth: value }),
@@ -36,25 +36,19 @@ export const dynamicSizingStyles = stylex.create({
 });
 
 export function resolveSize(value: SpaceStep | string | undefined): string | undefined {
-	if (value === undefined) return undefined;
-	if (typeof value === "number") {
-		return resolveSpacingValue(value);
-	}
+	if (typeof value === "number") return resolveSpacingValue(value);
 	if (value === "full") return tokens["--size-full"];
-	if (Object.hasOwn(containerValues, value)) {
-		// SAFETY: Object.hasOwn verifies that value is a containerValues key.
-		return containerValues[value as keyof typeof containerValues];
-	}
-	return value;
+	return value !== undefined && Object.hasOwn(containerValues, value)
+		? // SAFETY: Object.hasOwn verifies that value is a containerValues key.
+			containerValues[value as keyof typeof containerValues]
+		: value;
 }
 
-export function resolveWidth(value: SpaceStep | string | undefined): string | undefined {
-	if (value === undefined) return undefined;
-	if (typeof value === "string" && Object.hasOwn(widthFractions, value)) {
-		// SAFETY: Object.hasOwn verifies that value is a widthFractions key.
-		return widthFractions[value as keyof typeof widthFractions];
-	}
-	return resolveSize(value);
+function resolveWidth(value: SpaceStep | string | undefined): string | undefined {
+	return typeof value === "string" && Object.hasOwn(widthFractions, value)
+		? // SAFETY: Object.hasOwn verifies that value is a widthFractions key.
+			widthFractions[value as keyof typeof widthFractions]
+		: resolveSize(value);
 }
 
 export type SizingProps = {
@@ -66,19 +60,22 @@ export type SizingProps = {
 	maxHeight?: SpaceStep | string;
 };
 
-export function resolveSizing(props: SizingProps): StyleXStyles[] {
-	const styles: StyleXStyles[] = [];
-	const width = resolveWidth(props.width);
-	const height = resolveSize(props.height);
-	const minWidth = resolveSize(props.minWidth);
-	const maxWidth = resolveSize(props.maxWidth);
-	const minHeight = resolveSize(props.minHeight);
-	const maxHeight = resolveSize(props.maxHeight);
-	if (width !== undefined) styles.push(dynamicSizingStyles.width(width));
-	if (height !== undefined) styles.push(dynamicSizingStyles.height(height));
-	if (minWidth !== undefined) styles.push(dynamicSizingStyles.minWidth(minWidth));
-	if (maxWidth !== undefined) styles.push(dynamicSizingStyles.maxWidth(maxWidth));
-	if (minHeight !== undefined) styles.push(dynamicSizingStyles.minHeight(minHeight));
-	if (maxHeight !== undefined) styles.push(dynamicSizingStyles.maxHeight(maxHeight));
-	return styles;
+export function extractSizing<P extends SizingProps>({
+	width,
+	height,
+	minWidth,
+	maxWidth,
+	minHeight,
+	maxHeight,
+	...rest
+}: P): [StyleArg[], Omit<P, keyof SizingProps>] {
+	const sizes = [
+		[sizingStyles.width, resolveWidth(width)],
+		[sizingStyles.height, resolveSize(height)],
+		[sizingStyles.minWidth, resolveSize(minWidth)],
+		[sizingStyles.maxWidth, resolveSize(maxWidth)],
+		[sizingStyles.minHeight, resolveSize(minHeight)],
+		[sizingStyles.maxHeight, resolveSize(maxHeight)],
+	] as const;
+	return [sizes.map(([style, value]) => value !== undefined && style(value)), rest];
 }

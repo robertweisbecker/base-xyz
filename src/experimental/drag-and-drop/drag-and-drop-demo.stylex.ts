@@ -7,19 +7,6 @@ const activeDropTarget =
 const invalidTarget = ":is([data-invalid], [data-invalid='true'], [data-invalid=''])";
 
 export const demoStyles = stylex.create({
-	stack: {
-		gap: tokens["--space-5"],
-		display: "grid",
-	},
-	comparison: {
-		gap: tokens["--space-5"],
-		alignItems: "start",
-		display: "grid",
-		gridTemplateColumns: {
-			default: "minmax(0, 1fr)",
-			[breakpoints.md]: "repeat(2, minmax(0, 1fr))",
-		},
-	},
 	panel: {
 		padding: tokens["--space-4"],
 		borderColor: tokens["--border"],
@@ -230,31 +217,6 @@ export const demoStyles = stylex.create({
 	empty: {
 		height: "100%",
 	},
-	dropIndicator: {
-		outlineStyle: {
-			default: "none",
-			"@media (forced-colors: active)": "solid",
-		},
-		outlineWidth: {
-			default: 0,
-			"@media (forced-colors: active)": "1px",
-		},
-		position: "relative",
-		zIndex: 100,
-		height: "0px",
-		"::before": {
-			borderRadius: tokens["--radius-full"],
-			insetBlock: -2,
-			insetInline: -16,
-			backgroundColor: tokens["--bg-primary"],
-			content: "",
-			outlineColor: tokens["--fg-accent-contrast"],
-			outlineStyle: "solid",
-			outlineWidth: 2,
-			position: "absolute",
-			minWidth: "100%",
-		},
-	},
 	overlay: {
 		boxShadow: tokens["--shadow-lg"],
 		pointerEvents: "none",
@@ -328,8 +290,5 @@ export const demoStyles = stylex.create({
 		pointerEvents: "none",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
-	},
-	nestedAction: {
-		justifySelf: "end",
 	},
 });

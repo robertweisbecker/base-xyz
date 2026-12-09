@@ -5,10 +5,10 @@ import {
 	createContext,
 	Fragment,
 	isValidElement,
+	use,
 	type ComponentPropsWithoutRef,
 	type ReactNode,
 	type Ref,
-	useContext,
 } from "react";
 import {
 	textColorStyles,
@@ -23,131 +23,111 @@ import type {
 	TypographySize,
 	TypographyWrap,
 } from "@/components/text/text.types";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type BaseStyleProps, type RootStyleProps } from "@/styles/props/base";
 import { resolveTypography, type TypographyProps } from "@/styles/props/typography.stylex";
-import { attrJoin } from "@/utils/attr-join";
-import { listStyles, orderedMarkerStyles, unorderedMarkerStyles } from "./list.stylex";
+import { tokens } from "@/theme/tokens.stylex";
 
-type MarkerDepth = "0" | "1" | "2";
-
-type ListTypographyProps = {
-	color?: TypographyColor;
-	fontFamily?: TypographyFontFamily;
-	fontWeight?: TypographyFontWeight;
-	size?: TypographySize;
-	tabular?: boolean;
-	textAlign?: TypographyProps["textAlign"];
-	wrap?: TypographyWrap;
-};
-
-export type ListRootProps = Omit<
-	ComponentPropsWithoutRef<"ol">,
-	"className" | "color" | "style" | keyof MarginProps
-> &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
+export type ListRootProps = Omit<ComponentPropsWithoutRef<"ol">, "color" | keyof RootStyleProps> &
+	RootStyleProps & {
 		/**
 		 * Renders an `ol` when true and a `ul` otherwise. Custom markers on direct `List.Item`
 		 * children force unordered semantics; wrapper components should set `ordered={false}`.
 		 */
 		ordered?: boolean;
 		ref?: Ref<HTMLOListElement | HTMLUListElement>;
-	} & Pick<ListTypographyProps, "color" | "size">;
+		color?: TypographyColor;
+		size?: TypographySize;
+	};
 
 export type ListItemProps = Omit<ComponentPropsWithoutRef<"li">, "className" | "color" | "style"> &
-	BaseStyleProps &
-	ListTypographyProps & {
+	BaseStyleProps & {
 		className?: string;
+		color?: TypographyColor;
+		fontFamily?: TypographyFontFamily;
+		fontWeight?: TypographyFontWeight;
+		size?: TypographySize;
+		tabular?: boolean;
+		textAlign?: TypographyProps["textAlign"];
+		wrap?: TypographyWrap;
 		/** A decorative per-item marker. Supplying one makes the containing List unordered. */
 		marker?: ReactNode;
 		ref?: Ref<HTMLLIElement>;
 	};
 
 const ListDepthContext = createContext(-1);
+const markerDepths = ["0", "1", "2"] as const;
 
-export function Root({
+const isPresent = (value: ReactNode) =>
+	value !== undefined && value !== null && value !== false && value !== "";
+
+function hasCustomItemMarker(children: ReactNode): boolean {
+	return Children.toArray(children).some((child) => {
+		if (!isValidElement<ListItemProps>(child)) return false;
+		if (child.type === Fragment) return hasCustomItemMarker(child.props.children);
+		return child.type === Item && isPresent(child.props.marker);
+	});
+}
+
+function Root({
 	ref,
 	children,
-	className,
 	color = "default",
 	ordered = false,
 	reversed,
 	size = "2",
 	start,
-	style,
 	type,
-	xstyle,
 	...props
 }: ListRootProps) {
-	const parentDepth = useContext(ListDepthContext);
-	const depth = parentDepth + 1;
-	const markerDepth = getMarkerDepth(depth);
+	const depth = use(ListDepthContext) + 1;
+	const markerDepth = markerDepths[depth % 3];
 	const isOrdered = ordered && !hasCustomItemMarker(children);
-	const { marginStyles, rest } = extractMarginProps(props);
-	const nativeProps = isOrdered ? { ...rest, reversed, start, type } : rest;
-	const sx = stylex.props(
-		listStyles.root,
-		depth > 0 && listStyles.nested,
-		isOrdered ? orderedMarkerStyles[markerDepth] : unorderedMarkerStyles[markerDepth],
-		typescaleStyles[size],
-		textColorStyles[color],
-		...marginStyles,
-		xstyle,
-	);
-	const sharedProps = {
-		...nativeProps,
-		className: attrJoin(sx.className, className),
-		style: mergeStyle(sx.style, style),
-	};
-
-	const element = useRender<{}, HTMLOListElement | HTMLUListElement>({
+	const element = useRender({
 		defaultTagName: isOrdered ? "ol" : "ul",
 		ref,
 		props: {
-			...sharedProps,
+			...rootProps(
+				props,
+				listStyles.root,
+				depth > 0 && listStyles.nested,
+				isOrdered ? orderedMarkerStyles[markerDepth] : unorderedMarkerStyles[markerDepth],
+				typescaleStyles[size],
+				textColorStyles[color],
+			),
+			...(isOrdered ? { reversed, start, type } : undefined),
 			children,
 		},
 	});
 
-	return <ListDepthContext.Provider value={depth}>{element}</ListDepthContext.Provider>;
+	return <ListDepthContext value={depth}>{element}</ListDepthContext>;
 }
 
-export function Item({
-	ref,
+function Item({
 	children,
-	className,
 	color,
 	fontFamily,
 	fontWeight,
 	marker,
 	size,
-	style,
 	tabular = false,
 	textAlign,
 	wrap,
-	xstyle,
 	...props
 }: ListItemProps) {
 	const hasMarker = isPresent(marker);
-	const sx = stylex.props(
-		listStyles.item,
-		hasMarker && listStyles.customMarkerItem,
-		size && typescaleStyles[size],
-		color && textColorStyles[color],
-		wrap && textWrapStyles[wrap],
-		tabular && textTabularStyles.tabular,
-		...resolveTypography({ fontFamily, fontWeight, textAlign }),
-		xstyle,
-	);
 
 	return (
 		<li
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
+			{...rootProps(
+				props,
+				listStyles.item,
+				hasMarker && listStyles.customMarkerItem,
+				size && typescaleStyles[size],
+				color && textColorStyles[color],
+				wrap && textWrapStyles[wrap],
+				tabular && textTabularStyles.tabular,
+				...resolveTypography({ fontFamily, fontWeight, textAlign }),
+			)}
 		>
 			{hasMarker ? (
 				<>
@@ -163,25 +143,59 @@ export function Item({
 	);
 }
 
-function isPresent(value: ReactNode) {
-	return value !== undefined && value !== null && value !== false && value !== "";
-}
+export const List = { Root, Item } as const;
 
-function getMarkerDepth(depth: number): MarkerDepth {
-	const remainder = depth % 3;
-	if (remainder === 1) return "1";
-	if (remainder === 2) return "2";
-	return "0";
-}
+const listStyles = stylex.create({
+	root: {
+		margin: 0,
+		boxSizing: "border-box",
+		display: "grid",
+		listStylePosition: "outside",
+		paddingInlineStart: tokens["--space-6"],
+		rowGap: tokens["--space-1"],
+	},
+	nested: {
+		marginBlockStart: tokens["--space-1"],
+	},
+	item: {
+		boxSizing: "border-box",
+		minWidth: 0,
+		"::marker": {
+			color: "color-mix(in srgb, currentColor 64%, transparent)",
+			fontVariantNumeric: "tabular-nums",
+		},
+	},
+	customMarkerItem: {
+		alignItems: "start",
+		display: "grid",
+		gridTemplateColumns: `${tokens["--space-6"]} minmax(0, 1fr)`,
+		listStyleType: "none",
+		marginInlineStart: `calc(0px - ${tokens["--space-6"]})`,
+	},
+	customMarker: {
+		alignItems: "center",
+		boxSizing: "border-box",
+		color: "color-mix(in srgb, currentColor 55%, transparent)",
+		display: "inline-flex",
+		fontSize: "1em",
+		justifyContent: "flex-end",
+		paddingInlineEnd: tokens["--space-2"],
+		height: "1lh",
+		width: "100%",
+	},
+	content: {
+		minWidth: 0,
+	},
+});
 
-function hasCustomItemMarker(children: ReactNode): boolean {
-	return Children.toArray(children).some((child) => {
-		if (isValidElement<ListItemProps>(child) && child.type === Item) {
-			return isPresent(child.props.marker);
-		}
-		if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
-			return hasCustomItemMarker(child.props.children);
-		}
-		return false;
-	});
-}
+const unorderedMarkerStyles = stylex.create({
+	"0": { listStyleType: "disc" },
+	"1": { listStyleType: "circle" },
+	"2": { listStyleType: "square" },
+});
+
+const orderedMarkerStyles = stylex.create({
+	"0": { listStyleType: "decimal" },
+	"1": { listStyleType: "lower-alpha" },
+	"2": { listStyleType: "lower-roman" },
+});

@@ -3,96 +3,78 @@ import * as stylex from "@stylexjs/stylex";
 import {
 	createContext,
 	type ComponentProps,
+	type ReactNode,
 	useContext,
 	useEffect,
 	useEffectEvent,
-	useMemo,
 	useRef,
 	useState,
 } from "react";
 import { Toolbar as ToolbarPrimitive, Loader } from "@/components";
 import { typescaleStyles, textStyles } from "@/components/text/text.stylex";
 import { shimmerTextStyles } from "@/styles/recipes/shimmer-text.stylex";
-import { typingTextStyles } from "./typing-text.stylex";
+import { rootProps, type BaseStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { attrJoin } from "@/utils/attr-join";
+import { typingTextStyles } from "./typing-text.stylex";
 
 export type StreamingResponseStatus = "streaming" | "complete" | "stopped" | "error";
 
-const StreamingResponseContext = createContext<StreamingResponseContextValue | null>(null);
+const statuses = {
+	streaming: { label: "Generating", icon: <Loader aria-hidden /> },
+	complete: { label: "Complete", icon: <IconCircleCheck aria-hidden size={14} /> },
+	stopped: { label: "Stopped", icon: <IconBan aria-hidden size={14} /> },
+	error: { label: "Response failed", icon: <IconAlert aria-hidden size={14} /> },
+} satisfies Record<StreamingResponseStatus, { label: string; icon: ReactNode }>;
 
-type StyledProps<T> = Omit<T, "style" | "xstyle"> & BaseStyleProps;
+const chunkSize = 3;
+const chunkIntervalMs = 92;
 
-type StreamingResponseContextValue = {
+const StreamingResponseContext = createContext<{
 	elapsedSeconds: number | undefined;
 	status: StreamingResponseStatus;
-};
+} | null>(null);
 
-export type StreamingResponseRootProps = StyledProps<ComponentProps<"article">> & {
-	/** Elapsed work time in seconds, shown after streaming completes. */
-	elapsedSeconds?: number;
-	status?: StreamingResponseStatus;
-};
-export type StreamingResponseStatusProps = StyledProps<ComponentProps<"div">>;
-export type StreamingResponseContentProps = StyledProps<ComponentProps<"div">> & {
-	/** Called after all text chunks have been revealed. */
-	onStreamingComplete?: () => void;
-	/** Changes to this value restart the chunk reveal while status is streaming. */
-	streamKey?: number | string;
-};
-export type StreamingResponseActionsProps = ComponentProps<typeof ToolbarPrimitive.Root>;
-
-const statusLabels = {
-	streaming: "Generating",
-	complete: "Complete",
-	stopped: "Stopped",
-	error: "Response failed",
-} satisfies Record<StreamingResponseStatus, string>;
-const streamingChunkSize = 3;
-const streamingChunkIntervalMs = 92;
+function useStreamingResponse(part: string) {
+	const context = useContext(StreamingResponseContext);
+	if (!context) {
+		throw new Error(`StreamingResponse.${part} must be used inside StreamingResponse.Root.`);
+	}
+	return context;
+}
 
 export function Root({
 	elapsedSeconds,
 	status = "complete",
 	"aria-label": ariaLabel = "Assistant response",
-	className,
-	style,
-	xstyle,
 	...props
-}: StreamingResponseRootProps) {
-	const sx = stylex.props(parts.root, xstyle);
-	const contextValue = useMemo(() => ({ elapsedSeconds, status }), [elapsedSeconds, status]);
+}: ComponentProps<"article"> &
+	BaseStyleProps & {
+		/** Elapsed work time in seconds, shown after streaming completes. */
+		elapsedSeconds?: number;
+		status?: StreamingResponseStatus;
+	}) {
 	return (
-		<StreamingResponseContext.Provider value={contextValue}>
-			<article
-				aria-label={ariaLabel}
-				className={attrJoin(sx.className, className)}
-				style={mergeStyle(sx.style, style)}
-				{...props}
-			/>
+		<StreamingResponseContext.Provider value={{ elapsedSeconds, status }}>
+			<article aria-label={ariaLabel} {...rootProps(props, parts.root)} />
 		</StreamingResponseContext.Provider>
 	);
 }
 
-export function Status({ className, style, xstyle, ...props }: StreamingResponseStatusProps) {
-	const { elapsedSeconds, status } = useStreamingResponseContext("Status");
+export function Status(props: ComponentProps<"div"> & BaseStyleProps) {
+	const { elapsedSeconds, status } = useStreamingResponse("Status");
 	const isStreaming = status === "streaming";
-	const sx = stylex.props(textStyles.supporting, parts.status, statusColor[status], xstyle);
 	const label =
 		status === "complete" && elapsedSeconds != null
 			? `Worked for ${formatElapsedTime(elapsedSeconds)}`
-			: statusLabels[status];
+			: statuses[status].label;
 
 	return (
 		<div
 			role="status"
 			aria-live={isStreaming ? "polite" : "off"}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
+			{...rootProps(props, textStyles.supporting, parts.status, statusColor[status])}
 		>
-			{renderStatusIcon(status)}
+			{statuses[status].icon}
 			<span {...stylex.props(isStreaming && shimmerTextStyles.effect)}>{label}</span>
 		</div>
 	);
@@ -100,28 +82,28 @@ export function Status({ className, style, xstyle, ...props }: StreamingResponse
 
 export function Content({
 	children,
-	className,
 	onStreamingComplete,
 	streamKey,
-	style,
-	xstyle,
 	...props
-}: StreamingResponseContentProps) {
-	const { status } = useStreamingResponseContext("Content");
-	const isStreaming = status === "streaming";
-	const sx = stylex.props(typescaleStyles["3"], parts.content, xstyle);
+}: ComponentProps<"div"> &
+	BaseStyleProps & {
+		/** Called after all text chunks have been revealed. */
+		onStreamingComplete?: () => void;
+		/** Changes to this value restart the chunk reveal while status is streaming. */
+		streamKey?: number | string;
+	}) {
+	const isStreaming = useStreamingResponse("Content").status === "streaming";
+	const text =
+		typeof children === "string" || typeof children === "number" ? String(children) : null;
 
 	return (
-		<div
-			aria-busy={isStreaming}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		>
-			{isStreaming ? (
-				<StreamingText onStreamingComplete={onStreamingComplete} streamKey={streamKey}>
-					{children}
-				</StreamingText>
+		<div aria-busy={isStreaming} {...rootProps(props, typescaleStyles["3"], parts.content)}>
+			{isStreaming && text !== null ? (
+				<StreamingText
+					key={JSON.stringify([streamKey ?? null, text])}
+					onStreamingComplete={onStreamingComplete}
+					text={text}
+				/>
 			) : (
 				children
 			)}
@@ -134,7 +116,7 @@ export function Actions({
 	xstyle,
 	variant = "unstyled",
 	...props
-}: StreamingResponseActionsProps) {
+}: ComponentProps<typeof ToolbarPrimitive.Root>) {
 	return (
 		<ToolbarPrimitive.Root
 			aria-label={ariaLabel}
@@ -145,123 +127,53 @@ export function Actions({
 	);
 }
 
-function useStreamingResponseContext(part: string) {
-	const context = useContext(StreamingResponseContext);
-	if (!context) {
-		throw new Error(`StreamingResponse.${part} must be used inside StreamingResponse.Root.`);
-	}
-	return context;
-}
-
-function renderStatusIcon(status: StreamingResponseStatus) {
-	switch (status) {
-		case "streaming":
-			return <Loader aria-hidden />;
-		case "complete":
-			return <IconCircleCheck aria-hidden size={14} />;
-		case "stopped":
-			return <IconBan aria-hidden size={14} />;
-		case "error":
-			return <IconAlert aria-hidden size={14} />;
-	}
-}
-
+/** Reveals `text` a few words at a time; keyed by Content so a new stream starts fresh. */
 function StreamingText({
-	children,
-	onStreamingComplete,
-	streamKey,
-}: Pick<StreamingResponseContentProps, "children" | "onStreamingComplete" | "streamKey">) {
-	const text = getStreamableText(children);
-
-	if (text == null) {
-		return children;
-	}
-
-	const streamIdentity = JSON.stringify([streamKey ?? null, text]);
-	return (
-		<ChunkedStreamingText
-			key={streamIdentity}
-			onStreamingComplete={onStreamingComplete}
-			text={text}
-		/>
-	);
-}
-
-function ChunkedStreamingText({
 	onStreamingComplete,
 	text,
 }: {
 	onStreamingComplete?: () => void;
 	text: string;
 }) {
-	const chunks = useMemo(() => chunkStreamingText(text), [text]);
+	const words = text.match(/\S+\s*/g) ?? [text];
+	const chunks = Array.from({ length: Math.ceil(words.length / chunkSize) }, (_, index) =>
+		words.slice(index * chunkSize, (index + 1) * chunkSize).join(""),
+	);
 	const [visibleCount, setVisibleCount] = useState(1);
-	const completionNotifiedRef = useRef(false);
-	const notifyStreamingComplete = useEffectEvent(() => onStreamingComplete?.());
+	const notifiedRef = useRef(false);
+	const notifyComplete = useEffectEvent(() => onStreamingComplete?.());
+	const revealing = visibleCount < chunks.length;
 
 	useEffect(() => {
-		if (visibleCount >= chunks.length) {
-			if (!completionNotifiedRef.current) {
-				completionNotifiedRef.current = true;
-				notifyStreamingComplete();
-			}
-			return;
+		if (revealing) {
+			const timeout = window.setTimeout(
+				() => setVisibleCount((count) => count + 1),
+				chunkIntervalMs,
+			);
+			return () => window.clearTimeout(timeout);
 		}
-
-		const timeout = window.setTimeout(() => {
-			setVisibleCount((currentCount) => Math.min(currentCount + 1, chunks.length));
-		}, streamingChunkIntervalMs);
-
-		return () => window.clearTimeout(timeout);
-	}, [chunks.length, visibleCount]);
-
-	const isStreaming = visibleCount < chunks.length;
-	const visibleChunks = chunks.slice(0, visibleCount);
+		if (!notifiedRef.current) {
+			notifiedRef.current = true;
+			notifyComplete();
+		}
+	}, [revealing, visibleCount]);
 
 	return (
 		<span {...stylex.props(typingTextStyles.chunks)}>
-			{visibleChunks.map((chunk, index) => (
-				<span
-					key={`${chunk}-${index}`}
-					data-streaming-text-chunk=""
-					{...stylex.props(typingTextStyles.chunk)}
-				>
+			{chunks.slice(0, visibleCount).map((chunk, index) => (
+				<span key={`${chunk}-${index}`} {...stylex.props(typingTextStyles.chunk)}>
 					{chunk}
 				</span>
 			))}
-			{isStreaming ? (
-				<span aria-hidden data-streaming-text-caret="" {...stylex.props(typingTextStyles.caret)} />
-			) : null}
+			{revealing ? <span aria-hidden {...stylex.props(typingTextStyles.caret)} /> : null}
 		</span>
 	);
 }
 
-function getStreamableText(children: StreamingResponseContentProps["children"]) {
-	if (typeof children === "string" || typeof children === "number") {
-		return String(children);
-	}
-	return null;
-}
-
-function chunkStreamingText(text: string) {
-	const words = text.match(/\S+\s*/g);
-
-	if (!words) {
-		return [text];
-	}
-
-	const chunks: string[] = [];
-	for (let index = 0; index < words.length; index += streamingChunkSize) {
-		chunks.push(words.slice(index, index + streamingChunkSize).join(""));
-	}
-	return chunks;
-}
-
 function formatElapsedTime(totalSeconds: number) {
-	const safeTotalSeconds = Math.max(0, Math.floor(totalSeconds));
-	const minutes = Math.floor(safeTotalSeconds / 60);
-	const seconds = safeTotalSeconds % 60;
-	return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+	const seconds = Math.max(0, Math.floor(totalSeconds));
+	const minutes = Math.floor(seconds / 60);
+	return minutes > 0 ? `${minutes}m ${seconds % 60}s` : `${seconds}s`;
 }
 
 const parts = stylex.create({

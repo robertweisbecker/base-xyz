@@ -6,8 +6,6 @@ import {
 	type ComponentProps,
 	type ReactNode,
 	useContext,
-	useCallback,
-	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -43,32 +41,7 @@ export type ModelSelectorChangeDetails = {
 	reason: ModelSelectorChangeReason;
 };
 
-type MenuRootProps = Omit<ComponentProps<typeof Menu.Root>, "children">;
-
-export type ModelSelectorRootProps = MenuRootProps & {
-	children: ReactNode;
-	groups: readonly ModelSelectorGroup[];
-	effortOptions: readonly string[];
-	speedOptions: readonly string[];
-	defaultValue: ModelSelectorValue;
-	value?: ModelSelectorValue;
-	onValueChange?: (value: ModelSelectorValue, details: ModelSelectorChangeDetails) => void;
-};
-
-type MenuTriggerProps = ComponentProps<typeof Menu.Trigger>;
-
-export type ModelSelectorTriggerProps = Omit<MenuTriggerProps, "style" | "xstyle"> &
-	Pick<ButtonProps, "className" | "shape" | "size" | "style" | "xstyle" | "variant"> & {
-		showEffort?: boolean;
-	};
-export type ModelSelectorPopupProps = Omit<ComponentProps<typeof Menu.Popup>, "children">;
-export type ModelSelectorListProps = {
-	groups: readonly ModelSelectorGroup[];
-	value: string;
-	onValueChange: (value: string) => void;
-};
-
-type ModelSelectorContextValue = {
+const ModelSelectorContext = createContext<{
 	defaultValue: ModelSelectorValue;
 	effortOptions: readonly string[];
 	groups: readonly ModelSelectorGroup[];
@@ -77,9 +50,21 @@ type ModelSelectorContextValue = {
 	speedOptions: readonly string[];
 	updateValue: (value: ModelSelectorValue, reason: ModelSelectorChangeReason) => void;
 	value: ModelSelectorValue;
-};
+} | null>(null);
 
-const ModelSelectorContext = createContext<ModelSelectorContextValue | null>(null);
+function useModelSelector(part: string) {
+	const context = useContext(ModelSelectorContext);
+	if (!context) throw new Error(`ModelSelector.${part} must be used inside ModelSelector.Root.`);
+	return context;
+}
+
+/** Resolves an unknown model to the first available option, keeping effort and speed. */
+function normalize(groups: readonly ModelSelectorGroup[], value: ModelSelectorValue) {
+	const options = groups.flatMap((group) => group.options);
+	const model = options.find((option) => option.value === value.model) ?? options[0];
+	if (!model) throw new Error("ModelSelector.Root requires at least one model option.");
+	return { model, value: model.value === value.model ? value : { ...value, model: model.value } };
+}
 
 export function Root({
 	children,
@@ -91,55 +76,45 @@ export function Root({
 	onValueChange,
 	onOpenChange,
 	...props
-}: ModelSelectorRootProps) {
+}: Omit<ComponentProps<typeof Menu.Root>, "children"> & {
+	children: ReactNode;
+	groups: readonly ModelSelectorGroup[];
+	effortOptions: readonly string[];
+	speedOptions: readonly string[];
+	defaultValue: ModelSelectorValue;
+	value?: ModelSelectorValue;
+	onValueChange?: (value: ModelSelectorValue, details: ModelSelectorChangeDetails) => void;
+}) {
 	const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
+	// A submenu that opened keeps the menu open through the implicit dismiss its pointer causes.
 	const submenuOpen = useRef(false);
 	const clearSubmenuLatch = useRef(0);
-	const currentValue = value ?? uncontrolledValue;
-	const normalizedValue = useNormalizedModelValue(groups, currentValue);
-	const normalizedDefaultValue = useNormalizedModelValue(groups, defaultValue).value;
+	const current = normalize(groups, value ?? uncontrolledValue);
 
-	const latchSubmenu = useCallback(() => {
-		submenuOpen.current = true;
-	}, []);
-
-	const updateValue = useCallback(
-		(nextValue: ModelSelectorValue, reason: ModelSelectorChangeReason) => {
-			const normalizedNextValue = normalizeModelValue(groups, nextValue).value;
-			if (value === undefined) setUncontrolledValue(normalizedNextValue);
-			onValueChange?.(normalizedNextValue, { reason });
+	const context = {
+		defaultValue: normalize(groups, defaultValue).value,
+		effortOptions,
+		groups,
+		latchSubmenu: () => {
+			submenuOpen.current = true;
 		},
-		[groups, onValueChange, value],
-	);
-	const contextValue = useMemo(
-		() => ({
-			defaultValue: normalizedDefaultValue,
-			effortOptions,
-			groups,
-			latchSubmenu,
-			selectedModel: normalizedValue.model,
-			speedOptions,
-			updateValue,
-			value: normalizedValue.value,
-		}),
-		[
-			effortOptions,
-			groups,
-			latchSubmenu,
-			normalizedDefaultValue,
-			normalizedValue.model,
-			normalizedValue.value,
-			speedOptions,
-			updateValue,
-		],
-	);
+		selectedModel: current.model,
+		speedOptions,
+		updateValue: (next: ModelSelectorValue, reason: ModelSelectorChangeReason) => {
+			const normalized = normalize(groups, next).value;
+			if (value === undefined) setUncontrolledValue(normalized);
+			onValueChange?.(normalized, { reason });
+		},
+		value: current.value,
+	};
 
 	return (
-		<ModelSelectorContext.Provider value={contextValue}>
+		<ModelSelectorContext.Provider value={context}>
 			<Menu.Root
 				{...props}
 				onOpenChange={(open, details) => {
-					if (!open && submenuOpen.current && isImplicitMenuDismiss(details.reason)) {
+					const implicit = ["outside-press", "focus-out", "none"].includes(details.reason);
+					if (!open && submenuOpen.current && implicit) {
 						details.cancel();
 						cancelAnimationFrame(clearSubmenuLatch.current);
 						clearSubmenuLatch.current = requestAnimationFrame(() => {
@@ -147,9 +122,7 @@ export function Root({
 						});
 						return;
 					}
-					if (!open) {
-						submenuOpen.current = false;
-					}
+					if (!open) submenuOpen.current = false;
 					onOpenChange?.(open, details);
 				}}
 			>
@@ -171,16 +144,23 @@ export function Trigger({
 	xstyle,
 	variant,
 	...props
-}: ModelSelectorTriggerProps) {
-	const { selectedModel, value } = useModelSelectorContext("Trigger");
-	const triggerIcon = value.speed === "Fast" ? <IconBoltFill size="1em" /> : selectedModel.icon;
-	const triggerLabel = showEffort
-		? `Choose model, current ${getTextLabel(selectedModel.label)}, ${value.effort} effort`
-		: `Choose model, current ${getTextLabel(selectedModel.label)}`;
+}: Omit<ComponentProps<typeof Menu.Trigger>, "style" | "xstyle"> &
+	Pick<ButtonProps, "className" | "shape" | "size" | "style" | "xstyle" | "variant"> & {
+		showEffort?: boolean;
+	}) {
+	const { selectedModel, value } = useModelSelector("Trigger");
+	const icon = value.speed === "Fast" ? <IconBoltFill size="1em" /> : selectedModel.icon;
+	const modelLabel =
+		typeof selectedModel.label === "string" || typeof selectedModel.label === "number"
+			? String(selectedModel.label)
+			: "selected model";
 
 	return (
 		<Menu.Trigger
-			aria-label={ariaLabel ?? triggerLabel}
+			aria-label={
+				ariaLabel ??
+				`Choose model, current ${modelLabel}${showEffort ? `, ${value.effort} effort` : ""}`
+			}
 			className={render ? className : undefined}
 			render={
 				render ?? (
@@ -188,7 +168,7 @@ export function Trigger({
 						className={className}
 						shape={shape}
 						size={size}
-						startSlot={triggerIcon}
+						startSlot={icon}
 						style={style}
 						xstyle={xstyle}
 						variant={variant}
@@ -199,9 +179,9 @@ export function Trigger({
 		>
 			{children ?? (
 				<>
-					{render && triggerIcon ? (
+					{render && icon ? (
 						<span aria-hidden {...stylex.props(parts.icon)}>
-							{triggerIcon}
+							{icon}
 						</span>
 					) : null}
 					<span {...stylex.props(parts.triggerModel)}>{selectedModel.label}</span>
@@ -212,8 +192,13 @@ export function Trigger({
 	);
 }
 
-export function Popup({ positionerProps, xstyle, ...props }: ModelSelectorPopupProps) {
-	const context = useModelSelectorContext("Popup");
+export function Popup({
+	positionerProps,
+	xstyle,
+	...props
+}: Omit<ComponentProps<typeof Menu.Popup>, "children">) {
+	const { value, selectedModel, groups, effortOptions, speedOptions, updateValue, defaultValue } =
+		useModelSelector("Popup");
 
 	return (
 		<Menu.Popup
@@ -221,45 +206,50 @@ export function Popup({ positionerProps, xstyle, ...props }: ModelSelectorPopupP
 			xstyle={[parts.popup, xstyle]}
 			{...props}
 		>
-			<Menu.SubmenuRoot onOpenChange={(open) => open && context.latchSubmenu()}>
-				<SettingsTrigger label="Model" value={context.selectedModel.label} />
-				<Menu.Popup
-					positionerProps={{
-						align: "start",
-						side: "inline-end",
-						sideOffset: 4,
-						alignOffset: -24,
-						collisionAvoidance: {
-							side: "shift",
-							align: "shift",
-							fallbackAxisSide: "none",
-						},
-					}}
-					{...stylex.props(parts.popup)}
+			<Setting
+				label="Model"
+				value={selectedModel.label}
+				sideOffset={4}
+				alignOffset={-24}
+				popupStyle
+			>
+				<List
+					groups={groups}
+					value={value.model}
+					onValueChange={(model) => updateValue({ ...value, model }, "model")}
+				/>
+			</Setting>
+			{(
+				[
+					["Effort", "effort", effortOptions],
+					["Speed", "speed", speedOptions],
+				] as const
+			).map(([label, key, options]) => (
+				<Setting
+					key={key}
+					label={label}
+					value={value[key]}
+					valueIcon={value[key] === "Fast" ? <IconBoltFill size="1em" /> : undefined}
+					sideOffset={0}
+					alignOffset={-28}
 				>
-					<List
-						groups={context.groups}
-						value={context.value.model}
-						onValueChange={(model) => context.updateValue({ ...context.value, model }, "model")}
-					/>
-				</Menu.Popup>
-			</Menu.SubmenuRoot>
-			<ChoiceSubmenu
-				label="Effort"
-				options={context.effortOptions}
-				value={context.value.effort}
-				onValueChange={(effort) => context.updateValue({ ...context.value, effort }, "effort")}
-			/>
-			<ChoiceSubmenu
-				label="Speed"
-				options={context.speedOptions}
-				value={context.value.speed}
-				onValueChange={(speed) => context.updateValue({ ...context.value, speed }, "speed")}
-			/>
+					<Menu.RadioGroup
+						value={value[key]}
+						onValueChange={(next: string) => updateValue({ ...value, [key]: next }, key)}
+					>
+						<Menu.GroupLabel>{label}</Menu.GroupLabel>
+						{options.map((option) => (
+							<Menu.RadioItem key={option} value={option}>
+								<Menu.ItemLabel>{option}</Menu.ItemLabel>
+							</Menu.RadioItem>
+						))}
+					</Menu.RadioGroup>
+				</Setting>
+			))}
 			<Menu.Separator />
 			<Menu.Item
 				{...stylex.props(parts.resetItem)}
-				onClick={() => context.updateValue(context.defaultValue, "reset")}
+				onClick={() => updateValue(defaultValue, "reset")}
 			>
 				<span {...stylex.props(parts.resetLabel)}>Reset to default</span>
 				<IconArrowCounterClockwise aria-hidden size="1em" {...stylex.props(parts.resetIcon)} />
@@ -268,77 +258,61 @@ export function Popup({ positionerProps, xstyle, ...props }: ModelSelectorPopupP
 	);
 }
 
-function SettingsTrigger({
+/** A settings row that opens its choices in a submenu. */
+function Setting({
 	label,
 	value,
 	valueIcon,
-}: {
-	label: ReactNode;
-	value: ReactNode;
-	valueIcon?: ReactNode;
-}) {
-	return (
-		<Menu.SubmenuTrigger openOnHover delay={0} {...stylex.props(parts.settingsRow)}>
-			<span {...stylex.props(parts.settingsLabel)}>{label}</span>
-			<span {...stylex.props(parts.settingsValue)}>
-				<span aria-hidden {...stylex.props(parts.icon)}>
-					{valueIcon}
-				</span>
-				{value}
-			</span>
-		</Menu.SubmenuTrigger>
-	);
-}
-
-function ChoiceSubmenu({
-	label,
-	options,
-	value,
-	onValueChange,
-	valueIcon,
+	sideOffset,
+	alignOffset,
+	popupStyle = false,
+	children,
 }: {
 	label: string;
-	options: readonly string[];
-	value: string;
+	value: ReactNode;
 	valueIcon?: ReactNode;
-	onValueChange: (value: string) => void;
+	sideOffset: number;
+	alignOffset: number;
+	popupStyle?: boolean;
+	children: ReactNode;
 }) {
-	const { latchSubmenu } = useModelSelectorContext("Popup");
-
+	const { latchSubmenu } = useModelSelector("Popup");
 	return (
 		<Menu.SubmenuRoot onOpenChange={(open) => open && latchSubmenu()}>
-			<SettingsTrigger
-				label={label}
-				value={value}
-				valueIcon={value === "Fast" ? <IconBoltFill size="1em" /> : valueIcon}
-			/>
+			<Menu.SubmenuTrigger openOnHover delay={0} {...stylex.props(parts.settingsRow)}>
+				<span {...stylex.props(parts.settingsLabel)}>{label}</span>
+				<span {...stylex.props(parts.settingsValue)}>
+					<span aria-hidden {...stylex.props(parts.icon)}>
+						{valueIcon}
+					</span>
+					{value}
+				</span>
+			</Menu.SubmenuTrigger>
 			<Menu.Popup
 				positionerProps={{
 					align: "start",
 					side: "inline-end",
-					sideOffset: 0,
-					alignOffset: -28,
-					collisionAvoidance: {
-						side: "shift",
-						align: "shift",
-						fallbackAxisSide: "none",
-					},
+					sideOffset,
+					alignOffset,
+					collisionAvoidance: { side: "shift", align: "shift", fallbackAxisSide: "none" },
 				}}
+				{...(popupStyle ? stylex.props(parts.popup) : null)}
 			>
-				<Menu.RadioGroup value={value} onValueChange={onValueChange}>
-					<Menu.GroupLabel>{label}</Menu.GroupLabel>
-					{options.map((option) => (
-						<Menu.RadioItem key={option} value={option}>
-							<Menu.ItemLabel>{option}</Menu.ItemLabel>
-						</Menu.RadioItem>
-					))}
-				</Menu.RadioGroup>
+				{children}
 			</Menu.Popup>
 		</Menu.SubmenuRoot>
 	);
 }
 
-export function List({ groups, value, onValueChange }: ModelSelectorListProps) {
+export function List({
+	groups,
+	value,
+	onValueChange,
+}: {
+	groups: readonly ModelSelectorGroup[];
+	value: string;
+	onValueChange: (value: string) => void;
+}) {
 	return (
 		<Menu.RadioGroup value={value} onValueChange={onValueChange}>
 			{groups.map((group, index) => (
@@ -375,62 +349,6 @@ export function List({ groups, value, onValueChange }: ModelSelectorListProps) {
 			))}
 		</Menu.RadioGroup>
 	);
-}
-
-function useModelSelectorContext(part: string) {
-	const context = useContext(ModelSelectorContext);
-	if (!context) {
-		throw new Error(`ModelSelector.${part} must be used inside ModelSelector.Root.`);
-	}
-	return context;
-}
-
-function findModel(groups: readonly ModelSelectorGroup[], value: string) {
-	return groups.flatMap((group) => group.options).find((option) => option.value === value);
-}
-
-function getFirstModel(groups: readonly ModelSelectorGroup[]) {
-	return groups.flatMap((group) => group.options)[0];
-}
-
-function useNormalizedModelValue(groups: readonly ModelSelectorGroup[], value: ModelSelectorValue) {
-	const { effort, model, speed } = value;
-	const selectedModel = useMemo(() => getNormalizedModel(groups, model), [groups, model]);
-	const fallbackValue = useMemo(
-		() => ({ model: selectedModel.value, effort, speed }),
-		[effort, selectedModel, speed],
-	);
-
-	return {
-		model: selectedModel,
-		value: selectedModel.value === model ? value : fallbackValue,
-	};
-}
-
-function normalizeModelValue(groups: readonly ModelSelectorGroup[], value: ModelSelectorValue) {
-	const model = getNormalizedModel(groups, value.model);
-
-	return {
-		model,
-		value: model.value === value.model ? value : { ...value, model: model.value },
-	};
-}
-
-function getNormalizedModel(groups: readonly ModelSelectorGroup[], value: string) {
-	const model = findModel(groups, value) ?? getFirstModel(groups);
-	if (!model) {
-		throw new Error("ModelSelector.Root requires at least one model option.");
-	}
-
-	return model;
-}
-
-function getTextLabel(label: ReactNode) {
-	return typeof label === "string" || typeof label === "number" ? String(label) : "selected model";
-}
-
-function isImplicitMenuDismiss(reason: string) {
-	return reason === "outside-press" || reason === "focus-out" || reason === "none";
 }
 
 const parts = stylex.create({

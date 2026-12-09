@@ -1,104 +1,42 @@
 import { Progress as BaseProgress } from "@base-ui/react/progress";
 import * as stylex from "@stylexjs/stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
-import { media } from "@/styles/constants.stylex";
 import { textStyles } from "@/components/text/text.stylex";
+import { media } from "@/styles/constants.stylex";
+import { rootProps, type BaseStyleProps, type RootStyleProps } from "@/styles/props/base";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
 
-type PartProps<T> = Omit<T, "className" | "style" | "xstyle"> &
-	BaseStyleProps & { className?: string };
+type PartProps<T> = Omit<T, keyof RootStyleProps> & BaseStyleProps & { className?: string };
 
-export type RootProps = Omit<
-	BaseProgress.Root.Props,
-	"className" | "style" | "xstyle" | keyof MarginProps
-> &
-	MarginProps &
-	PartProps<BaseProgress.Root.Props>;
-export type LabelProps = PartProps<BaseProgress.Label.Props>;
-export type ValueProps = PartProps<BaseProgress.Value.Props>;
-export type TrackProps = PartProps<BaseProgress.Track.Props>;
-export type IndicatorProps = PartProps<BaseProgress.Indicator.Props>;
+type RootProps = Omit<BaseProgress.Root.Props, keyof RootStyleProps> & RootStyleProps;
 
-export function Root({ ref, className, style, xstyle, ...props }: RootProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
-	const sx = stylex.props(progressParts.root, marginStyles, xstyle);
-
-	return (
-		<BaseProgress.Root
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...rest}
-		/>
-	);
+function Root(props: RootProps) {
+	return <BaseProgress.Root {...rootProps(props, styles.root)} />;
 }
 
-export function Label({ ref, className, style, xstyle, ...props }: LabelProps) {
-	const sx = stylex.props(textStyles.supporting, progressParts.label, xstyle);
-
-	return (
-		<BaseProgress.Label
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+function Label(props: PartProps<BaseProgress.Label.Props>) {
+	return <BaseProgress.Label {...rootProps(props, textStyles.supporting, styles.label)} />;
 }
 
-export function Value({ ref, className, style, xstyle, ...props }: ValueProps) {
-	const sx = stylex.props(textStyles.supporting, progressParts.value, xstyle);
-
-	return (
-		<BaseProgress.Value
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+function Value(props: PartProps<BaseProgress.Value.Props>) {
+	return <BaseProgress.Value {...rootProps(props, textStyles.supporting, styles.value)} />;
 }
 
-export function Track({ ref, className, style, xstyle, ...props }: TrackProps) {
-	const sx = stylex.props(progressParts.track, xstyle);
-
-	return (
-		<BaseProgress.Track
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+function Track(props: PartProps<BaseProgress.Track.Props>) {
+	return <BaseProgress.Track {...rootProps(props, styles.track)} />;
 }
 
-export function Indicator({ ref, className, style, xstyle, ...props }: IndicatorProps) {
-	const sx = stylex.props(progressParts.indicator, xstyle);
-
-	return (
-		<BaseProgress.Indicator
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			{...props}
-		/>
-	);
+function Indicator(props: PartProps<BaseProgress.Indicator.Props>) {
+	return <BaseProgress.Indicator {...rootProps(props, styles.indicator)} />;
 }
+
+export const Progress = { Root, Label, Value, Track, Indicator } as const;
 
 const indeterminatePingPong = stylex.keyframes({
-	"0%": {
-		backgroundPosition: "100% 0",
-	},
-	"100%": {
-		backgroundPosition: "0% 0",
-	},
+	"0%": { backgroundPosition: "100% 0" },
+	"100%": { backgroundPosition: "0% 0" },
 });
 
-const indeterminatePingPongDuration = "1500ms";
-
-const progressParts = stylex.create({
+const styles = stylex.create({
 	root: {
 		color: tokens["--fg"],
 		columnGap: tokens["--space-3"],
@@ -121,29 +59,14 @@ const progressParts = stylex.create({
 		whiteSpace: "nowrap",
 	},
 	track: {
-		backgroundPosition: {
-			"[data-indeterminate]": "100% 0",
-			default: "0% 0",
-		},
+		backgroundPosition: { "[data-indeterminate]": "100% 0", default: "0% 0" },
 		borderRadius: tokens["--radius-full"],
 		overflow: "hidden",
-		animationDirection: {
-			"[data-indeterminate]": "alternate",
-			default: "normal",
-		},
-		animationDuration: {
-			"[data-indeterminate]": indeterminatePingPongDuration,
-			default: "0ms",
-		},
-		animationIterationCount: {
-			"[data-indeterminate]": "infinite",
-			default: 1,
-		},
+		animationDirection: { "[data-indeterminate]": "alternate", default: "normal" },
+		animationDuration: { "[data-indeterminate]": "1500ms", default: "0ms" },
+		animationIterationCount: { "[data-indeterminate]": "infinite", default: 1 },
 		animationName: {
-			"[data-indeterminate]": {
-				default: indeterminatePingPong,
-				[media.reducedMotion]: "none",
-			},
+			"[data-indeterminate]": { default: indeterminatePingPong, [media.reducedMotion]: "none" },
 			default: "none",
 		},
 		animationTimingFunction: "cubic-bezier(0.455, 0.03, 0.515, 0.955)",
@@ -153,10 +76,7 @@ const progressParts = stylex.create({
 			default: `linear-gradient(90deg, transparent 0%, transparent 100%)`,
 		},
 		backgroundRepeat: "no-repeat",
-		backgroundSize: {
-			"[data-indeterminate]": "300% 100%",
-			default: "auto",
-		},
+		backgroundSize: { "[data-indeterminate]": "300% 100%", default: "auto" },
 		gridColumnEnd: "-1",
 		gridColumnStart: "1",
 		outlineColor: tokens["--border"],
@@ -175,17 +95,6 @@ const progressParts = stylex.create({
 		transitionDuration: tokens["--motion-duration-short"],
 		transitionProperty: "width, background-color",
 		transitionTimingFunction: tokens["--motion-ease-smooth-out"],
-		width: {
-			"[data-indeterminate]": 0,
-			default: 0,
-		},
+		width: { "[data-indeterminate]": 0, default: 0 },
 	},
 });
-
-export const Progress = {
-	Root,
-	Label,
-	Value,
-	Track,
-	Indicator,
-} as const;

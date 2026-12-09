@@ -1,14 +1,9 @@
 import { IconGitFork, IconLockFill, IconRocket } from "fyicons";
-import {
-	ConfirmationDialog,
-	CopyButton,
-	PageHeader,
-	PasswordField,
-	WorkflowProgress,
-} from "@/blocks";
+import { ConfirmationDialog, CopyButton, PageHeader, PasswordField } from "@/blocks";
 import { Badge, Box, Button, Icon, Stack, Tabs, Text } from "@/components";
+import { WorkflowSteps } from "../demo";
 import { EditableDetails } from "./editable-details/editable-details";
-import { ExperimentPage, ExperimentSection } from "./experiment-page";
+import { ExperimentPage, ExperimentSection } from "./experiments-layout";
 
 const passwordRequirements = [/.{12,}/, /[0-9]/, /[a-z]/, /[A-Z]/] as const;
 
@@ -144,54 +139,32 @@ export function UtilitiesPage() {
 				description="A compact timeline makes completed, active, approval, and queued work distinguishable."
 				title="Workflow Progress"
 			>
-				<WorkflowProgress.Root aria-label="Release workflow progress">
-					<WorkflowItem
-						description="Read routing and component conventions."
-						status="complete"
-						title="Inspected the repository"
-					/>
-					<WorkflowItem
-						description="Building realistic child pages and navigation."
-						status="running"
-						title="Implemented experiments"
-					/>
-					<WorkflowItem
-						description="Permission is required before publishing."
-						status="approval"
-						title="Push the branch"
-					/>
-					<WorkflowItem
-						description="Run app and Storybook checks."
-						status="queued"
-						title="Verify the experience"
-					/>
-				</WorkflowProgress.Root>
+				<WorkflowSteps
+					aria-label="Release workflow progress"
+					steps={[
+						{
+							description: "Read routing and component conventions.",
+							status: "complete",
+							title: "Inspected the repository",
+						},
+						{
+							description: "Building realistic child pages and navigation.",
+							status: "running",
+							title: "Implemented experiments",
+						},
+						{
+							description: "Permission is required before publishing.",
+							status: "approval",
+							title: "Push the branch",
+						},
+						{
+							description: "Run app and Storybook checks.",
+							status: "queued",
+							title: "Verify the experience",
+						},
+					]}
+				/>
 			</ExperimentSection>
 		</ExperimentPage>
-	);
-}
-
-function WorkflowItem({
-	description,
-	status,
-	title,
-}: {
-	description: string;
-	status: "approval" | "complete" | "queued" | "running";
-	title: string;
-}) {
-	return (
-		<WorkflowProgress.Item status={status}>
-			<WorkflowProgress.Marker />
-			<WorkflowProgress.Content>
-				<WorkflowProgress.Header>
-					<WorkflowProgress.Title>{title}</WorkflowProgress.Title>
-					<WorkflowProgress.Description>{description}</WorkflowProgress.Description>
-					<WorkflowProgress.Metadata>
-						<WorkflowProgress.Status />
-					</WorkflowProgress.Metadata>
-				</WorkflowProgress.Header>
-			</WorkflowProgress.Content>
-		</WorkflowProgress.Item>
 	);
 }

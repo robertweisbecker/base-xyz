@@ -15,12 +15,10 @@ import { useMediaQuery } from "@base-ui/react/unstable-use-media-query";
 import { IconCheck, IconWarningFill } from "fyicons";
 import { fontWeightStyles, textStyles, textTruncationStyles } from "@/components/text/text.stylex";
 import { VisuallyHidden } from "@/components/visually-hidden/visually-hidden";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { extractMarginProps, type MarginProps } from "@/styles/props/spacing.stylex";
+import { rootProps, type BaseStyleProps, type RootStyleProps } from "@/styles/props/base";
 import { focusRing } from "@/styles/recipes/focus";
 import { media } from "@/styles/constants.stylex";
 import { tokens } from "@/theme/tokens.stylex";
-import { attrJoin } from "@/utils/attr-join";
 import { stepperRootMarker, stepperStepMarker } from "./stepper.stylex";
 
 const ENABLED_HOVER = ":hover:not([data-disabled])";
@@ -332,6 +330,15 @@ const StepperStatusContext = createContext<StepperStatus>("incomplete");
 const StepperVisitContext = createContext<ReadonlySet<StepperValue>>(new Set());
 const StepperOrientationContext = createContext<StepperOrientation>("horizontal");
 
+const statusLabels = {
+	completed: "Completed",
+	invalid: "Invalid",
+	incomplete: null,
+} satisfies Record<StepperStatus, string | null>;
+
+type PartProps<T> = Omit<T, keyof RootStyleProps> & BaseStyleProps & { className?: string };
+
+/** Counts steps for the horizontal heading width, looking through fragments. */
 function countStepperSteps(children: ReactNode): number {
 	let count = 0;
 	Children.forEach(children, (child) => {
@@ -345,59 +352,11 @@ function countStepperSteps(children: ReactNode): number {
 	return Math.max(count, 1);
 }
 
-function initialVisitedValues(
-	value: StepperValue | null | undefined,
-	defaultValue: StepperValue | null | undefined,
-): Set<StepperValue> {
-	const initial = value !== undefined ? value : defaultValue;
-	return new Set<StepperValue>(initial == null ? [] : [initial]);
-}
-
-function resolveStepperStatus(
-	status: StepperStatus,
-	completeOnVisit: boolean,
-	visited: boolean,
-): StepperStatus {
-	switch (status) {
-		case "invalid":
-			return "invalid";
-		case "completed":
-			return "completed";
-		case "incomplete":
-			return completeOnVisit && visited ? "completed" : "incomplete";
-		default: {
-			const exhaustive: never = status;
-			return exhaustive;
-		}
-	}
-}
-
-function statusAccessibleLabel(status: StepperStatus): string | null {
-	switch (status) {
-		case "completed":
-			return "Completed";
-		case "invalid":
-			return "Invalid";
-		case "incomplete":
-			return null;
-		default: {
-			const exhaustive: never = status;
-			return exhaustive;
-		}
-	}
-}
-
-type StepperPartStyleProps = BaseStyleProps & {
-	className?: string;
-};
-
 export type StepperRootProps = Omit<
 	BaseTabs.Root.Props,
-	"className" | "defaultValue" | "onValueChange" | "style" | "value" | keyof MarginProps
+	"defaultValue" | "onValueChange" | "value" | keyof RootStyleProps
 > &
-	MarginProps &
-	BaseStyleProps & {
-		className?: string;
+	RootStyleProps & {
 		defaultValue?: StepperValue | null;
 		onValueChange?: (
 			value: StepperValue | null,
@@ -407,28 +366,19 @@ export type StepperRootProps = Omit<
 		value?: StepperValue | null;
 	};
 
-export function Root({
-	ref,
-	className,
+function Root({
 	defaultValue,
 	onValueChange,
 	orientation = "horizontal",
-	style,
 	value,
-	xstyle,
 	...props
 }: StepperRootProps) {
-	const { marginStyles, rest } = extractMarginProps(props);
 	const isWide = useMediaQuery("(min-width: 48rem)", { defaultMatches: true });
 	const effectiveOrientation = orientation === "vertical" && !isWide ? "horizontal" : orientation;
-	const sx = stylex.props(
-		stepperRootMarker,
-		stepperParts.root,
-		rootOrientationStyles[effectiveOrientation],
-		marginStyles,
-		xstyle,
-	);
-	const [visited, setVisited] = useState(() => initialVisitedValues(value, defaultValue));
+	const [visited, setVisited] = useState(() => {
+		const initial = value === undefined ? defaultValue : value;
+		return new Set<StepperValue>(initial == null ? [] : [initial]);
+	});
 
 	if (value != null && !visited.has(value)) {
 		setVisited(new Set(visited).add(value));
@@ -438,13 +388,17 @@ export function Root({
 		<StepperOrientationContext value={effectiveOrientation}>
 			<StepperVisitContext value={visited}>
 				<BaseTabs.Root
-					{...rest}
-					ref={ref}
-					className={attrJoin(sx.className, className)}
+					{...rootProps(
+						props,
+						stepperRootMarker,
+						stepperParts.root,
+						rootOrientationStyles[effectiveOrientation],
+					)}
 					data-orientation={effectiveOrientation}
 					defaultValue={defaultValue}
 					onValueChange={(nextValue, eventDetails) => {
 						onValueChange?.(nextValue, eventDetails);
+						// Controlled visits are recorded from `value` above; uncontrolled ones only once accepted.
 						if (value === undefined && nextValue != null && !eventDetails.isCanceled) {
 							setVisited((current) =>
 								current.has(nextValue) ? current : new Set(current).add(nextValue),
@@ -452,7 +406,6 @@ export function Root({
 						}
 					}}
 					orientation={effectiveOrientation}
-					style={mergeStyle(sx.style, style)}
 					value={value}
 				/>
 			</StepperVisitContext>
@@ -460,198 +413,128 @@ export function Root({
 	);
 }
 
-export type StepperListProps = Omit<
-	BaseTabs.List.Props,
-	"activateOnFocus" | "className" | "loopFocus" | "render" | "style"
-> &
-	StepperPartStyleProps;
+export type StepperListProps = PartProps<
+	Omit<BaseTabs.List.Props, "activateOnFocus" | "loopFocus" | "render">
+>;
 
-export function List({ ref, children, className, style, xstyle, ...props }: StepperListProps) {
+type StepCountStyle = CSSProperties & { "--_stepper-step-count": string };
+
+function List({ children, ...props }: StepperListProps) {
 	const orientation = useContext(StepperOrientationContext);
-	const stepCount = countStepperSteps(children);
-	const sx = stylex.props(stepperParts.list, listLayoutStyles[orientation], xstyle);
-	const indicatorSx = stylex.props(stepperParts.indicator, indicatorLayoutStyles[orientation]);
+	const { style, ...rest } = rootProps(props, stepperParts.list, listLayoutStyles[orientation]);
+	const listStyle: StepCountStyle = {
+		"--_stepper-step-count": String(countStepperSteps(children)),
+		...style,
+	};
 
 	return (
-		<BaseTabs.List
-			ref={ref}
-			activateOnFocus={false}
-			className={attrJoin(sx.className, className)}
-			loopFocus={false}
-			style={mergeStyle(
-				// SAFETY: `--_stepper-step-count` is a unitless custom property for heading calc(); CSSProperties does not declare it.
-				{ ...sx.style, "--_stepper-step-count": String(stepCount) } as CSSProperties,
-				style,
-			)}
-			{...props}
-		>
+		<BaseTabs.List activateOnFocus={false} loopFocus={false} style={listStyle} {...rest}>
 			{children}
-			<BaseTabs.Indicator className={indicatorSx.className} style={indicatorSx.style} />
+			<BaseTabs.Indicator
+				{...stylex.props(stepperParts.indicator, indicatorLayoutStyles[orientation])}
+			/>
 		</BaseTabs.List>
 	);
 }
 
-export type StepperStepProps = Omit<
-	BaseTabs.Tab.Props,
-	"className" | "render" | "style" | "value"
-> &
-	StepperPartStyleProps & {
-		/** Displays the step as completed once selected; does not validate data or authorize progression. */
-		completeOnVisit?: boolean;
-		status?: StepperStatus;
-		value: StepperValue;
-	};
+export type StepperStepProps = PartProps<Omit<BaseTabs.Tab.Props, "render" | "value">> & {
+	/** Displays the step as completed once selected; does not validate data or authorize progression. */
+	completeOnVisit?: boolean;
+	status?: StepperStatus;
+	value: StepperValue;
+};
 
-export function Step({
-	ref,
+function Step({
 	children,
-	className,
 	completeOnVisit = false,
 	status = "incomplete",
-	style,
 	type = "button",
-	value,
-	xstyle,
 	...props
 }: StepperStepProps) {
-	const visited = useContext(StepperVisitContext).has(value);
+	const visited = useContext(StepperVisitContext).has(props.value);
 	const orientation = useContext(StepperOrientationContext);
-	const effectiveStatus = resolveStepperStatus(status, completeOnVisit, visited);
-	const sx = stylex.props(
-		stepperStepMarker,
-		focusRing.offset,
-		stepperParts.step,
-		stepLayoutStyles[orientation],
-		xstyle,
-	);
-	const statusLabel = statusAccessibleLabel(effectiveStatus);
+	const effectiveStatus =
+		status === "incomplete" && completeOnVisit && visited ? "completed" : status;
+	const statusLabel = statusLabels[effectiveStatus];
 
 	return (
 		<BaseTabs.Tab
-			{...props}
-			ref={ref}
-			className={attrJoin(sx.className, className)}
+			{...rootProps(
+				props,
+				stepperStepMarker,
+				focusRing.offset,
+				stepperParts.step,
+				stepLayoutStyles[orientation],
+			)}
 			data-status={effectiveStatus}
-			style={mergeStyle(sx.style, style)}
 			type={type}
-			value={value}
 		>
 			<StepperStatusContext value={effectiveStatus}>{children}</StepperStatusContext>
-			{statusLabel ? <VisuallyHidden>{statusLabel}</VisuallyHidden> : null}
+			{statusLabel && <VisuallyHidden>{statusLabel}</VisuallyHidden>}
 		</BaseTabs.Tab>
 	);
 }
 
-export type StepperMarkerProps = Omit<
-	ComponentPropsWithRef<"span">,
-	"aria-hidden" | "children" | "className" | "style"
-> &
-	StepperPartStyleProps & {
-		children: ReactNode;
-	};
+export type StepperMarkerProps = PartProps<
+	Omit<ComponentPropsWithRef<"span">, "aria-hidden" | "children">
+> & { children: ReactNode };
 
-export function Marker({ children, className, style, xstyle, ...props }: StepperMarkerProps) {
+const statusMarkers = {
+	completed: <IconCheck size="1em" />,
+	invalid: <IconWarningFill aria-hidden size="1em" />,
+	incomplete: null,
+} satisfies Record<StepperStatus, ReactNode>;
+
+function Marker({ children, ...props }: StepperMarkerProps) {
 	const status = useContext(StepperStatusContext);
-	const sx = stylex.props(stepperParts.marker, fontWeightStyles.medium, xstyle);
-	const marker =
-		status === "completed" ? (
-			<IconCheck size="1em" />
-		) : status === "invalid" ? (
-			<IconWarningFill aria-hidden size="1em" />
-		) : (
-			children
-		);
 	return (
-		<span
-			{...props}
-			aria-hidden
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		>
-			{marker}
+		<span {...rootProps(props, stepperParts.marker, fontWeightStyles.medium)} aria-hidden>
+			{statusMarkers[status] ?? children}
 		</span>
 	);
 }
 
-export type StepperHeadingProps = Omit<ComponentPropsWithRef<"span">, "className" | "style"> &
-	StepperPartStyleProps;
+export type StepperHeadingProps = PartProps<ComponentPropsWithRef<"span">>;
 
-export function Heading({ className, style, xstyle, ...props }: StepperHeadingProps) {
+function Heading(props: StepperHeadingProps) {
 	const orientation = useContext(StepperOrientationContext);
-	const sx = stylex.props(stepperParts.heading, headingLayoutStyles[orientation], xstyle);
+	return <span {...rootProps(props, stepperParts.heading, headingLayoutStyles[orientation])} />;
+}
+
+export type StepperTitleProps = PartProps<ComponentPropsWithRef<"span">>;
+
+function Title(props: StepperTitleProps) {
 	return (
 		<span
-			{...props}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
+			{...rootProps(
+				props,
+				textStyles.label,
+				fontWeightStyles.medium,
+				textTruncationStyles.truncate,
+				stepperParts.title,
+			)}
 		/>
 	);
 }
 
-export type StepperTitleProps = Omit<ComponentPropsWithRef<"span">, "className" | "style"> &
-	StepperPartStyleProps;
+export type StepperDescriptionProps = PartProps<ComponentPropsWithRef<"span">>;
 
-export function Title({ className, style, xstyle, ...props }: StepperTitleProps) {
-	const sx = stylex.props(
-		textStyles.label,
-		fontWeightStyles.medium,
-		textTruncationStyles.truncate,
-		stepperParts.title,
-		xstyle,
-	);
-	return (
-		<span
-			{...props}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		/>
-	);
+function Description(props: StepperDescriptionProps) {
+	return <span {...rootProps(props, textStyles.supporting, stepperParts.description)} />;
 }
 
-export type StepperDescriptionProps = Omit<ComponentPropsWithRef<"span">, "className" | "style"> &
-	StepperPartStyleProps;
+export type StepperContentProps = PartProps<ComponentPropsWithRef<"div">>;
 
-export function Description({ className, style, xstyle, ...props }: StepperDescriptionProps) {
-	const sx = stylex.props(textStyles.supporting, stepperParts.description, xstyle);
-	return (
-		<span
-			{...props}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		/>
-	);
+function Content(props: StepperContentProps) {
+	return <div {...rootProps(props, stepperParts.content)} />;
 }
 
-export type StepperContentProps = Omit<ComponentPropsWithRef<"div">, "className" | "style"> &
-	StepperPartStyleProps;
+export type StepperPanelProps = PartProps<Omit<BaseTabs.Panel.Props, "value">> & {
+	value: StepperValue;
+};
 
-export function Content({ className, style, xstyle, ...props }: StepperContentProps) {
-	const sx = stylex.props(stepperParts.content, xstyle);
-	return (
-		<div
-			{...props}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-		/>
-	);
-}
-
-export type StepperPanelProps = Omit<BaseTabs.Panel.Props, "className" | "style" | "value"> &
-	StepperPartStyleProps & {
-		value: StepperValue;
-	};
-
-export function Panel({ ref, className, style, value, xstyle, ...props }: StepperPanelProps) {
-	const sx = stylex.props(stepperParts.panel, focusRing.inset, xstyle);
-	return (
-		<BaseTabs.Panel
-			ref={ref}
-			className={attrJoin(sx.className, className)}
-			style={mergeStyle(sx.style, style)}
-			value={value}
-			{...props}
-		/>
-	);
+function Panel(props: StepperPanelProps) {
+	return <BaseTabs.Panel {...rootProps(props, stepperParts.panel, focusRing.inset)} />;
 }
 
 export const Stepper = {

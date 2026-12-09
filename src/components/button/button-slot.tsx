@@ -8,15 +8,6 @@ export function renderButtonSlot(
 	variant: ButtonVariant,
 	iconOnly: boolean,
 ) {
-	if (slot == null || typeof slot === "boolean") {
-		return null;
-	}
-
-	const sx = getButtonSlotStyleProps(role, size, variant, iconOnly);
-
-	return (
-		<span className={sx.className} style={sx.style}>
-			{slot}
-		</span>
-	);
+	if (slot == null || typeof slot === "boolean") return null;
+	return <span {...getButtonSlotStyleProps(role, size, variant, iconOnly)}>{slot}</span>;
 }

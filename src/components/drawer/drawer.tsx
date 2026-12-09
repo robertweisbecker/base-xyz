@@ -1,217 +1,89 @@
 import { Drawer as BaseDrawer } from "@base-ui/react/drawer";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps } from "react";
-import { tokens } from "@/theme/tokens.stylex";
 import { modalChromeStyles, modalTextStyles } from "@/components/dialog/dialog.stylex";
-import { mergeStyle, type BaseStyleProps } from "@/styles/props/base";
-import { attrJoin } from "@/utils/attr-join";
+import { rootProps, type BaseStyleProps } from "@/styles/props/base";
+import { tokens } from "@/theme/tokens.stylex";
 
-type StyledProps<T> = Omit<T, "className" | "style" | "xstyle"> &
-	BaseStyleProps & { className?: string };
+type Styled<T> = Omit<T, "className" | "style"> & BaseStyleProps & { className?: string };
+type DivProps = Styled<ComponentProps<"div">>;
 
-type DrawerPopupProps = StyledProps<BaseDrawer.Popup.Props> & {
-	layout?: "default" | "snap-points";
-};
-
-type DrawerContentProps = StyledProps<BaseDrawer.Content.Props> & {
-	scrollable?: boolean;
-};
-
-export function Backdrop({
-	ref,
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<BaseDrawer.Backdrop.Props>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		modalChromeStyles.backdrop,
-		modalChromeStyles.modalBackdropLayer,
-		drawerParts.backdrop,
-		xstyle,
-	);
-
+export function Backdrop(props: Styled<BaseDrawer.Backdrop.Props>) {
 	return (
 		<BaseDrawer.Backdrop
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
+			{...rootProps(
+				props,
+				modalChromeStyles.backdrop,
+				modalChromeStyles.modalBackdropLayer,
+				parts.backdrop,
+			)}
 		/>
 	);
 }
 
-export function Viewport({
-	ref,
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<BaseDrawer.Viewport.Props>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		modalChromeStyles.viewport,
-		modalChromeStyles.modalLayer,
-		drawerParts.viewport,
-		xstyle,
-	);
-
+export function Viewport(props: Styled<BaseDrawer.Viewport.Props>) {
 	return (
 		<BaseDrawer.Viewport
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
+			{...rootProps(
+				props,
+				modalChromeStyles.viewport,
+				modalChromeStyles.modalLayer,
+				parts.viewport,
+			)}
 		/>
 	);
 }
 
 export function Popup({
-	ref,
-	className,
-	style,
-	xstyle,
 	layout = "default",
 	...props
-}: DrawerPopupProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		modalChromeStyles.surface,
-		drawerParts.popup,
-		layout === "snap-points" && drawerParts.snapPointPopup,
-		stylex.defaultMarker(),
-		xstyle,
-	);
-
+}: Styled<BaseDrawer.Popup.Props> & { layout?: "default" | "snap-points" }) {
 	return (
 		<BaseDrawer.Popup
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
+			{...rootProps(
+				props,
+				modalChromeStyles.surface,
+				parts.popup,
+				layout === "snap-points" && parts.snapPointPopup,
+				stylex.defaultMarker(),
+			)}
 		/>
 	);
 }
 
 export function Content({
-	ref,
-	className,
-	style,
-	xstyle,
 	scrollable = false,
 	...props
-}: DrawerContentProps) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		drawerParts.content,
-		scrollable && drawerParts.scrollableContent,
-		xstyle,
-	);
-
+}: Styled<BaseDrawer.Content.Props> & { scrollable?: boolean }) {
 	return (
 		<BaseDrawer.Content
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
+			{...rootProps(props, parts.content, scrollable && parts.scrollableContent)}
 		/>
 	);
 }
 
-export function Title({
-	ref,
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<BaseDrawer.Title.Props>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(modalTextStyles.title, xstyle);
-
-	return (
-		<BaseDrawer.Title
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Title(props: Styled<BaseDrawer.Title.Props>) {
+	return <BaseDrawer.Title {...rootProps(props, modalTextStyles.title)} />;
 }
 
-export function Description({
-	ref,
-	className,
-	style,
-	xstyle,
-	...props
-}: StyledProps<BaseDrawer.Description.Props>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		modalTextStyles.description,
-		xstyle,
-	);
-
-	return (
-		<BaseDrawer.Description
-			ref={ref}
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Description(props: Styled<BaseDrawer.Description.Props>) {
+	return <BaseDrawer.Description {...rootProps(props, modalTextStyles.description)} />;
 }
 
-export function Handle({ className, style, xstyle, ...props }: StyledProps<ComponentProps<"div">>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(drawerParts.handle, xstyle);
-
-	return (
-		<div
-			aria-hidden
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Handle(props: DivProps) {
+	return <div aria-hidden {...rootProps(props, parts.handle)} />;
 }
 
-export function Header({ className, style, xstyle, ...props }: StyledProps<ComponentProps<"div">>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(drawerParts.header, xstyle);
-
-	return (
-		<div
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Header(props: DivProps) {
+	return <div {...rootProps(props, parts.header)} />;
 }
 
-export function Body({ className, style, xstyle, ...props }: StyledProps<ComponentProps<"div">>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		modalTextStyles.body,
-		drawerParts.body,
-		xstyle,
-	);
-
-	return (
-		<div
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Body(props: DivProps) {
+	return <div {...rootProps(props, modalTextStyles.body, parts.body)} />;
 }
 
-export function Footer({ className, style, xstyle, ...props }: StyledProps<ComponentProps<"div">>) {
-	const { className: sxClassName, style: sxStyle } = stylex.props(
-		modalTextStyles.footer,
-		drawerParts.footer,
-		xstyle,
-	);
-
-	return (
-		<div
-			data-slot="footer"
-			className={attrJoin(sxClassName, className)}
-			style={mergeStyle(sxStyle, style)}
-			{...props}
-		/>
-	);
+export function Footer(props: DivProps) {
+	return <div data-slot="footer" {...rootProps(props, modalTextStyles.footer, parts.footer)} />;
 }
 
 export const Root = BaseDrawer.Root;
@@ -223,17 +95,14 @@ const DRAWER_RELEASE_DURATION = "400ms";
 const DRAWER_EASING = "cubic-bezier(0.32, 0.72, 0, 1)";
 const DRAWER_BLEED = "3rem";
 
-const drawerParts = stylex.create({
+const parts = stylex.create({
 	backdrop: {
 		opacity: {
 			"[data-ending-style]": 0,
 			"[data-starting-style]": 0,
 			default: "calc(1 - var(--drawer-swipe-progress))",
 		},
-		pointerEvents: {
-			"[data-ending-style]": "none",
-			default: "auto",
-		},
+		pointerEvents: { "[data-ending-style]": "none", default: "auto" },
 		transitionDuration: {
 			"[data-ending-style]": `calc(var(--drawer-swipe-strength) * ${DRAWER_RELEASE_DURATION})`,
 			"[data-swiping]": "0ms",
@@ -243,10 +112,7 @@ const drawerParts = stylex.create({
 		transitionTimingFunction: DRAWER_EASING,
 		minHeight: "100dvh",
 	},
-	viewport: {
-		padding: 0,
-		alignItems: "flex-end",
-	},
+	viewport: { padding: 0, alignItems: "flex-end" },
 	popup: {
 		"--_drawer-bleed": DRAWER_BLEED,
 		"--_drawer-footer-padding-bottom": "0px",
@@ -268,10 +134,7 @@ const drawerParts = stylex.create({
 			"calc(var(--drawer-snap-point-offset, 0px) + var(--drawer-swipe-movement-y) - var(--_drawer-stack-peek-offset) - (var(--_drawer-stack-shrink) * var(--_drawer-stack-height)))",
 		overscrollBehavior: "contain",
 		boxSizing: "border-box",
-		opacity: {
-			"[data-ending-style]": 0.9999,
-			default: 1,
-		},
+		opacity: { "[data-ending-style]": 0.9999, default: 1 },
 		position: "relative",
 		transform: {
 			"[data-ending-style]": "translateY(calc(100% - var(--_drawer-bleed) + 2px)) scale(1)",
@@ -299,10 +162,7 @@ const drawerParts = stylex.create({
 		marginBottom: "calc(-1 * var(--_drawer-bleed))",
 		maxHeight: "calc(80vh + var(--_drawer-bleed))",
 		maxWidth: "640px",
-		overflowY: {
-			"[data-nested-drawer-open]": "hidden",
-			default: "auto",
-		},
+		overflowY: { "[data-nested-drawer-open]": "hidden", default: "auto" },
 		paddingBottom: {
 			default: "var(--_drawer-popup-padding-bottom)",
 			":has([data-slot='footer'])": "var(--_drawer-footer-padding-bottom)",
@@ -401,9 +261,7 @@ const drawerParts = stylex.create({
 		borderBottomStyle: "solid",
 		borderBottomWidth: "0.5px",
 	},
-	body: {
-		padding: tokens["--space-5"],
-	},
+	body: { padding: tokens["--space-5"] },
 	footer: {
 		gap: tokens["--space-3"],
 		paddingInline: tokens["--space-5"],
