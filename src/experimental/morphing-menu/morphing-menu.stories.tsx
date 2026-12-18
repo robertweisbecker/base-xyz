@@ -12,11 +12,11 @@ import {
 	IconEllipsis,
 	IconEnvelopeSimple,
 	IconFolder,
+	IconGauge,
 	IconGaugeHigh,
 	IconGaugeLow,
 	IconGaugeMax,
 	IconGaugeMin,
-	IconGaugeSimple,
 	IconLink,
 	IconPencil,
 	IconPrinter,
@@ -223,7 +223,7 @@ const effortIcons = new Map<string, ReactNode>([
 	["Extra High", <IconGaugeHigh key="extra-high" size="1em" />],
 	["Max", <IconGaugeMax key="max" size="1em" />],
 ]);
-const effortIcon = (effort: string) => effortIcons.get(effort) ?? <IconGaugeSimple size="1em" />;
+const effortIcon = (effort: string) => effortIcons.get(effort) ?? <IconGauge size="1em" />;
 
 type SelectorOption = { value: string; label: string; icon: ReactNode };
 type SelectorRowProps = RowProps & { back?: boolean; submenu?: boolean; value?: string };

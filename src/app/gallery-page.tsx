@@ -16,6 +16,8 @@ import {
 import {
 	IconArrowRight,
 	IconBlueprint,
+	IconBold,
+	IconBoldOff,
 	IconBookRepository,
 	IconDuplicateSticky,
 	IconFileSearch,
@@ -23,8 +25,6 @@ import {
 	IconInfoFill,
 	IconPlus,
 	IconSearch,
-	IconTextBold,
-	IconTextBoldInactive,
 	IconThumbsDown,
 	IconThumbsDownFill,
 	IconThumbsUp,
@@ -961,8 +961,8 @@ const componentSpecimens = {
 	Toggle: (
 		<div>
 			<Toggle
-				startSlot={<IconTextBoldInactive size="1em" aria-hidden />}
-				pressedIcon={<IconTextBold size="1em" aria-hidden />}
+				startSlot={<IconBoldOff size="1em" aria-hidden />}
+				pressedIcon={<IconBold size="1em" aria-hidden />}
 			>
 				Bold
 			</Toggle>
