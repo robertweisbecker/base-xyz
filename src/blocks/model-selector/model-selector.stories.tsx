@@ -1,4 +1,4 @@
-import { IconDotsTriangle } from "fyicons";
+import { IconDotsThree } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Button, type ButtonVariant } from "@/components";
@@ -35,7 +35,7 @@ const samples: [
 			...group,
 			options: group.options.map((option) => ({
 				...option,
-				icon: <IconDotsTriangle size="1em" aria-hidden />,
+				icon: <IconDotsThree size="1em" aria-hidden />,
 			})),
 		})),
 		{ model: "claude-fable-5", effort: "Medium", speed: "Default" },

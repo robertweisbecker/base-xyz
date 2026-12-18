@@ -1,11 +1,4 @@
-import {
-	IconAppNotification,
-	IconAppsPlus,
-	IconBookOpen,
-	IconEdit,
-	IconSearch,
-	IconToolbox,
-} from "fyicons";
+import { IconAppDot, IconAppsPlus, IconBookOpen, IconEdit, IconSearch, IconToolbox } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { Kbd } from "@/components/kbd/kbd";
@@ -68,7 +61,7 @@ const commandGroups: CommandGroup[] = [
 				title: "Notification preferences",
 				description: "Choose which events send alerts.",
 				keywords: "alerts messages bell",
-				icon: <IconAppNotification size="1em" aria-hidden />,
+				icon: <IconAppDot size="1em" aria-hidden />,
 			},
 			{
 				id: "workspace-settings",

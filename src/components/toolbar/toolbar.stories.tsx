@@ -2,6 +2,8 @@ import { Select as BaseSelect } from "@base-ui/react/select";
 import {
 	IconArrowClockwise,
 	IconArrowCounterClockwise,
+	IconBold,
+	IconBoldOff,
 	IconChevronsUpDown,
 	IconCode,
 	IconCodeBlock,
@@ -14,8 +16,6 @@ import {
 	IconTextAlignCenter,
 	IconTextAlignEnd,
 	IconTextAlignStart,
-	IconTextBold,
-	IconTextBoldInactive,
 	IconTextStrikethrough,
 	IconTextUnderline,
 } from "fyicons";
@@ -75,7 +75,7 @@ export const Playground: Story = {
 		<Toolbar.Root {...args} aria-label="Response actions">
 			<Toolbar.Group aria-label="Formatting">
 				{toggles([
-					["Bold", "bold", IconTextBoldInactive, IconTextBold],
+					["Bold", "bold", IconBoldOff, IconBold],
 					["Italic", "italic", IconItalic],
 					["Underline", "underline", IconTextUnderline],
 					["Strikethrough", "strikethrough", IconTextStrikethrough],

@@ -1,14 +1,14 @@
 import {
 	IconBell,
 	IconBellSlash,
+	IconBold,
+	IconBoldOff,
 	IconItalic,
 	IconPin,
 	IconPinFill,
 	IconTextAlignCenter,
 	IconTextAlignEnd,
 	IconTextAlignStart,
-	IconTextBold,
-	IconTextBoldInactive,
 	IconTextUnderline,
 } from "fyicons";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -111,8 +111,8 @@ const formatting = [
 	{
 		value: "bold",
 		label: "Bold",
-		icon: <IconTextBoldInactive size="1em" aria-hidden />,
-		pressedIcon: <IconTextBold size="1em" aria-hidden />,
+		icon: <IconBoldOff size="1em" aria-hidden />,
+		pressedIcon: <IconBold size="1em" aria-hidden />,
 	},
 	{ value: "italic", label: "Italic", icon: <IconItalic size="1em" aria-hidden /> },
 	{ value: "underline", label: "Underline", icon: <IconTextUnderline size="1em" aria-hidden /> },
